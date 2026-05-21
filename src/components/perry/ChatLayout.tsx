@@ -318,6 +318,24 @@ export function ChatLayout({ userId }: { userId: string }) {
                   {active.is_online ? t("online") : `${t("lastSeen")} · @${active.username}`}
                 </div>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => setCallKind("audio")}
+                aria-label={t("voiceCall")}
+              >
+                <Phone className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => setCallKind("video")}
+                aria-label={t("videoCall")}
+              >
+                <Video className="h-4 w-4" />
+              </Button>
             </div>
 
             {/* Messages */}
