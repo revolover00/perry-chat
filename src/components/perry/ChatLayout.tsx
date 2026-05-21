@@ -57,7 +57,7 @@ function formatTime(ts: string, lang: "en" | "ar") {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
-  const { t, lang } = usePerry();
+  const { t, lang, theme } = usePerry();
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [peers, setPeers] = useState<Record<string, Profile>>({});
@@ -66,6 +66,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [active, setActive] = useState<Profile | null>(null);
   const [composer, setComposer] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [callKind, setCallKind] = useState<null | "audio" | "video">(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Load self profile + all messages involving me
