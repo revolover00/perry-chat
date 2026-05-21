@@ -418,6 +418,64 @@ export function ChatLayout({ userId }: { userId: string }) {
                 }}
                 className="mx-auto flex max-w-3xl items-center gap-2"
               >
+                <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 rounded-full"
+                      aria-label={t("emoji")}
+                    >
+                      <Smile className="h-5 w-5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
+                    <EmojiPicker
+                      theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
+                      onEmojiClick={(e) => {
+                        setComposer((c) => c + e.emoji);
+                        setEmojiOpen(false);
+                      }}
+                      width={320}
+                      height={380}
+                      lazyLoadEmojis
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 rounded-full"
+                      aria-label={t("stickers")}
+                    >
+                      <Sticker className="h-5 w-5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent side="top" align="start" className="w-72 p-3">
+                    <div className="mb-2 text-xs font-semibold text-muted-foreground">
+                      {t("stickers")}
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {STICKERS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => {
+                            setStickerOpen(false);
+                            send(`${STICKER_PREFIX}${s}`);
+                          }}
+                          className="flex h-12 w-12 items-center justify-center rounded-lg text-3xl transition-transform hover:scale-110 hover:bg-accent"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 <Input
                   value={composer}
                   onChange={(e) => setComposer(e.target.value)}
@@ -441,6 +499,12 @@ export function ChatLayout({ userId }: { userId: string }) {
           <EmptyChat t={t} />
         )}
       </main>
+      <CallDialog
+        kind={callKind}
+        peer={active}
+        onClose={() => setCallKind(null)}
+        t={t}
+      />
     </div>
   );
 }
