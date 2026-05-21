@@ -78,9 +78,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
       { name: "author", content: "Perry" },
       { property: "og:title", content: "Perry — Fast, private bilingual chat" },
-      { property: "og:description", content: "Telegram-inspired chat with full Arabic & English support and elegant dark mode." },
+      { property: "og:description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Perry — Fast, private bilingual chat" },
+      { name: "twitter:description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3cb0e27a-944b-4d5f-b11c-6f751d8ba280/id-preview-1812d0c2--f46e2ee4-2b33-47d5-b961-db26b5cba2e5.example.app-1779373987033.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3cb0e27a-944b-4d5f-b11c-6f751d8ba280/id-preview-1812d0c2--f46e2ee4-2b33-47d5-b961-db26b5cba2e5.example.app-1779373987033.png" },
     ],
     links: [
       {
