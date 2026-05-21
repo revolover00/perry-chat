@@ -614,3 +614,65 @@ function EmptyChat({ t }: { t: (k: any) => string }) {
     </div>
   );
 }
+
+function CallDialog({
+  kind, peer, onClose, t,
+}: {
+  kind: null | "audio" | "video";
+  peer: Profile | null;
+  onClose: () => void;
+  t: (k: any) => string;
+}) {
+  const [seconds, setSeconds] = useState(0);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!kind) { setSeconds(0); setConnected(false); return; }
+    const connectT = setTimeout(() => setConnected(true), 2200);
+    const tick = setInterval(() => setSeconds((s) => (connected ? s + 1 : s)), 1000);
+    return () => { clearTimeout(connectT); clearInterval(tick); };
+  }, [kind, connected]);
+  if (!kind || !peer) return null;
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  return (
+    <Dialog open={!!kind} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm overflow-hidden border-0 p-0">
+        <div
+          className="flex flex-col items-center gap-5 px-6 py-10 text-primary-foreground"
+          style={{ backgroundImage: "var(--gradient-primary)" }}
+        >
+          <div className="text-xs uppercase tracking-widest opacity-80">
+            {kind === "video" ? t("videoCall") : t("voiceCall")}
+          </div>
+          <PerryAvatar name={peer.full_name} size="lg" />
+          <div className="text-center">
+            <div className="text-xl font-semibold">{peer.full_name}</div>
+            <div className="mt-1 text-sm opacity-80">
+              {connected ? `${mm}:${ss}` : t("calling")}
+            </div>
+          </div>
+          <div className="mt-2 flex items-center gap-4">
+            {kind === "video" && (
+              <Button
+                size="icon"
+                variant="secondary"
+                className="h-12 w-12 rounded-full"
+                aria-label={t("videoCall")}
+              >
+                <Video className="h-5 w-5" />
+              </Button>
+            )}
+            <Button
+              size="icon"
+              onClick={() => { onClose(); toast(t("callEnded")); }}
+              className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
+              aria-label={t("endCall")}
+            >
+              <PhoneOff className="h-6 w-6" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
