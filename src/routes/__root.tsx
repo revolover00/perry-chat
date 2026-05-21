@@ -9,6 +9,8 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { PerryProvider } from "@/lib/perry-context";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -72,14 +74,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "preview App" },
-      { name: "description", content: "preview Generated Project" },
-      { name: "author", content: "preview" },
-      { property: "og:title", content: "preview App" },
-      { property: "og:description", content: "preview Generated Project" },
+      { title: "Perry — Fast, private bilingual chat" },
+      { name: "description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
+      { name: "author", content: "Perry" },
+      { property: "og:title", content: "Perry — Fast, private bilingual chat" },
+      { property: "og:description", content: "Telegram-inspired chat with full Arabic & English support and elegant dark mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Perry" },
     ],
     links: [
       {
@@ -113,7 +114,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <PerryProvider>
+        <Outlet />
+        <Toaster richColors position="top-center" />
+      </PerryProvider>
     </QueryClientProvider>
   );
 }
