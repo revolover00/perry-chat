@@ -5,9 +5,22 @@ import { PerryAvatar } from "./Avatar";
 import { ThemeToggle } from "./ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
+  Smile, Sticker, Phone, Video, PhoneOff,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
+
+const STICKERS = [
+  "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
+  "🙏","💯","💖","🌹","🌟","🍕","☕","🎂","🎁","⚽",
+  "🐶","🐱","🦄","🌈","🚀","✨","💎","🎵","📚","💡",
+];
+const STICKER_PREFIX = "::sticker::";
 
 interface Profile {
   id: string;
