@@ -362,6 +362,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                     const mine = m.sender_id === me.id;
                     const prev = activeMessages[i - 1];
                     const groupStart = !prev || prev.sender_id !== m.sender_id;
+                    const isSticker = m.content.startsWith(STICKER_PREFIX);
+                    const stickerEmoji = isSticker ? m.content.slice(STICKER_PREFIX.length) : "";
                     return (
                       <div
                         key={m.id}
@@ -371,6 +373,16 @@ export function ChatLayout({ userId }: { userId: string }) {
                           groupStart ? "mt-2" : "mt-0.5",
                         )}
                       >
+                        {isSticker ? (
+                          <div className="flex flex-col items-end">
+                            <div className="select-none text-6xl leading-none drop-shadow-sm">
+                              {stickerEmoji}
+                            </div>
+                            <div className="mt-1 text-[10px] text-muted-foreground">
+                              {formatTime(m.created_at, lang)}
+                            </div>
+                          </div>
+                        ) : (
                         <div
                           className={cn(
                             "max-w-[78%] rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
@@ -389,6 +401,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                             {formatTime(m.created_at, lang)}
                           </div>
                         </div>
+                        )}
                       </div>
                     );
                   })}
