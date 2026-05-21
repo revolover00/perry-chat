@@ -5,9 +5,22 @@ import { PerryAvatar } from "./Avatar";
 import { ThemeToggle } from "./ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
+  Smile, Sticker, Phone, Video, PhoneOff,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
+
+const STICKERS = [
+  "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
+  "🙏","💯","💖","🌹","🌟","🍕","☕","🎂","🎁","⚽",
+  "🐶","🐱","🦄","🌈","🚀","✨","💎","🎵","📚","💡",
+];
+const STICKER_PREFIX = "::sticker::";
 
 interface Profile {
   id: string;
@@ -44,7 +57,7 @@ function formatTime(ts: string, lang: "en" | "ar") {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
-  const { t, lang } = usePerry();
+  const { t, lang, theme } = usePerry();
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [peers, setPeers] = useState<Record<string, Profile>>({});
@@ -53,6 +66,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [active, setActive] = useState<Profile | null>(null);
   const [composer, setComposer] = useState("");
   const [loadingChat, setLoadingChat] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [stickerOpen, setStickerOpen] = useState(false);
+  const [callKind, setCallKind] = useState<null | "audio" | "video">(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Load self profile + all messages involving me
@@ -197,10 +213,10 @@ export function ChatLayout({ userId }: { userId: string }) {
     setLoadingChat(false);
   }
 
-  async function send() {
-    const content = composer.trim();
+  async function send(textOverride?: string) {
+    const content = (textOverride ?? composer).trim();
     if (!content || !me || !active) return;
-    setComposer("");
+    if (textOverride === undefined) setComposer("");
     const optimistic: Message = {
       id: `tmp-${Date.now()}`,
       sender_id: me.id,
@@ -302,6 +318,24 @@ export function ChatLayout({ userId }: { userId: string }) {
                   {active.is_online ? t("online") : `${t("lastSeen")} · @${active.username}`}
                 </div>
               </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => setCallKind("audio")}
+                aria-label={t("voiceCall")}
+              >
+                <Phone className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => setCallKind("video")}
+                aria-label={t("videoCall")}
+              >
+                <Video className="h-4 w-4" />
+              </Button>
             </div>
 
             {/* Messages */}
@@ -328,6 +362,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                     const mine = m.sender_id === me.id;
                     const prev = activeMessages[i - 1];
                     const groupStart = !prev || prev.sender_id !== m.sender_id;
+                    const isSticker = m.content.startsWith(STICKER_PREFIX);
+                    const stickerEmoji = isSticker ? m.content.slice(STICKER_PREFIX.length) : "";
                     return (
                       <div
                         key={m.id}
@@ -337,6 +373,16 @@ export function ChatLayout({ userId }: { userId: string }) {
                           groupStart ? "mt-2" : "mt-0.5",
                         )}
                       >
+                        {isSticker ? (
+                          <div className="flex flex-col items-end">
+                            <div className="select-none text-6xl leading-none drop-shadow-sm">
+                              {stickerEmoji}
+                            </div>
+                            <div className="mt-1 text-[10px] text-muted-foreground">
+                              {formatTime(m.created_at, lang)}
+                            </div>
+                          </div>
+                        ) : (
                         <div
                           className={cn(
                             "max-w-[78%] rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
@@ -355,6 +401,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                             {formatTime(m.created_at, lang)}
                           </div>
                         </div>
+                        )}
                       </div>
                     );
                   })}
@@ -371,6 +418,64 @@ export function ChatLayout({ userId }: { userId: string }) {
                 }}
                 className="mx-auto flex max-w-3xl items-center gap-2"
               >
+                <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 rounded-full"
+                      aria-label={t("emoji")}
+                    >
+                      <Smile className="h-5 w-5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
+                    <EmojiPicker
+                      theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
+                      onEmojiClick={(e) => {
+                        setComposer((c) => c + e.emoji);
+                        setEmojiOpen(false);
+                      }}
+                      width={320}
+                      height={380}
+                      lazyLoadEmojis
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11 shrink-0 rounded-full"
+                      aria-label={t("stickers")}
+                    >
+                      <Sticker className="h-5 w-5" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent side="top" align="start" className="w-72 p-3">
+                    <div className="mb-2 text-xs font-semibold text-muted-foreground">
+                      {t("stickers")}
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {STICKERS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => {
+                            setStickerOpen(false);
+                            send(`${STICKER_PREFIX}${s}`);
+                          }}
+                          className="flex h-12 w-12 items-center justify-center rounded-lg text-3xl transition-transform hover:scale-110 hover:bg-accent"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </PopoverContent>
+                </Popover>
                 <Input
                   value={composer}
                   onChange={(e) => setComposer(e.target.value)}
@@ -394,6 +499,12 @@ export function ChatLayout({ userId }: { userId: string }) {
           <EmptyChat t={t} />
         )}
       </main>
+      <CallDialog
+        kind={callKind}
+        peer={active}
+        onClose={() => setCallKind(null)}
+        t={t}
+      />
     </div>
   );
 }
@@ -501,5 +612,67 @@ function EmptyChat({ t }: { t: (k: any) => string }) {
         <p className="mt-1 max-w-xs text-sm text-muted-foreground">{t("selectChatHint")}</p>
       </div>
     </div>
+  );
+}
+
+function CallDialog({
+  kind, peer, onClose, t,
+}: {
+  kind: null | "audio" | "video";
+  peer: Profile | null;
+  onClose: () => void;
+  t: (k: any) => string;
+}) {
+  const [seconds, setSeconds] = useState(0);
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!kind) { setSeconds(0); setConnected(false); return; }
+    const connectT = setTimeout(() => setConnected(true), 2200);
+    const tick = setInterval(() => setSeconds((s) => (connected ? s + 1 : s)), 1000);
+    return () => { clearTimeout(connectT); clearInterval(tick); };
+  }, [kind, connected]);
+  if (!kind || !peer) return null;
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+  return (
+    <Dialog open={!!kind} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-sm overflow-hidden border-0 p-0">
+        <div
+          className="flex flex-col items-center gap-5 px-6 py-10 text-primary-foreground"
+          style={{ backgroundImage: "var(--gradient-primary)" }}
+        >
+          <div className="text-xs uppercase tracking-widest opacity-80">
+            {kind === "video" ? t("videoCall") : t("voiceCall")}
+          </div>
+          <PerryAvatar name={peer.full_name} size="lg" />
+          <div className="text-center">
+            <div className="text-xl font-semibold">{peer.full_name}</div>
+            <div className="mt-1 text-sm opacity-80">
+              {connected ? `${mm}:${ss}` : t("calling")}
+            </div>
+          </div>
+          <div className="mt-2 flex items-center gap-4">
+            {kind === "video" && (
+              <Button
+                size="icon"
+                variant="secondary"
+                className="h-12 w-12 rounded-full"
+                aria-label={t("videoCall")}
+              >
+                <Video className="h-5 w-5" />
+              </Button>
+            )}
+            <Button
+              size="icon"
+              onClick={() => { onClose(); toast(t("callEnded")); }}
+              className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
+              aria-label={t("endCall")}
+            >
+              <PhoneOff className="h-6 w-6" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
