@@ -48,6 +48,13 @@ const translations = {
     minPassword: "Password must be at least 6 characters",
     minUsername: "Username must be 3+ chars, letters/numbers/underscore only",
     you: "You",
+    emoji: "Emoji",
+    stickers: "Stickers",
+    voiceCall: "Voice call",
+    videoCall: "Video call",
+    calling: "Calling…",
+    endCall: "End call",
+    callEnded: "Call ended",
   },
   ar: {
     appName: "بيري",
@@ -84,6 +91,13 @@ const translations = {
     minPassword: "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
     minUsername: "يجب أن يكون اسم المستخدم 3 أحرف أو أكثر، أحرف/أرقام/شرطة سفلية فقط",
     you: "أنت",
+    emoji: "إيموجي",
+    stickers: "ملصقات",
+    voiceCall: "مكالمة صوتية",
+    videoCall: "مكالمة فيديو",
+    calling: "جاري الاتصال…",
+    endCall: "إنهاء المكالمة",
+    callEnded: "انتهت المكالمة",
   },
 } as const;
 
