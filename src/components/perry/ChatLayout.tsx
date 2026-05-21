@@ -213,10 +213,10 @@ export function ChatLayout({ userId }: { userId: string }) {
     setLoadingChat(false);
   }
 
-  async function send() {
-    const content = composer.trim();
+  async function send(textOverride?: string) {
+    const content = (textOverride ?? composer).trim();
     if (!content || !me || !active) return;
-    setComposer("");
+    if (textOverride === undefined) setComposer("");
     const optimistic: Message = {
       id: `tmp-${Date.now()}`,
       sender_id: me.id,
