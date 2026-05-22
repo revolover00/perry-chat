@@ -6,27 +6,32 @@ interface Props {
   online?: boolean;
   size?: "sm" | "md" | "lg";
   className?: string;
+  avatarUrl?: string | null;
 }
 
 const sizes = {
   sm: "h-9 w-9 text-xs",
   md: "h-11 w-11 text-sm",
-  lg: "h-14 w-14 text-base",
+  lg: "h-20 w-20 text-xl",
 };
 
-export function PerryAvatar({ name, online, size = "md", className }: Props) {
+export function PerryAvatar({ name, online, size = "md", className, avatarUrl }: Props) {
   const hue = avatarHue(name);
   const bg = `linear-gradient(135deg, oklch(0.7 0.14 ${hue}), oklch(0.55 0.18 ${(hue + 40) % 360}))`;
   return (
     <div className={cn("relative shrink-0", className)}>
       <div
         className={cn(
-          "flex items-center justify-center rounded-full font-semibold text-white shadow-sm",
+          "flex items-center justify-center overflow-hidden rounded-full font-semibold text-white shadow-sm",
           sizes[size],
         )}
-        style={{ backgroundImage: bg }}
+        style={avatarUrl ? undefined : { backgroundImage: bg }}
       >
-        {initialsOf(name)}
+        {avatarUrl ? (
+          <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
+        ) : (
+          initialsOf(name)
+        )}
       </div>
       {online !== undefined && (
         <span
