@@ -17,7 +17,7 @@ import {
 import {
   Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
-  MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X,
+  MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -55,6 +55,7 @@ interface Message {
   deleted_for_everyone: boolean;
   message_type: string; // text | image | voice | sticker
   media_url: string | null;
+  reply_to_id: string | null;
 }
 
 interface Reaction {
@@ -90,6 +91,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [active, setActive] = useState<Profile | null>(null);
   const [composer, setComposer] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
@@ -242,6 +244,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         const p = payload.new as Profile;
         setPeers((prev) => (prev[p.id] ? { ...prev, [p.id]: p } : prev));
         if (meRef.current && p.id === meRef.current.id) setMe(p);
+        if (activeRef.current && p.id === activeRef.current.id) setActive(p);
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
@@ -332,8 +335,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     content?: string;
     type?: "text" | "image" | "voice" | "sticker";
     mediaUrl?: string | null;
+    replyToId?: string | null;
   }) {
-    const { content = "", type = "text", mediaUrl = null } = opts;
+    const { content = "", type = "text", mediaUrl = null, replyToId = null } = opts;
     if (!me || !active) return;
     if (type === "text" && !content.trim()) return;
     const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -349,6 +353,7 @@ export function ChatLayout({ userId }: { userId: string }) {
       deleted_for_everyone: false,
       message_type: type,
       media_url: mediaUrl,
+      reply_to_id: replyToId,
     };
     setMessages((prev) => [...prev, optimistic]);
     const { data, error } = await supabase
@@ -359,6 +364,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         content,
         message_type: type,
         media_url: mediaUrl,
+        reply_to_id: replyToId,
       })
       .select().single();
     if (error) {
@@ -392,7 +398,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     } else {
       const txt = composer;
       setComposer("");
-      void sendMessage({ content: txt });
+      const replyId = replyingTo?.id ?? null;
+      setReplyingTo(null);
+      void sendMessage({ content: txt, replyToId: replyId });
     }
   }
 
@@ -606,9 +614,13 @@ export function ChatLayout({ userId }: { userId: string }) {
                         lang={lang}
                         t={t}
                         meId={me.id}
+                        peerName={active.full_name}
+                        myName={me.full_name}
+                        allMessages={messages}
                         reactions={reactionsByMessage.get(m.id) ?? []}
                         onReact={(emoji) => toggleReaction(m.id, emoji)}
                         onEdit={() => { setEditingId(m.id); setComposer(m.content); }}
+                        onReply={() => setReplyingTo(m)}
                         onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                       />
                     );
@@ -625,6 +637,25 @@ export function ChatLayout({ userId }: { userId: string }) {
                   <span className="flex-1">{t("edit")}</span>
                   <button type="button" onClick={() => { setEditingId(null); setComposer(""); }}
                     className="rounded p-1 hover:bg-accent">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              {replyingTo && !editingId && (
+                <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-primary bg-muted px-3 py-1.5 text-xs">
+                  <Reply className="h-3.5 w-3.5 text-primary rtl-flip" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-primary">
+                      {t("replyingTo")} {replyingTo.sender_id === me.id ? t("you") : active.full_name}
+                    </div>
+                    <div className="truncate text-muted-foreground">
+                      {replyingTo.message_type === "image" ? "📷"
+                        : replyingTo.message_type === "voice" ? "🎙️"
+                        : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
+                        : replyingTo.content}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setReplyingTo(null)} className="rounded p-1 hover:bg-accent">
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -762,12 +793,14 @@ export function ChatLayout({ userId }: { userId: string }) {
 }
 
 function MessageBubble({
-  msg, mine, groupStart, lang, t, meId, reactions, onReact, onEdit, onDelete,
+  msg, mine, groupStart, lang, t, meId, peerName, myName, allMessages, reactions, onReact, onEdit, onDelete, onReply,
 }: {
   msg: Message; mine: boolean; groupStart: boolean; lang: "en" | "ar";
   t: (k: any) => string; meId: string; reactions: Reaction[];
+  peerName: string; myName: string; allMessages: Message[];
   onReact: (emoji: string) => void;
   onEdit: () => void;
+  onReply: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const [reactOpen, setReactOpen] = useState(false);
@@ -776,6 +809,16 @@ function MessageBubble({
   const canEdit = mine && msg.message_type === "text"
     && (Date.now() - new Date(msg.created_at).getTime() < EDIT_WINDOW_MS)
     && !msg.deleted_for_everyone;
+  const repliedMsg = msg.reply_to_id ? allMessages.find((x) => x.id === msg.reply_to_id) : null;
+  const repliedAuthor = repliedMsg
+    ? (repliedMsg.sender_id === meId ? myName : peerName)
+    : "";
+  const repliedPreview = repliedMsg
+    ? (repliedMsg.message_type === "image" ? "📷"
+       : repliedMsg.message_type === "voice" ? "🎙️"
+       : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
+       : repliedMsg.content)
+    : "";
   const reactionGroups = useMemo(() => {
     const groups = new Map<string, { count: number; mine: boolean }>();
     for (const r of reactions) {
@@ -804,11 +847,22 @@ function MessageBubble({
   return (
     <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
       {!mine && (
-        <MessageActions mine={false} canEdit={false} onReact={() => setReactOpen(true)} onEdit={onEdit} onDelete={onDelete} t={t}>
+        <MessageActions mine={false} canEdit={false} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
           <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
         </MessageActions>
       )}
       <div className="relative flex max-w-[78%] flex-col">
+        {repliedMsg && (
+          <div className={cn(
+            "mb-0.5 max-w-full overflow-hidden rounded-lg border-s-2 px-2.5 py-1 text-xs",
+            mine
+              ? "border-primary-foreground/60 bg-[color-mix(in_oklab,var(--bubble-sent)_70%,black_10%)] text-primary-foreground/90"
+              : "border-primary bg-muted text-foreground",
+          )}>
+            <div className="truncate font-semibold opacity-80">{repliedAuthor}</div>
+            <div className="truncate opacity-90">{repliedPreview}</div>
+          </div>
+        )}
         {isSticker ? (
           <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className="select-none text-6xl leading-none drop-shadow-sm">{stickerEmoji}</div>
@@ -858,7 +912,7 @@ function MessageBubble({
         )}
       </div>
       {mine && (
-        <MessageActions mine canEdit={canEdit} onReact={() => setReactOpen(true)} onEdit={onEdit} onDelete={onDelete} t={t}>
+        <MessageActions mine canEdit={canEdit} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
           <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
         </MessageActions>
       )}
@@ -911,29 +965,37 @@ function ReactPopover({ open, setOpen, onReact }: {
 }
 
 function MessageActions({
-  mine, canEdit, onReact, onEdit, onDelete, t, children,
+  mine, canEdit, onReact, onEdit, onReply, onDelete, t, children,
 }: {
   mine: boolean; canEdit: boolean;
-  onReact: () => void; onEdit: () => void;
+  onReact: () => void; onEdit: () => void; onReply: () => void;
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+    <div className="relative flex items-center opacity-60 transition-opacity group-hover:opacity-100">
       <button type="button" onClick={onReact}
-        className="rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
         aria-label={t("react")}>
-        <SmilePlus className="h-3.5 w-3.5" />
+        <SmilePlus className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={onReply}
+        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+        aria-label={t("reply")}>
+        <CornerUpLeft className="h-4 w-4 rtl-flip" />
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button"
-            className="rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
-            <MoreVertical className="h-3.5 w-3.5" />
+            className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+            <MoreVertical className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align={mine ? "end" : "start"} className="w-44">
+          <DropdownMenuItem onClick={onReply}>
+            <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
+          </DropdownMenuItem>
           {canEdit && (
             <DropdownMenuItem onClick={onEdit}>
               <Pencil className="h-4 w-4" /> {t("edit")}
