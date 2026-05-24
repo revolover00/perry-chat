@@ -244,6 +244,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         const p = payload.new as Profile;
         setPeers((prev) => (prev[p.id] ? { ...prev, [p.id]: p } : prev));
         if (meRef.current && p.id === meRef.current.id) setMe(p);
+        if (activeRef.current && p.id === activeRef.current.id) setActive(p);
       })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
