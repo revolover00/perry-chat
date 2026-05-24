@@ -846,12 +846,18 @@ function MessageBubble({
 
   return (
     <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
-      {!mine && (
-        <MessageActions mine={false} canEdit={false} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
-          <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
-        </MessageActions>
-      )}
       <div className="relative flex max-w-[78%] flex-col">
+        <div className={cn("pointer-events-none absolute top-1 z-10", mine ? "end-1" : "end-1")}>
+          <MessageMenu
+            mine={mine}
+            canEdit={canEdit}
+            onReact={onReact}
+            onReply={onReply}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            t={t}
+          />
+        </div>
         {repliedMsg && (
           <div className={cn(
             "mb-0.5 max-w-full overflow-hidden rounded-lg border-s-2 px-2.5 py-1 text-xs",
@@ -911,11 +917,6 @@ function MessageBubble({
           </div>
         )}
       </div>
-      {mine && (
-        <MessageActions mine canEdit={canEdit} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
-          <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
-        </MessageActions>
-      )}
     </div>
   );
 }
