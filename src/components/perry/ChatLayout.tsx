@@ -17,7 +17,7 @@ import {
 import {
   Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
-  MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X,
+  MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -55,6 +55,7 @@ interface Message {
   deleted_for_everyone: boolean;
   message_type: string; // text | image | voice | sticker
   media_url: string | null;
+  reply_to_id: string | null;
 }
 
 interface Reaction {
@@ -90,6 +91,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [active, setActive] = useState<Profile | null>(null);
   const [composer, setComposer] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
