@@ -640,6 +640,25 @@ export function ChatLayout({ userId }: { userId: string }) {
                   </button>
                 </div>
               )}
+              {replyingTo && !editingId && (
+                <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-primary bg-muted px-3 py-1.5 text-xs">
+                  <Reply className="h-3.5 w-3.5 text-primary rtl-flip" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-primary">
+                      {t("replyingTo")} {replyingTo.sender_id === me.id ? t("you") : active.full_name}
+                    </div>
+                    <div className="truncate text-muted-foreground">
+                      {replyingTo.message_type === "image" ? "📷"
+                        : replyingTo.message_type === "voice" ? "🎙️"
+                        : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
+                        : replyingTo.content}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setReplyingTo(null)} className="rounded p-1 hover:bg-accent">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               {recording ? (
                 <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-full bg-muted px-4 py-2">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
