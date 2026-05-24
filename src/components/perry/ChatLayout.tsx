@@ -974,21 +974,22 @@ function MessageActions({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex items-center opacity-60 transition-opacity group-hover:opacity-100">
+    <div className="relative flex items-center gap-0.5 rounded-full border border-border bg-card/90 px-1 py-0.5 shadow-sm backdrop-blur">
       <button type="button" onClick={onReact}
-        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-        aria-label={t("react")}>
+        className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
+        aria-label={t("react")} title={t("react")}>
         <SmilePlus className="h-4 w-4" />
       </button>
       <button type="button" onClick={onReply}
-        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-        aria-label={t("reply")}>
+        className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
+        aria-label={t("reply")} title={t("reply")}>
         <CornerUpLeft className="h-4 w-4 rtl-flip" />
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button"
-            className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+            className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
+            aria-label={t("settings")} title={t("settings")}>
             <MoreVertical className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
