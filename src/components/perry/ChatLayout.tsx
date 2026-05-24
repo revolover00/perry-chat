@@ -792,12 +792,14 @@ export function ChatLayout({ userId }: { userId: string }) {
 }
 
 function MessageBubble({
-  msg, mine, groupStart, lang, t, meId, reactions, onReact, onEdit, onDelete,
+  msg, mine, groupStart, lang, t, meId, peerName, myName, allMessages, reactions, onReact, onEdit, onDelete, onReply,
 }: {
   msg: Message; mine: boolean; groupStart: boolean; lang: "en" | "ar";
   t: (k: any) => string; meId: string; reactions: Reaction[];
+  peerName: string; myName: string; allMessages: Message[];
   onReact: (emoji: string) => void;
   onEdit: () => void;
+  onReply: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const [reactOpen, setReactOpen] = useState(false);
@@ -806,6 +808,16 @@ function MessageBubble({
   const canEdit = mine && msg.message_type === "text"
     && (Date.now() - new Date(msg.created_at).getTime() < EDIT_WINDOW_MS)
     && !msg.deleted_for_everyone;
+  const repliedMsg = msg.reply_to_id ? allMessages.find((x) => x.id === msg.reply_to_id) : null;
+  const repliedAuthor = repliedMsg
+    ? (repliedMsg.sender_id === meId ? myName : peerName)
+    : "";
+  const repliedPreview = repliedMsg
+    ? (repliedMsg.message_type === "image" ? "📷"
+       : repliedMsg.message_type === "voice" ? "🎙️"
+       : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
+       : repliedMsg.content)
+    : "";
   const reactionGroups = useMemo(() => {
     const groups = new Map<string, { count: number; mine: boolean }>();
     for (const r of reactions) {
@@ -834,11 +846,22 @@ function MessageBubble({
   return (
     <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
       {!mine && (
-        <MessageActions mine={false} canEdit={false} onReact={() => setReactOpen(true)} onEdit={onEdit} onDelete={onDelete} t={t}>
+        <MessageActions mine={false} canEdit={false} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
           <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
         </MessageActions>
       )}
       <div className="relative flex max-w-[78%] flex-col">
+        {repliedMsg && (
+          <div className={cn(
+            "mb-0.5 max-w-full overflow-hidden rounded-lg border-s-2 px-2.5 py-1 text-xs",
+            mine
+              ? "border-primary-foreground/60 bg-[color-mix(in_oklab,var(--bubble-sent)_70%,black_10%)] text-primary-foreground/90"
+              : "border-primary bg-muted text-foreground",
+          )}>
+            <div className="truncate font-semibold opacity-80">{repliedAuthor}</div>
+            <div className="truncate opacity-90">{repliedPreview}</div>
+          </div>
+        )}
         {isSticker ? (
           <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className="select-none text-6xl leading-none drop-shadow-sm">{stickerEmoji}</div>
@@ -888,7 +911,7 @@ function MessageBubble({
         )}
       </div>
       {mine && (
-        <MessageActions mine canEdit={canEdit} onReact={() => setReactOpen(true)} onEdit={onEdit} onDelete={onDelete} t={t}>
+        <MessageActions mine canEdit={canEdit} onReact={() => setReactOpen(true)} onEdit={onEdit} onReply={onReply} onDelete={onDelete} t={t}>
           <ReactPopover open={reactOpen} setOpen={setReactOpen} onReact={onReact} />
         </MessageActions>
       )}
