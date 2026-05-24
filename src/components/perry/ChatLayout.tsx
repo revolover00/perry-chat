@@ -803,7 +803,6 @@ function MessageBubble({
   onReply: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
-  const [reactOpen, setReactOpen] = useState(false);
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
   const stickerEmoji = isSticker ? msg.content.replace(STICKER_PREFIX, "") : "";
   const canEdit = mine && msg.message_type === "text"
