@@ -613,9 +613,13 @@ export function ChatLayout({ userId }: { userId: string }) {
                         lang={lang}
                         t={t}
                         meId={me.id}
+                        peerName={active.full_name}
+                        myName={me.full_name}
+                        allMessages={messages}
                         reactions={reactionsByMessage.get(m.id) ?? []}
                         onReact={(emoji) => toggleReaction(m.id, emoji)}
                         onEdit={() => { setEditingId(m.id); setComposer(m.content); }}
+                        onReply={() => setReplyingTo(m)}
                         onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                       />
                     );
