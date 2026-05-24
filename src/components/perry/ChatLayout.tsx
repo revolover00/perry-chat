@@ -941,82 +941,65 @@ function MetaRow({ mine, msg, lang, t, seenTooltip }: {
   );
 }
 
-function ReactPopover({ open, setOpen, onReact }: {
-  open: boolean; setOpen: (b: boolean) => void; onReact: (e: string) => void;
+function MessageMenu({
+  mine, canEdit, onReact, onReply, onEdit, onDelete, t,
+}: {
+  mine: boolean; canEdit: boolean;
+  onReact: (emoji: string) => void;
+  onReply: () => void; onEdit: () => void;
+  onDelete: (scope: "me" | "all") => void;
+  t: (k: any) => string;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button className="hidden" />
-      </PopoverTrigger>
-      <PopoverContent side="top" className="w-auto p-1.5">
-        <div className="flex gap-1">
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t("react")}
+          className={cn(
+            "pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card/90 text-foreground/70 shadow-sm backdrop-blur transition-opacity hover:text-foreground",
+            open ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100",
+          )}
+        >
+          <ChevronDown className="h-3.5 w-3.5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={mine ? "end" : "start"} className="w-52 p-1">
+        <div className="flex items-center justify-between gap-0.5 px-1 pb-1">
           {QUICK_REACTIONS.map((e) => (
-            <button key={e}
+            <button
+              key={e}
+              type="button"
               onClick={() => { onReact(e); setOpen(false); }}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-lg transition-transform hover:scale-125 hover:bg-accent">
+              className="flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-125 hover:bg-accent"
+            >
               {e}
             </button>
           ))}
         </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function MessageActions({
-  mine, canEdit, onReact, onEdit, onReply, onDelete, t, children,
-}: {
-  mine: boolean; canEdit: boolean;
-  onReact: () => void; onEdit: () => void; onReply: () => void;
-  onDelete: (scope: "me" | "all") => void;
-  t: (k: any) => string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="relative flex items-center gap-0.5 rounded-full border border-border bg-card/90 px-1 py-0.5 shadow-sm backdrop-blur">
-      <button type="button" onClick={onReact}
-        className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
-        aria-label={t("react")} title={t("react")}>
-        <SmilePlus className="h-4 w-4" />
-      </button>
-      <button type="button" onClick={onReply}
-        className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
-        aria-label={t("reply")} title={t("reply")}>
-        <CornerUpLeft className="h-4 w-4 rtl-flip" />
-      </button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button type="button"
-            className="rounded-full p-1.5 text-foreground/70 hover:bg-accent hover:text-foreground"
-            aria-label={t("settings")} title={t("settings")}>
-            <MoreVertical className="h-4 w-4" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align={mine ? "end" : "start"} className="w-44">
-          <DropdownMenuItem onClick={onReply}>
-            <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onReply}>
+          <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
+        </DropdownMenuItem>
+        {canEdit && (
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil className="h-4 w-4" /> {t("edit")}
           </DropdownMenuItem>
-          {canEdit && (
-            <DropdownMenuItem onClick={onEdit}>
-              <Pencil className="h-4 w-4" /> {t("edit")}
+        )}
+        <DropdownMenuItem onClick={() => onDelete("me")}>
+          <Trash2 className="h-4 w-4" /> {t("deleteForMe")}
+        </DropdownMenuItem>
+        {mine && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onDelete("all")} className="text-destructive focus:text-destructive">
+              <Trash2 className="h-4 w-4" /> {t("deleteForEveryone")}
             </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onClick={() => onDelete("me")}>
-            <Trash2 className="h-4 w-4" /> {t("deleteForMe")}
-          </DropdownMenuItem>
-          {mine && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => onDelete("all")} className="text-destructive focus:text-destructive">
-                <Trash2 className="h-4 w-4" /> {t("deleteForEveryone")}
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {children}
-    </div>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
