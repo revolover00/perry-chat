@@ -397,7 +397,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     } else {
       const txt = composer;
       setComposer("");
-      void sendMessage({ content: txt });
+      const replyId = replyingTo?.id ?? null;
+      setReplyingTo(null);
+      void sendMessage({ content: txt, replyToId: replyId });
     }
   }
 
