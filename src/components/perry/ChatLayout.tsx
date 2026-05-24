@@ -334,8 +334,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     content?: string;
     type?: "text" | "image" | "voice" | "sticker";
     mediaUrl?: string | null;
+    replyToId?: string | null;
   }) {
-    const { content = "", type = "text", mediaUrl = null } = opts;
+    const { content = "", type = "text", mediaUrl = null, replyToId = null } = opts;
     if (!me || !active) return;
     if (type === "text" && !content.trim()) return;
     const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -351,6 +352,7 @@ export function ChatLayout({ userId }: { userId: string }) {
       deleted_for_everyone: false,
       message_type: type,
       media_url: mediaUrl,
+      reply_to_id: replyToId,
     };
     setMessages((prev) => [...prev, optimistic]);
     const { data, error } = await supabase
@@ -361,6 +363,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         content,
         message_type: type,
         media_url: mediaUrl,
+        reply_to_id: replyToId,
       })
       .select().single();
     if (error) {
