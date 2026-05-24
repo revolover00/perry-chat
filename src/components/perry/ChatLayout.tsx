@@ -964,29 +964,37 @@ function ReactPopover({ open, setOpen, onReact }: {
 }
 
 function MessageActions({
-  mine, canEdit, onReact, onEdit, onDelete, t, children,
+  mine, canEdit, onReact, onEdit, onReply, onDelete, t, children,
 }: {
   mine: boolean; canEdit: boolean;
-  onReact: () => void; onEdit: () => void;
+  onReact: () => void; onEdit: () => void; onReply: () => void;
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+    <div className="relative flex items-center opacity-60 transition-opacity group-hover:opacity-100">
       <button type="button" onClick={onReact}
-        className="rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
         aria-label={t("react")}>
-        <SmilePlus className="h-3.5 w-3.5" />
+        <SmilePlus className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={onReply}
+        className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+        aria-label={t("reply")}>
+        <CornerUpLeft className="h-4 w-4 rtl-flip" />
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button"
-            className="rounded-full p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
-            <MoreVertical className="h-3.5 w-3.5" />
+            className="rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground">
+            <MoreVertical className="h-4 w-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align={mine ? "end" : "start"} className="w-44">
+          <DropdownMenuItem onClick={onReply}>
+            <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
+          </DropdownMenuItem>
           {canEdit && (
             <DropdownMenuItem onClick={onEdit}>
               <Pencil className="h-4 w-4" /> {t("edit")}
