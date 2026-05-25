@@ -246,7 +246,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (data) setPeers((p) => ({ ...p, [peerId]: data as Profile }));
         }
         // Notifications & auto-read
-        let peerProfile = peers[peerId];
+        let peerProfile: Profile | undefined = peers[peerId];
         const activeNow = activeRef.current;
         if (activeNow && activeNow.id === peerId && !document.hidden) {
           // Mark as read immediately
@@ -381,6 +381,22 @@ export function ChatLayout({ userId }: { userId: string }) {
     }
     return map;
   }, [reactions]);
+
+  const isProfileOnline = useCallback((p: Profile) => {
+    const lastSeenFresh = Date.now() - new Date(p.last_seen).getTime() < ONLINE_STALE_MS;
+    return onlineIds.has(p.id) || (p.is_online && lastSeenFresh);
+  }, [onlineIds, tick]);
+
+  useEffect(() => {
+    if (!me || !active || document.hidden) return;
+    const unreadIds = activeMessages
+      .filter((m) => m.sender_id === active.id && m.receiver_id === me.id && !m.is_read)
+      .map((m) => m.id);
+    if (!unreadIds.length) return;
+    const now = new Date().toISOString();
+    setMessages((prev) => prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)));
+    void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
+  }, [active?.id, activeMessages, me?.id]);
 
   async function openChat(peer: Profile) {
     setActive(peer);
