@@ -1095,9 +1095,9 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, lang, t }: {
+function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
-  lang: "en" | "ar"; t: (k: any) => string;
+  lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
     return (
@@ -1123,7 +1123,7 @@ function ChatList({ rows, active, onPick, lang, t }: {
                 "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                 active?.id === peer.id && "bg-accent",
               )}>
-              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={peer.is_online} />
+              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="truncate text-sm font-semibold">{peer.full_name}</div>
@@ -1146,8 +1146,8 @@ function ChatList({ rows, active, onPick, lang, t }: {
   );
 }
 
-function SearchList({ results, onPick, t }: {
-  results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string;
+function SearchList({ results, onPick, t, isProfileOnline }: {
+  results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1158,7 +1158,7 @@ function SearchList({ results, onPick, t }: {
         <li key={p.id}>
           <button onClick={() => onPick(p)}
             className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
-            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={p.is_online} size="sm" />
+            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">{p.full_name}</div>
               <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
