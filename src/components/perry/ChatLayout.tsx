@@ -112,6 +112,65 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
 
+  const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    try {
+      const { data: msgs, error: msgError } = await supabase
+        .from("messages")
+        .select("*")
+        .or(`sender_id.eq.${profileId},receiver_id.eq.${profileId}`)
+        .order("created_at", { ascending: true })
+        .limit(MESSAGE_FETCH_LIMIT);
+      if (msgError) throw msgError;
+
+      const msgList = (msgs ?? []) as Message[];
+      setMessages(msgList);
+
+      const peerIds = new Set<string>();
+      msgList.forEach((m) => peerIds.add(m.sender_id === profileId ? m.receiver_id : m.sender_id));
+
+      if (peerIds.size) {
+        const { data: profs, error: profError } = await supabase
+          .from("profiles")
+          .select("*")
+          .in("id", Array.from(peerIds));
+        if (profError) throw profError;
+        const map: Record<string, Profile> = {};
+        (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
+        setPeers(map);
+      } else {
+        setPeers({});
+      }
+
+      if (msgList.length) {
+        const { data: rx, error: rxError } = await supabase
+          .from("message_reactions")
+          .select("*")
+          .in("message_id", msgList.map((m) => m.id));
+        if (rxError) throw rxError;
+        setReactions((rx ?? []) as Reaction[]);
+      } else {
+        setReactions([]);
+      }
+    } catch (e: any) {
+      if (!opts.silent) toast.error(e?.message || "Chat sync failed");
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, []);
+
+  const touchPresence = useCallback(async (profileId: string, online: boolean) => {
+    const now = new Date().toISOString();
+    setMe((p) => (p && p.id === profileId ? { ...p, is_online: online, last_seen: now } : p));
+    setPeers((prev) => (prev[profileId] ? { ...prev, [profileId]: { ...prev[profileId], is_online: online, last_seen: now } } : prev));
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_online: online, last_seen: now })
+      .eq("id", profileId);
+    if (error && online) toast.error(error.message);
+  }, []);
+
   // Tick every 30s for relative "last seen" rendering
   useEffect(() => {
     const i = setInterval(() => setTick((x) => x + 1), 30000);
