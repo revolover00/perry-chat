@@ -598,6 +598,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     );
   }
 
+  const activeOnline = active ? isProfileOnline(active) : false;
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
       {/* Sidebar */}
@@ -635,9 +637,9 @@ export function ChatLayout({ userId }: { userId: string }) {
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} t={t} />
+            <SearchList results={searchResults} onPick={openChat} t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} />
+            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} isProfileOnline={isProfileOnline} />
           )}
         </div>
       </aside>
@@ -652,11 +654,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => setActive(null)} aria-label="Back">
                 <ArrowLeft className="h-4 w-4 rtl-flip" />
               </Button>
-              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={active.is_online} size="sm" />
+              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{active.full_name}</div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {active.is_online
+                  {activeOnline
                     ? t("online")
                     : `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`}
                 </div>
