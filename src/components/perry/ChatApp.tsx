@@ -11,9 +11,11 @@ export function ChatApp() {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      void supabase.realtime.setAuth(s?.access_token ?? null);
       setSession(s);
     });
     supabase.auth.getSession().then(({ data }) => {
+      void supabase.realtime.setAuth(data.session?.access_token ?? null);
       setSession(data.session);
       setReady(true);
     });
