@@ -190,63 +190,44 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     let cancel = false;
     (async () => {
-      const { data: myProf } = await supabase
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) await supabase.realtime.setAuth(session.access_token);
+
+      const { data: myProf, error } = await supabase
         .from("profiles").select("*").eq("auth_user_id", userId).maybeSingle();
-      if (cancel || !myProf) return;
-      setMe(myProf as Profile);
-
-      const { data: msgs } = await supabase
-        .from("messages").select("*")
-        .or(`sender_id.eq.${myProf.id},receiver_id.eq.${myProf.id}`)
-        .order("created_at", { ascending: true });
       if (cancel) return;
-      const msgList = (msgs ?? []) as Message[];
-      setMessages(msgList);
-
-      const peerIds = new Set<string>();
-      msgList.forEach((m) => {
-        peerIds.add(m.sender_id === myProf.id ? m.receiver_id : m.sender_id);
-      });
-      if (peerIds.size) {
-        const { data: profs } = await supabase
-          .from("profiles").select("*").in("id", Array.from(peerIds));
-        const map: Record<string, Profile> = {};
-        (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
-        if (!cancel) setPeers(map);
+      if (error) {
+        toast.error(error.message);
+        return;
       }
-
-      if (msgList.length) {
-        const { data: rx } = await supabase
-          .from("message_reactions").select("*")
-          .in("message_id", msgList.map((m) => m.id));
-        if (!cancel) setReactions((rx ?? []) as Reaction[]);
-      }
+      if (!myProf) return;
+      setMe(myProf as Profile);
+      await hydrateChatState(myProf.id, { silent: true });
     })();
     return () => { cancel = true; };
-  }, [userId]);
+  }, [hydrateChatState, userId]);
 
   // Presence: mark online + heartbeat last_seen
   useEffect(() => {
     if (!me) return;
     let mounted = true;
-    const update = (online: boolean) =>
-      supabase.from("profiles")
-        .update({ is_online: online, last_seen: new Date().toISOString() })
-        .eq("id", me.id);
-    update(true);
-    const heartbeat = setInterval(() => { if (mounted) update(true); }, 25000);
-    const onUnload = () => { update(false); };
-    window.addEventListener("beforeunload", onUnload);
-    const onVis = () => { update(!document.hidden); };
+    void touchPresence(me.id, true);
+    const heartbeat = setInterval(() => { if (mounted && !document.hidden) void touchPresence(me.id, true); }, 20000);
+    const onVis = () => { void touchPresence(me.id, !document.hidden); };
+    const onOnline = () => { void touchPresence(me.id, true); };
+    const onOffline = () => { void touchPresence(me.id, false); };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVis);
     return () => {
       mounted = false;
       clearInterval(heartbeat);
-      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVis);
-      update(false);
+      void touchPresence(me.id, false);
     };
-  }, [me]);
+  }, [me?.id, touchPresence]);
 
   // Realtime channel
   useEffect(() => {
