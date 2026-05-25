@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry } from "@/lib/perry-context";
 import { PerryAvatar } from "./Avatar";
@@ -32,6 +32,8 @@ const STICKERS = [
 const STICKER_PREFIX = "::sticker::";
 const QUICK_REACTIONS = ["❤️","😂","😮","😢","👍","🔥"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
+const MESSAGE_FETCH_LIMIT = 2500;
+const ONLINE_STALE_MS = 60 * 1000;
 
 interface Profile {
   id: string;
@@ -99,11 +101,13 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
+  const syncInFlightRef = useRef(false);
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
