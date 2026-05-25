@@ -246,7 +246,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (data) setPeers((p) => ({ ...p, [peerId]: data as Profile }));
         }
         // Notifications & auto-read
-        const peerProfile = peers[peerId];
+        let peerProfile = peers[peerId];
         const activeNow = activeRef.current;
         if (activeNow && activeNow.id === peerId && !document.hidden) {
           // Mark as read immediately
@@ -254,6 +254,11 @@ export function ChatLayout({ userId }: { userId: string }) {
             .update({ is_read: true, read_at: new Date().toISOString() })
             .eq("id", m.id);
         } else {
+          if (!peerProfile) {
+            const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
+            peerProfile = data as Profile | null;
+            if (peerProfile) setPeers((p) => ({ ...p, [peerId]: peerProfile }));
+          }
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
             try {
               new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
@@ -290,10 +295,45 @@ export function ChatLayout({ userId }: { userId: string }) {
         if (meRef.current && p.id === meRef.current.id) setMe(p);
         if (activeRef.current && p.id === activeRef.current.id) setActive(p);
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          void hydrateChatState(me.id, { silent: true });
+        }
+      });
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me]);
+  }, [hydrateChatState, me]);
+
+  // Realtime presence gives instant online/offline while DB last_seen remains the fallback.
+  useEffect(() => {
+    if (!me) return;
+    const presence = supabase.channel("perry-presence", {
+      config: { presence: { key: me.id } },
+    });
+
+    presence
+      .on("presence", { event: "sync" }, () => {
+        setOnlineIds(new Set(Object.keys(presence.presenceState())));
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void presence.track({ profile_id: me.id, online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => { supabase.removeChannel(presence); };
+  }, [me?.id]);
+
+  useEffect(() => {
+    if (!me || !active) return;
+    const unreadIds = activeMessages
+      .filter((m) => m.sender_id === active.id && m.receiver_id === me.id && !m.is_read)
+      .map((m) => m.id);
+    if (!unreadIds.length || document.hidden) return;
+    const now = new Date().toISOString();
+    setMessages((prev) => prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)));
+    void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
+  }, [active?.id, activeMessages, me?.id]);
 
   // Search users (debounced)
   useEffect(() => {
