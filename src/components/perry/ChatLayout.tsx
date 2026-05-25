@@ -256,8 +256,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         } else {
           if (!peerProfile) {
             const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
-            peerProfile = data ? (data as Profile) : undefined;
-            if (peerProfile) setPeers((p) => ({ ...p, [peerId]: peerProfile }));
+            const fetchedPeer = data ? (data as Profile) : undefined;
+            peerProfile = fetchedPeer;
+            if (fetchedPeer) setPeers((p) => ({ ...p, [peerId]: fetchedPeer }));
           }
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
             try {
