@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry } from "@/lib/perry-context";
 import { PerryAvatar } from "./Avatar";
@@ -32,6 +32,8 @@ const STICKERS = [
 const STICKER_PREFIX = "::sticker::";
 const QUICK_REACTIONS = ["❤️","😂","😮","😢","👍","🔥"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
+const MESSAGE_FETCH_LIMIT = 2500;
+const ONLINE_STALE_MS = 60 * 1000;
 
 interface Profile {
   id: string;
@@ -99,14 +101,75 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
-  const [, setTick] = useState(0);
+  const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
+  const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
+  const syncInFlightRef = useRef(false);
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
+
+  const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
+    try {
+      const { data: msgs, error: msgError } = await supabase
+        .from("messages")
+        .select("*")
+        .or(`sender_id.eq.${profileId},receiver_id.eq.${profileId}`)
+        .order("created_at", { ascending: false })
+        .limit(MESSAGE_FETCH_LIMIT);
+      if (msgError) throw msgError;
+
+      const msgList = ((msgs ?? []) as Message[]).reverse();
+      setMessages(msgList);
+
+      const peerIds = new Set<string>();
+      msgList.forEach((m) => peerIds.add(m.sender_id === profileId ? m.receiver_id : m.sender_id));
+
+      if (peerIds.size) {
+        const { data: profs, error: profError } = await supabase
+          .from("profiles")
+          .select("*")
+          .in("id", Array.from(peerIds));
+        if (profError) throw profError;
+        const map: Record<string, Profile> = {};
+        (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
+        setPeers(map);
+      } else {
+        setPeers({});
+      }
+
+      if (msgList.length) {
+        const { data: rx, error: rxError } = await supabase
+          .from("message_reactions")
+          .select("*")
+          .in("message_id", msgList.map((m) => m.id));
+        if (rxError) throw rxError;
+        setReactions((rx ?? []) as Reaction[]);
+      } else {
+        setReactions([]);
+      }
+    } catch (e: any) {
+      if (!opts.silent) toast.error(e?.message || "Chat sync failed");
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  }, []);
+
+  const touchPresence = useCallback(async (profileId: string, online: boolean) => {
+    const now = new Date().toISOString();
+    setMe((p) => (p && p.id === profileId ? { ...p, is_online: online, last_seen: now } : p));
+    setPeers((prev) => (prev[profileId] ? { ...prev, [profileId]: { ...prev[profileId], is_online: online, last_seen: now } } : prev));
+    const { error } = await supabase
+      .from("profiles")
+      .update({ is_online: online, last_seen: now })
+      .eq("id", profileId);
+    if (error && online) toast.error(error.message);
+  }, []);
 
   // Tick every 30s for relative "last seen" rendering
   useEffect(() => {
@@ -127,63 +190,44 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     let cancel = false;
     (async () => {
-      const { data: myProf } = await supabase
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) await supabase.realtime.setAuth(session.access_token);
+
+      const { data: myProf, error } = await supabase
         .from("profiles").select("*").eq("auth_user_id", userId).maybeSingle();
-      if (cancel || !myProf) return;
-      setMe(myProf as Profile);
-
-      const { data: msgs } = await supabase
-        .from("messages").select("*")
-        .or(`sender_id.eq.${myProf.id},receiver_id.eq.${myProf.id}`)
-        .order("created_at", { ascending: true });
       if (cancel) return;
-      const msgList = (msgs ?? []) as Message[];
-      setMessages(msgList);
-
-      const peerIds = new Set<string>();
-      msgList.forEach((m) => {
-        peerIds.add(m.sender_id === myProf.id ? m.receiver_id : m.sender_id);
-      });
-      if (peerIds.size) {
-        const { data: profs } = await supabase
-          .from("profiles").select("*").in("id", Array.from(peerIds));
-        const map: Record<string, Profile> = {};
-        (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
-        if (!cancel) setPeers(map);
+      if (error) {
+        toast.error(error.message);
+        return;
       }
-
-      if (msgList.length) {
-        const { data: rx } = await supabase
-          .from("message_reactions").select("*")
-          .in("message_id", msgList.map((m) => m.id));
-        if (!cancel) setReactions((rx ?? []) as Reaction[]);
-      }
+      if (!myProf) return;
+      setMe(myProf as Profile);
+      await hydrateChatState(myProf.id, { silent: true });
     })();
     return () => { cancel = true; };
-  }, [userId]);
+  }, [hydrateChatState, userId]);
 
   // Presence: mark online + heartbeat last_seen
   useEffect(() => {
     if (!me) return;
     let mounted = true;
-    const update = (online: boolean) =>
-      supabase.from("profiles")
-        .update({ is_online: online, last_seen: new Date().toISOString() })
-        .eq("id", me.id);
-    update(true);
-    const heartbeat = setInterval(() => { if (mounted) update(true); }, 25000);
-    const onUnload = () => { update(false); };
-    window.addEventListener("beforeunload", onUnload);
-    const onVis = () => { update(!document.hidden); };
+    void touchPresence(me.id, true);
+    const heartbeat = setInterval(() => { if (mounted && !document.hidden) void touchPresence(me.id, true); }, 20000);
+    const onVis = () => { void touchPresence(me.id, !document.hidden); };
+    const onOnline = () => { void touchPresence(me.id, true); };
+    const onOffline = () => { void touchPresence(me.id, false); };
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVis);
     return () => {
       mounted = false;
       clearInterval(heartbeat);
-      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVis);
-      update(false);
+      void touchPresence(me.id, false);
     };
-  }, [me]);
+  }, [me?.id, touchPresence]);
 
   // Realtime channel
   useEffect(() => {
@@ -202,7 +246,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (data) setPeers((p) => ({ ...p, [peerId]: data as Profile }));
         }
         // Notifications & auto-read
-        const peerProfile = peers[peerId];
+        let peerProfile: Profile | undefined = peers[peerId];
         const activeNow = activeRef.current;
         if (activeNow && activeNow.id === peerId && !document.hidden) {
           // Mark as read immediately
@@ -210,6 +254,12 @@ export function ChatLayout({ userId }: { userId: string }) {
             .update({ is_read: true, read_at: new Date().toISOString() })
             .eq("id", m.id);
         } else {
+          if (!peerProfile) {
+            const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
+            const fetchedPeer = data ? (data as Profile) : undefined;
+            peerProfile = fetchedPeer;
+            if (fetchedPeer) setPeers((p) => ({ ...p, [peerId]: fetchedPeer }));
+          }
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
             try {
               new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
@@ -246,10 +296,47 @@ export function ChatLayout({ userId }: { userId: string }) {
         if (meRef.current && p.id === meRef.current.id) setMe(p);
         if (activeRef.current && p.id === activeRef.current.id) setActive(p);
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          void hydrateChatState(me.id, { silent: true });
+        }
+      });
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me]);
+  }, [hydrateChatState, me]);
+
+  // Realtime presence gives instant online/offline while DB last_seen remains the fallback.
+  useEffect(() => {
+    if (!me) return;
+    const presence = supabase.channel("perry-presence", {
+      config: { presence: { key: me.id } },
+    });
+
+    presence
+      .on("presence", { event: "sync" }, () => {
+        setOnlineIds(new Set(Object.keys(presence.presenceState())));
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void presence.track({ profile_id: me.id, online_at: new Date().toISOString() });
+        }
+      });
+
+    return () => { supabase.removeChannel(presence); };
+  }, [me?.id]);
+
+  useEffect(() => {
+    if (!me) return;
+    const syncNow = () => { void hydrateChatState(me.id, { silent: true }); };
+    const interval = window.setInterval(syncNow, 12000);
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+    };
+  }, [hydrateChatState, me?.id]);
 
   // Search users (debounced)
   useEffect(() => {
@@ -308,6 +395,22 @@ export function ChatLayout({ userId }: { userId: string }) {
     }
     return map;
   }, [reactions]);
+
+  const isProfileOnline = useCallback((p: Profile) => {
+    const lastSeenFresh = Date.now() - new Date(p.last_seen).getTime() < ONLINE_STALE_MS;
+    return onlineIds.has(p.id) || (p.is_online && lastSeenFresh);
+  }, [onlineIds, tick]);
+
+  useEffect(() => {
+    if (!me || !active || document.hidden) return;
+    const unreadIds = activeMessages
+      .filter((m) => m.sender_id === active.id && m.receiver_id === me.id && !m.is_read)
+      .map((m) => m.id);
+    if (!unreadIds.length) return;
+    const now = new Date().toISOString();
+    setMessages((prev) => prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)));
+    void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
+  }, [active?.id, activeMessages, me?.id]);
 
   async function openChat(peer: Profile) {
     setActive(peer);
@@ -508,6 +611,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     );
   }
 
+  const activeOnline = active ? isProfileOnline(active) : false;
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
       {/* Sidebar */}
@@ -545,9 +650,9 @@ export function ChatLayout({ userId }: { userId: string }) {
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} t={t} />
+            <SearchList results={searchResults} onPick={openChat} t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} />
+            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} isProfileOnline={isProfileOnline} />
           )}
         </div>
       </aside>
@@ -562,11 +667,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => setActive(null)} aria-label="Back">
                 <ArrowLeft className="h-4 w-4 rtl-flip" />
               </Button>
-              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={active.is_online} size="sm" />
+              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{active.full_name}</div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {active.is_online
+                  {activeOnline
                     ? t("online")
                     : `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`}
                 </div>
@@ -1003,9 +1108,9 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, lang, t }: {
+function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
-  lang: "en" | "ar"; t: (k: any) => string;
+  lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
     return (
@@ -1031,7 +1136,7 @@ function ChatList({ rows, active, onPick, lang, t }: {
                 "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                 active?.id === peer.id && "bg-accent",
               )}>
-              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={peer.is_online} />
+              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="truncate text-sm font-semibold">{peer.full_name}</div>
@@ -1054,8 +1159,8 @@ function ChatList({ rows, active, onPick, lang, t }: {
   );
 }
 
-function SearchList({ results, onPick, t }: {
-  results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string;
+function SearchList({ results, onPick, t, isProfileOnline }: {
+  results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1066,7 +1171,7 @@ function SearchList({ results, onPick, t }: {
         <li key={p.id}>
           <button onClick={() => onPick(p)}
             className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
-            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={p.is_online} size="sm" />
+            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">{p.full_name}</div>
               <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
