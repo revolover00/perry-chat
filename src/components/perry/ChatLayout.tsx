@@ -102,7 +102,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
-  const [, setTick] = useState(0);
+  const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<Profile | null>(null);
@@ -120,11 +120,11 @@ export function ChatLayout({ userId }: { userId: string }) {
         .from("messages")
         .select("*")
         .or(`sender_id.eq.${profileId},receiver_id.eq.${profileId}`)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(MESSAGE_FETCH_LIMIT);
       if (msgError) throw msgError;
 
-      const msgList = (msgs ?? []) as Message[];
+      const msgList = ((msgs ?? []) as Message[]).reverse();
       setMessages(msgList);
 
       const peerIds = new Set<string>();
@@ -256,7 +256,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         } else {
           if (!peerProfile) {
             const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
-            peerProfile = data as Profile | null;
+            peerProfile = data ? (data as Profile) : undefined;
             if (peerProfile) setPeers((p) => ({ ...p, [peerId]: peerProfile }));
           }
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
@@ -323,17 +323,6 @@ export function ChatLayout({ userId }: { userId: string }) {
 
     return () => { supabase.removeChannel(presence); };
   }, [me?.id]);
-
-  useEffect(() => {
-    if (!me || !active) return;
-    const unreadIds = activeMessages
-      .filter((m) => m.sender_id === active.id && m.receiver_id === me.id && !m.is_read)
-      .map((m) => m.id);
-    if (!unreadIds.length || document.hidden) return;
-    const now = new Date().toISOString();
-    setMessages((prev) => prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)));
-    void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
-  }, [active?.id, activeMessages, me?.id]);
 
   // Search users (debounced)
   useEffect(() => {
