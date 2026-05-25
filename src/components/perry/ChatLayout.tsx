@@ -325,6 +325,19 @@ export function ChatLayout({ userId }: { userId: string }) {
     return () => { supabase.removeChannel(presence); };
   }, [me?.id]);
 
+  useEffect(() => {
+    if (!me) return;
+    const syncNow = () => { void hydrateChatState(me.id, { silent: true }); };
+    const interval = window.setInterval(syncNow, 12000);
+    window.addEventListener("focus", syncNow);
+    document.addEventListener("visibilitychange", syncNow);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", syncNow);
+      document.removeEventListener("visibilitychange", syncNow);
+    };
+  }, [hydrateChatState, me?.id]);
+
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
