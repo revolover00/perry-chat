@@ -536,13 +536,18 @@ export function ChatLayout({ userId }: { userId: string }) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
-  async function handleImagePick(file: File) {
+  async function handleMediaPick(file: File, kind: "image" | "video" | "audio" | "file") {
     if (!me || !userId) return;
+    const MAX = 50 * 1024 * 1024; // 50MB
+    if (file.size > MAX) { toast.error("Max 50MB"); return; }
     const t0 = toast.loading(t("sending"));
     try {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const { url } = await uploadToBucket(userId, file, ext, "img");
-      await sendMessage({ type: "image", mediaUrl: url, content: "" });
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const prefix = kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
+      const { url } = await uploadToBucket(userId, file, ext, prefix);
+      // for files, encode original filename in content
+      const content = kind === "file" ? file.name : "";
+      await sendMessage({ type: kind, mediaUrl: url, content });
       toast.dismiss(t0);
     } catch (e: any) {
       toast.dismiss(t0);
