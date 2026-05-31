@@ -18,6 +18,7 @@ import {
   Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
+  Plus, Film, Music, FileText, Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
