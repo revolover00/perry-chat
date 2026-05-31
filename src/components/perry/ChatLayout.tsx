@@ -18,6 +18,7 @@ import {
   Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
+  Plus, Film, Music, FileText, Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -105,6 +106,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+  const docInputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
   const syncInFlightRef = useRef(false);
@@ -265,7 +269,11 @@ export function ChatLayout({ userId }: { userId: string }) {
               new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
                 body: m.message_type === "text" || m.message_type === "sticker"
                   ? (m.content.startsWith(STICKER_PREFIX) ? m.content.slice(STICKER_PREFIX.length) : m.content).slice(0, 120)
-                  : m.message_type === "image" ? "📷" : "🎙️",
+                  : m.message_type === "image" ? "📷"
+                  : m.message_type === "video" ? "🎬"
+                  : m.message_type === "audio" ? "🎵"
+                  : m.message_type === "file" ? `📎 ${m.content || "file"}`
+                  : "🎙️",
                 tag: m.id,
                 icon: peerProfile?.avatar_url ?? undefined,
               });
@@ -436,7 +444,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function sendMessage(opts: {
     content?: string;
-    type?: "text" | "image" | "voice" | "sticker";
+    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file";
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
@@ -532,13 +540,18 @@ export function ChatLayout({ userId }: { userId: string }) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
-  async function handleImagePick(file: File) {
+  async function handleMediaPick(file: File, kind: "image" | "video" | "audio" | "file") {
     if (!me || !userId) return;
+    const MAX = 50 * 1024 * 1024; // 50MB
+    if (file.size > MAX) { toast.error("Max 50MB"); return; }
     const t0 = toast.loading(t("sending"));
     try {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const { url } = await uploadToBucket(userId, file, ext, "img");
-      await sendMessage({ type: "image", mediaUrl: url, content: "" });
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      const prefix = kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
+      const { url } = await uploadToBucket(userId, file, ext, prefix);
+      // for files, encode original filename in content
+      const content = kind === "file" ? file.name : "";
+      await sendMessage({ type: kind, mediaUrl: url, content });
       toast.dismiss(t0);
     } catch (e: any) {
       toast.dismiss(t0);
@@ -755,7 +768,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                     </div>
                     <div className="truncate text-muted-foreground">
                       {replyingTo.message_type === "image" ? "📷"
+                        : replyingTo.message_type === "video" ? "🎬"
                         : replyingTo.message_type === "voice" ? "🎙️"
+                        : replyingTo.message_type === "audio" ? "🎵"
+                        : replyingTo.message_type === "file" ? `📎 ${replyingTo.content || "file"}`
                         : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
                         : replyingTo.content}
                     </div>
@@ -819,17 +835,39 @@ export function ChatLayout({ userId }: { userId: string }) {
                     </PopoverContent>
                   </Popover>
                   <input ref={fileInputRef} type="file" accept="image/*" hidden
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void handleImagePick(f);
-                      e.target.value = "";
-                    }}
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "image"); e.target.value = ""; }}
                   />
-                  <Button type="button" variant="ghost" size="icon"
-                    className="h-11 w-11 shrink-0 rounded-full"
-                    onClick={() => fileInputRef.current?.click()} aria-label={t("attachImage")}>
-                    <ImageIcon className="h-5 w-5" />
-                  </Button>
+                  <input ref={videoInputRef} type="file" accept="video/*" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "video"); e.target.value = ""; }}
+                  />
+                  <input ref={audioInputRef} type="file" accept="audio/*" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "audio"); e.target.value = ""; }}
+                  />
+                  <input ref={docInputRef} type="file" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "file"); e.target.value = ""; }}
+                  />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="ghost" size="icon"
+                        className="h-11 w-11 shrink-0 rounded-full" aria-label={t("attach")}>
+                        <Plus className="h-5 w-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" side="top" className="min-w-44">
+                      <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                        <ImageIcon className="me-2 h-4 w-4" />{t("attachImage")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
+                        <Film className="me-2 h-4 w-4" />{t("attachVideo")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => audioInputRef.current?.click()}>
+                        <Music className="me-2 h-4 w-4" />{t("attachAudio")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => docInputRef.current?.click()}>
+                        <FileText className="me-2 h-4 w-4" />{t("attachFile")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Input
                     value={composer}
                     onChange={(e) => setComposer(e.target.value)}
@@ -919,7 +957,10 @@ function MessageBubble({
     : "";
   const repliedPreview = repliedMsg
     ? (repliedMsg.message_type === "image" ? "📷"
+       : repliedMsg.message_type === "video" ? "🎬"
        : repliedMsg.message_type === "voice" ? "🎙️"
+       : repliedMsg.message_type === "audio" ? "🎵"
+       : repliedMsg.message_type === "file" ? `📎 ${repliedMsg.content || "file"}`
        : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
        : repliedMsg.content)
     : "";
@@ -986,11 +1027,31 @@ function MessageBubble({
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
           </div>
-        ) : msg.message_type === "voice" && msg.media_url ? (
+        ) : msg.message_type === "video" && msg.media_url ? (
+          <div className={cn("overflow-hidden rounded-2xl shadow-sm",
+            mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
+            <video src={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
+            <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
+              <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            </div>
+          </div>
+        ) : (msg.message_type === "voice" || msg.message_type === "audio") && msg.media_url ? (
           <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
             mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
                  : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
             <audio controls src={msg.media_url} className="h-10 w-56 max-w-full" />
+            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+          </div>
+        ) : msg.message_type === "file" && msg.media_url ? (
+          <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
+            mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
+            <a href={msg.media_url} target="_blank" rel="noreferrer" download={msg.content || true}
+              className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20">
+              <FileText className="h-5 w-5 shrink-0" />
+              <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
+              <Download className="ms-auto h-4 w-4 opacity-80" />
+            </a>
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : (
