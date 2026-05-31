@@ -1017,11 +1017,31 @@ function MessageBubble({
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
           </div>
-        ) : msg.message_type === "voice" && msg.media_url ? (
+        ) : msg.message_type === "video" && msg.media_url ? (
+          <div className={cn("overflow-hidden rounded-2xl shadow-sm",
+            mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
+            <video src={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
+            <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
+              <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            </div>
+          </div>
+        ) : (msg.message_type === "voice" || msg.message_type === "audio") && msg.media_url ? (
           <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
             mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
                  : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
             <audio controls src={msg.media_url} className="h-10 w-56 max-w-full" />
+            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+          </div>
+        ) : msg.message_type === "file" && msg.media_url ? (
+          <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
+            mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
+            <a href={msg.media_url} target="_blank" rel="noreferrer" download={msg.content || true}
+              className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20">
+              <FileText className="h-5 w-5 shrink-0" />
+              <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
+              <Download className="ms-auto h-4 w-4 opacity-80" />
+            </a>
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : (
