@@ -106,6 +106,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
+  const docInputRef = useRef<HTMLInputElement>(null);
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
   const syncInFlightRef = useRef(false);
