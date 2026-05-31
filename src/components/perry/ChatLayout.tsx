@@ -764,7 +764,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                     </div>
                     <div className="truncate text-muted-foreground">
                       {replyingTo.message_type === "image" ? "📷"
+                        : replyingTo.message_type === "video" ? "🎬"
                         : replyingTo.message_type === "voice" ? "🎙️"
+                        : replyingTo.message_type === "audio" ? "🎵"
+                        : replyingTo.message_type === "file" ? `📎 ${replyingTo.content || "file"}`
                         : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
                         : replyingTo.content}
                     </div>
