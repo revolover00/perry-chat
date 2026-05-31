@@ -269,7 +269,11 @@ export function ChatLayout({ userId }: { userId: string }) {
               new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
                 body: m.message_type === "text" || m.message_type === "sticker"
                   ? (m.content.startsWith(STICKER_PREFIX) ? m.content.slice(STICKER_PREFIX.length) : m.content).slice(0, 120)
-                  : m.message_type === "image" ? "📷" : "🎙️",
+                  : m.message_type === "image" ? "📷"
+                  : m.message_type === "video" ? "🎬"
+                  : m.message_type === "audio" ? "🎵"
+                  : m.message_type === "file" ? `📎 ${m.content || "file"}`
+                  : "🎙️",
                 tag: m.id,
                 icon: peerProfile?.avatar_url ?? undefined,
               });
