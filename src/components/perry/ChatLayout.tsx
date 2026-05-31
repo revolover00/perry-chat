@@ -953,7 +953,10 @@ function MessageBubble({
     : "";
   const repliedPreview = repliedMsg
     ? (repliedMsg.message_type === "image" ? "📷"
+       : repliedMsg.message_type === "video" ? "🎬"
        : repliedMsg.message_type === "voice" ? "🎙️"
+       : repliedMsg.message_type === "audio" ? "🎵"
+       : repliedMsg.message_type === "file" ? `📎 ${repliedMsg.content || "file"}`
        : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
        : repliedMsg.content)
     : "";
