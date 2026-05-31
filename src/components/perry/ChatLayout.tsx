@@ -828,17 +828,39 @@ export function ChatLayout({ userId }: { userId: string }) {
                     </PopoverContent>
                   </Popover>
                   <input ref={fileInputRef} type="file" accept="image/*" hidden
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void handleImagePick(f);
-                      e.target.value = "";
-                    }}
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "image"); e.target.value = ""; }}
                   />
-                  <Button type="button" variant="ghost" size="icon"
-                    className="h-11 w-11 shrink-0 rounded-full"
-                    onClick={() => fileInputRef.current?.click()} aria-label={t("attachImage")}>
-                    <ImageIcon className="h-5 w-5" />
-                  </Button>
+                  <input ref={videoInputRef} type="file" accept="video/*" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "video"); e.target.value = ""; }}
+                  />
+                  <input ref={audioInputRef} type="file" accept="audio/*" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "audio"); e.target.value = ""; }}
+                  />
+                  <input ref={docInputRef} type="file" hidden
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "file"); e.target.value = ""; }}
+                  />
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="ghost" size="icon"
+                        className="h-11 w-11 shrink-0 rounded-full" aria-label={t("attach")}>
+                        <Plus className="h-5 w-5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" side="top" className="min-w-44">
+                      <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                        <ImageIcon className="me-2 h-4 w-4" />{t("attachImage")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
+                        <Film className="me-2 h-4 w-4" />{t("attachVideo")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => audioInputRef.current?.click()}>
+                        <Music className="me-2 h-4 w-4" />{t("attachAudio")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => docInputRef.current?.click()}>
+                        <FileText className="me-2 h-4 w-4" />{t("attachFile")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Input
                     value={composer}
                     onChange={(e) => setComposer(e.target.value)}
