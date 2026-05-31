@@ -23,6 +23,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
+import { VoicePlayer } from "./VoicePlayer";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -1039,7 +1040,7 @@ function MessageBubble({
           <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
             mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
                  : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
-            <audio controls src={msg.media_url} className="h-10 w-56 max-w-full" />
+            <VoicePlayer src={msg.media_url} mine={mine} />
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : msg.message_type === "file" && msg.media_url ? (
