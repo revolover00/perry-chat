@@ -1026,6 +1026,18 @@ function MessageBubble({
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
           </div>
+        ) : msg.message_type === "gif" && msg.media_url ? (
+          <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
+            <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
+              <img
+                src={msg.media_url}
+                alt={msg.content || "gif"}
+                loading="lazy"
+                className="block h-auto w-[220px] max-w-full object-cover"
+              />
+            </div>
+            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+          </div>
         ) : msg.message_type === "video" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
             mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
