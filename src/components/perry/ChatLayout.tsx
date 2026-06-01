@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
+import { GifPicker } from "./GifPicker";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -273,6 +274,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                   : m.message_type === "image" ? "📷"
                   : m.message_type === "video" ? "🎬"
                   : m.message_type === "audio" ? "🎵"
+                  : m.message_type === "gif" ? "GIF"
                   : m.message_type === "file" ? `📎 ${m.content || "file"}`
                   : "🎙️",
                 tag: m.id,
@@ -445,7 +447,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function sendMessage(opts: {
     content?: string;
-    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file";
+    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file" | "gif";
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
@@ -772,6 +774,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                         : replyingTo.message_type === "video" ? "🎬"
                         : replyingTo.message_type === "voice" ? "🎙️"
                         : replyingTo.message_type === "audio" ? "🎵"
+                        : replyingTo.message_type === "gif" ? "GIF"
                         : replyingTo.message_type === "file" ? `📎 ${replyingTo.content || "file"}`
                         : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
                         : replyingTo.content}
@@ -818,21 +821,18 @@ export function ChatLayout({ userId }: { userId: string }) {
                   </Popover>
                   <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label={t("stickers")}>
+                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label="GIF">
                         <Sticker className="h-5 w-5" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent side="top" align="start" className="w-72 p-3">
-                      <div className="mb-2 text-xs font-semibold text-muted-foreground">{t("stickers")}</div>
-                      <div className="grid grid-cols-5 gap-1">
-                        {STICKERS.map((s) => (
-                          <button key={s} type="button"
-                            onClick={() => { setStickerOpen(false); void sendMessage({ type: "sticker", content: `${STICKER_PREFIX}${s}` }); }}
-                            className="flex h-12 w-12 items-center justify-center rounded-lg text-3xl transition-transform hover:scale-110 hover:bg-accent">
-                            {s}
-                          </button>
-                        ))}
-                      </div>
+                    <PopoverContent side="top" align="start" className="w-auto p-2">
+                      <GifPicker
+                        lang={lang}
+                        onPick={(g) => {
+                          setStickerOpen(false);
+                          void sendMessage({ type: "gif", content: g.title, mediaUrl: g.url });
+                        }}
+                      />
                     </PopoverContent>
                   </Popover>
                   <input ref={fileInputRef} type="file" accept="image/*" hidden
@@ -961,6 +961,7 @@ function MessageBubble({
        : repliedMsg.message_type === "video" ? "🎬"
        : repliedMsg.message_type === "voice" ? "🎙️"
        : repliedMsg.message_type === "audio" ? "🎵"
+       : repliedMsg.message_type === "gif" ? "GIF"
        : repliedMsg.message_type === "file" ? `📎 ${repliedMsg.content || "file"}`
        : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
        : repliedMsg.content)
@@ -1027,6 +1028,18 @@ function MessageBubble({
             <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
+          </div>
+        ) : msg.message_type === "gif" && msg.media_url ? (
+          <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
+            <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
+              <img
+                src={msg.media_url}
+                alt={msg.content || "gif"}
+                loading="lazy"
+                className="block h-auto w-[220px] max-w-full object-cover"
+              />
+            </div>
+            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : msg.message_type === "video" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
@@ -1188,6 +1201,10 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
       {rows.map(({ peer, last, unread }) => {
         const preview = last.message_type === "image" ? "📷"
           : last.message_type === "voice" ? "🎙️"
+          : last.message_type === "video" ? "🎬"
+          : last.message_type === "audio" ? "🎵"
+          : last.message_type === "gif" ? "GIF"
+          : last.message_type === "file" ? `📎 ${last.content || "file"}`
           : last.content.startsWith(STICKER_PREFIX) ? last.content.slice(STICKER_PREFIX.length)
           : last.deleted_for_everyone ? t("deleted")
           : last.content;
