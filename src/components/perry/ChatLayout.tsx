@@ -446,7 +446,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function sendMessage(opts: {
     content?: string;
-    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file";
+    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file" | "gif";
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
