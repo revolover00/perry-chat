@@ -25,6 +25,8 @@ import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
 import { GifPicker } from "./GifPicker";
+import { Composer, type ComposerHandle } from "./Composer";
+import { CallManager } from "./CallManager";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -94,13 +96,12 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
   const [active, setActive] = useState<Profile | null>(null);
-  const [composer, setComposer] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
-  const [callKind, setCallKind] = useState<null | "audio" | "video">(null);
+  const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
@@ -114,6 +115,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
   const syncInFlightRef = useRef(false);
+  const composerRef = useRef<ComposerHandle>(null);
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
@@ -495,10 +497,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     });
   }
 
-  function handleComposerSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleComposerSend(raw: string) {
     if (editingId) {
-      const txt = composer.trim();
+      const txt = raw.trim();
       if (!txt) return;
       void supabase.from("messages")
         .update({ content: txt, edited_at: new Date().toISOString() })
@@ -507,14 +508,13 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (error) { toast.error(error.message); return; }
           setMessages((prev) => prev.map((m) =>
             m.id === editingId ? { ...m, content: txt, edited_at: new Date().toISOString() } : m));
-          setEditingId(null); setComposer("");
+          setEditingId(null);
+          composerRef.current?.clear();
         });
     } else {
-      const txt = composer;
-      setComposer("");
       const replyId = replyingTo?.id ?? null;
       setReplyingTo(null);
-      void sendMessage({ content: txt, replyToId: replyId });
+      void sendMessage({ content: raw, replyToId: replyId });
     }
   }
 
@@ -693,11 +693,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </div>
               </div>
               <Button variant="ghost" size="icon" className="rounded-full"
-                onClick={() => setCallKind("audio")} aria-label={t("voiceCall")}>
+                onClick={() => active && setPendingCall({ peer: active, kind: "audio" })} aria-label={t("voiceCall")}>
                 <Phone className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="icon" className="rounded-full"
-                onClick={() => setCallKind("video")} aria-label={t("videoCall")}>
+                onClick={() => active && setPendingCall({ peer: active, kind: "video" })} aria-label={t("videoCall")}>
                 <Video className="h-4 w-4" />
               </Button>
             </div>
@@ -740,7 +740,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                         allMessages={messages}
                         reactions={reactionsByMessage.get(m.id) ?? []}
                         onReact={(emoji) => toggleReaction(m.id, emoji)}
-                        onEdit={() => { setEditingId(m.id); setComposer(m.content); }}
+                        onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
                         onReply={() => setReplyingTo(m)}
                         onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                       />
@@ -756,7 +756,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs">
                   <Pencil className="h-3.5 w-3.5" />
                   <span className="flex-1">{t("edit")}</span>
-                  <button type="button" onClick={() => { setEditingId(null); setComposer(""); }}
+                  <button type="button" onClick={() => { setEditingId(null); composerRef.current?.clear(); }}
                     className="rounded p-1 hover:bg-accent">
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -804,7 +804,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={handleComposerSubmit} className="mx-auto flex max-w-3xl items-center gap-2">
+                <div className="mx-auto flex max-w-3xl items-center gap-2">
                   <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
                     <PopoverTrigger asChild>
                       <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label={t("emoji")}>
@@ -814,7 +814,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                     <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
                       <EmojiPicker
                         theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
-                        onEmojiClick={(e) => { setComposer((c) => c + e.emoji); setEmojiOpen(false); }}
+                        onEmojiClick={(e) => { composerRef.current?.appendText(e.emoji); setEmojiOpen(false); }}
                         width={320} height={380} lazyLoadEmojis
                       />
                     </PopoverContent>
@@ -869,27 +869,16 @@ export function ChatLayout({ userId }: { userId: string }) {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <Input
-                    value={composer}
-                    onChange={(e) => setComposer(e.target.value)}
+                  <Composer
+                    ref={composerRef}
                     placeholder={editingId ? t("edit") : t("typeMessage")}
-                    className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
+                    sendLabel={t("send")}
+                    micLabel={t("recordVoice")}
+                    editing={!!editingId}
+                    onSend={handleComposerSend}
+                    onStartRecord={startRecording}
                   />
-                  {composer.trim() || editingId ? (
-                    <Button type="submit" size="icon"
-                      className="h-11 w-11 shrink-0 rounded-full shadow-[var(--shadow-soft)]"
-                      style={{ backgroundImage: "var(--gradient-primary)" }} aria-label={t("send")}>
-                      <Send className="h-4 w-4 rtl-flip" />
-                    </Button>
-                  ) : (
-                    <Button type="button" size="icon"
-                      className="h-11 w-11 shrink-0 rounded-full shadow-[var(--shadow-soft)]"
-                      style={{ backgroundImage: "var(--gradient-primary)" }}
-                      onClick={startRecording} aria-label={t("recordVoice")}>
-                      <Mic className="h-4 w-4" />
-                    </Button>
-                  )}
-                </form>
+                </div>
               )}
             </div>
           </>
@@ -897,7 +886,12 @@ export function ChatLayout({ userId }: { userId: string }) {
           <EmptyChat t={t} />
         )}
       </main>
-      <CallDialog kind={callKind} peer={active} onClose={() => setCallKind(null)} t={t} />
+      <CallManager
+        me={me}
+        pendingCall={pendingCall}
+        onCallHandled={() => setPendingCall(null)}
+        t={t}
+      />
       <ProfileDialog
         open={profileOpen}
         onOpenChange={setProfileOpen}
