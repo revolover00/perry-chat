@@ -274,6 +274,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                   : m.message_type === "image" ? "📷"
                   : m.message_type === "video" ? "🎬"
                   : m.message_type === "audio" ? "🎵"
+                  : m.message_type === "gif" ? "GIF"
                   : m.message_type === "file" ? `📎 ${m.content || "file"}`
                   : "🎙️",
                 tag: m.id,
@@ -773,6 +774,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                         : replyingTo.message_type === "video" ? "🎬"
                         : replyingTo.message_type === "voice" ? "🎙️"
                         : replyingTo.message_type === "audio" ? "🎵"
+                        : replyingTo.message_type === "gif" ? "GIF"
                         : replyingTo.message_type === "file" ? `📎 ${replyingTo.content || "file"}`
                         : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
                         : replyingTo.content}
@@ -959,6 +961,7 @@ function MessageBubble({
        : repliedMsg.message_type === "video" ? "🎬"
        : repliedMsg.message_type === "voice" ? "🎙️"
        : repliedMsg.message_type === "audio" ? "🎵"
+       : repliedMsg.message_type === "gif" ? "GIF"
        : repliedMsg.message_type === "file" ? `📎 ${repliedMsg.content || "file"}`
        : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
        : repliedMsg.content)
