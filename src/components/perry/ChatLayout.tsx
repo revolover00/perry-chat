@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
+import { GifPicker } from "./GifPicker";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -818,21 +819,18 @@ export function ChatLayout({ userId }: { userId: string }) {
                   </Popover>
                   <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label={t("stickers")}>
+                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label="GIF">
                         <Sticker className="h-5 w-5" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent side="top" align="start" className="w-72 p-3">
-                      <div className="mb-2 text-xs font-semibold text-muted-foreground">{t("stickers")}</div>
-                      <div className="grid grid-cols-5 gap-1">
-                        {STICKERS.map((s) => (
-                          <button key={s} type="button"
-                            onClick={() => { setStickerOpen(false); void sendMessage({ type: "sticker", content: `${STICKER_PREFIX}${s}` }); }}
-                            className="flex h-12 w-12 items-center justify-center rounded-lg text-3xl transition-transform hover:scale-110 hover:bg-accent">
-                            {s}
-                          </button>
-                        ))}
-                      </div>
+                    <PopoverContent side="top" align="start" className="w-auto p-2">
+                      <GifPicker
+                        lang={lang}
+                        onPick={(g) => {
+                          setStickerOpen(false);
+                          void sendMessage({ type: "gif", content: g.title, mediaUrl: g.url });
+                        }}
+                      />
                     </PopoverContent>
                   </Popover>
                   <input ref={fileInputRef} type="file" accept="image/*" hidden
