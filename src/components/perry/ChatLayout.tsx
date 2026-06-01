@@ -25,6 +25,8 @@ import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
 import { GifPicker } from "./GifPicker";
+import { Composer, type ComposerHandle } from "./Composer";
+import { CallManager } from "./CallManager";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -94,13 +96,12 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
   const [active, setActive] = useState<Profile | null>(null);
-  const [composer, setComposer] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [loadingChat, setLoadingChat] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
-  const [callKind, setCallKind] = useState<null | "audio" | "video">(null);
+  const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
@@ -114,6 +115,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const activeRef = useRef<Profile | null>(null);
   const meRef = useRef<Profile | null>(null);
   const syncInFlightRef = useRef(false);
+  const composerRef = useRef<ComposerHandle>(null);
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
