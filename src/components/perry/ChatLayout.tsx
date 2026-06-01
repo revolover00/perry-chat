@@ -497,10 +497,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     });
   }
 
-  function handleComposerSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function handleComposerSend(raw: string) {
     if (editingId) {
-      const txt = composer.trim();
+      const txt = raw.trim();
       if (!txt) return;
       void supabase.from("messages")
         .update({ content: txt, edited_at: new Date().toISOString() })
@@ -509,14 +508,13 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (error) { toast.error(error.message); return; }
           setMessages((prev) => prev.map((m) =>
             m.id === editingId ? { ...m, content: txt, edited_at: new Date().toISOString() } : m));
-          setEditingId(null); setComposer("");
+          setEditingId(null);
+          composerRef.current?.clear();
         });
     } else {
-      const txt = composer;
-      setComposer("");
       const replyId = replyingTo?.id ?? null;
       setReplyingTo(null);
-      void sendMessage({ content: txt, replyToId: replyId });
+      void sendMessage({ content: raw, replyToId: replyId });
     }
   }
 
