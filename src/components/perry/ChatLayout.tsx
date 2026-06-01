@@ -1201,6 +1201,10 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
       {rows.map(({ peer, last, unread }) => {
         const preview = last.message_type === "image" ? "📷"
           : last.message_type === "voice" ? "🎙️"
+          : last.message_type === "video" ? "🎬"
+          : last.message_type === "audio" ? "🎵"
+          : last.message_type === "gif" ? "GIF"
+          : last.message_type === "file" ? `📎 ${last.content || "file"}`
           : last.content.startsWith(STICKER_PREFIX) ? last.content.slice(STICKER_PREFIX.length)
           : last.deleted_for_everyone ? t("deleted")
           : last.content;
