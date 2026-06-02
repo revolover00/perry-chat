@@ -35,6 +35,7 @@ interface Props {
 export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [seenIds, setSeenIds] = useState<Set<string>>(new Set());
+  const [extraPeers, setExtraPeers] = useState<Record<string, ProfileLite>>({});
 
   useEffect(() => {
     let mounted = true;
@@ -50,6 +51,22 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
         .select("story_id")
         .eq("viewer_id", me.id);
       if (mounted && views) setSeenIds(new Set(views.map((v: any) => v.story_id)));
+      // Fetch unknown profiles
+      if (mounted && data) {
+        const known = new Set([me.id, ...Object.keys(peers)]);
+        const missing = Array.from(new Set((data as StoryRow[]).map((s) => s.profile_id))).filter((id) => !known.has(id));
+        if (missing.length) {
+          const { data: profs } = await supabase
+            .from("profiles")
+            .select("id, full_name, username, avatar_url")
+            .in("id", missing);
+          if (mounted && profs) {
+            const map: Record<string, ProfileLite> = {};
+            profs.forEach((p: any) => (map[p.id] = p));
+            setExtraPeers(map);
+          }
+        }
+      }
     }
     void load();
     const ch = supabase
@@ -80,6 +97,8 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
     return list.every((s) => seenIds.has(s.id));
   }
 
+  const allPeers: Record<string, ProfileLite> = { ...extraPeers, ...peers };
+
   return (
     <div className="scrollbar-thin overflow-x-auto border-b border-border px-3 py-3">
       <div className="flex items-end gap-3">
@@ -105,7 +124,7 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
 
         {otherIds.map((pid) => {
           const list = grouped.get(pid)!;
-          const peer = peers[pid];
+          const peer = allPeers[pid];
           if (!peer) return null;
           return (
             <button
