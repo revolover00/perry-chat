@@ -27,6 +27,8 @@ import { VoicePlayer } from "./VoicePlayer";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
+import { CallLogSheet } from "./CallLogSheet";
+import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
