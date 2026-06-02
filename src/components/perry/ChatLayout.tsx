@@ -19,6 +19,7 @@ import {
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
+  PhoneCall,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -27,6 +28,8 @@ import { VoicePlayer } from "./VoicePlayer";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
+import { CallLogSheet } from "./CallLogSheet";
+import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 
 const STICKERS = [
@@ -102,6 +105,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
+  const [callLogOpen, setCallLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
@@ -262,6 +266,8 @@ export function ChatLayout({ userId }: { userId: string }) {
             .update({ is_read: true, read_at: new Date().toISOString() })
             .eq("id", m.id);
         } else {
+          // Play in-app notification sound
+          try { playMessageSound(); } catch {}
           if (!peerProfile) {
             const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
             const fetchedPeer = data ? (data as Profile) : undefined;
@@ -647,6 +653,10 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => { primeAudio(); setCallLogOpen(true); }}
+            aria-label={t("callHistory")} className="rounded-full">
+            <PhoneCall className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} className="rounded-full">
             <LogOut className="h-4 w-4" />
           </Button>
@@ -891,6 +901,14 @@ export function ChatLayout({ userId }: { userId: string }) {
         pendingCall={pendingCall}
         onCallHandled={() => setPendingCall(null)}
         t={t}
+      />
+      <CallLogSheet
+        open={callLogOpen}
+        onOpenChange={setCallLogOpen}
+        me={me}
+        lang={lang}
+        t={t}
+        onCall={(peer, kind) => setPendingCall({ peer: peer as Profile, kind })}
       />
       <ProfileDialog
         open={profileOpen}
