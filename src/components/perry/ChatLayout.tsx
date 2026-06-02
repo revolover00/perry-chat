@@ -1308,8 +1308,10 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
+function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
+  onAvatar: (pid: string) => void;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>;
   lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
@@ -1335,13 +1337,19 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
           : last.content;
         return (
           <li key={peer.id}>
-            <button onClick={() => onPick(peer)}
+            <div
               className={cn(
                 "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                 active?.id === peer.id && "bg-accent",
               )}>
-              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
-              <div className="min-w-0 flex-1">
+              <StoryRing
+                hasStory={storyOwners.has(peer.id)}
+                seen={seenStoryOwners.has(peer.id)}
+                onClick={() => storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id)}
+              >
+                <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
+              </StoryRing>
+              <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="truncate text-sm font-semibold">{peer.full_name}</div>
                   <div className="shrink-0 text-[11px] text-muted-foreground">{formatTime(last.created_at, lang)}</div>
@@ -1354,8 +1362,8 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
                     </span>
                   )}
                 </div>
-              </div>
-            </button>
+              </button>
+            </div>
           </li>
         );
       })}
@@ -1363,8 +1371,10 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
   );
 }
 
-function SearchList({ results, onPick, t, isProfileOnline }: {
+function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t, isProfileOnline }: {
   results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
+  onAvatar: (pid: string) => void;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1373,14 +1383,20 @@ function SearchList({ results, onPick, t, isProfileOnline }: {
     <ul className="px-2 pb-4">
       {results.map((p) => (
         <li key={p.id}>
-          <button onClick={() => onPick(p)}
-            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
-            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
-            <div className="min-w-0 flex-1">
+          <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
+            <StoryRing
+              hasStory={storyOwners.has(p.id)}
+              seen={seenStoryOwners.has(p.id)}
+              size="sm"
+              onClick={() => onAvatar(p.id)}
+            >
+              <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
+            </StoryRing>
+            <button onClick={() => onPick(p)} className="min-w-0 flex-1 text-start">
               <div className="truncate text-sm font-semibold">{p.full_name}</div>
               <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
-            </div>
-          </button>
+            </button>
+          </div>
         </li>
       ))}
     </ul>
