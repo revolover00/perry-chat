@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      call_logs: {
+        Row: {
+          callee_id: string
+          caller_id: string
+          duration_seconds: number
+          ended_at: string | null
+          id: string
+          kind: string
+          started_at: string
+          status: string
+        }
+        Insert: {
+          callee_id: string
+          caller_id: string
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          started_at?: string
+          status?: string
+        }
+        Update: {
+          callee_id?: string
+          caller_id?: string
+          duration_seconds?: number
+          ended_at?: string | null
+          id?: string
+          kind?: string
+          started_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       message_reactions: {
         Row: {
           created_at: string
