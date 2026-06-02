@@ -730,6 +730,14 @@ export function ChatLayout({ userId }: { userId: string }) {
           </div>
         </div>
 
+        <StoriesBar
+          me={me}
+          peers={peers as any}
+          onAdd={() => setAddStoryOpen(true)}
+          onOpen={(pid) => setStoryViewerPid(pid)}
+          t={t}
+        />
+
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {search.trim() ? (
             <SearchList results={searchResults} onPick={openChat} t={t} isProfileOnline={isProfileOnline} />
