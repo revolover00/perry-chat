@@ -757,7 +757,14 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => setActive(null)} aria-label="Back">
                 <ArrowLeft className="h-4 w-4 rtl-flip" />
               </Button>
-              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
+              <StoryRing
+                hasStory={storyOwners.has(active.id)}
+                seen={seenStoryOwners.has(active.id)}
+                size="sm"
+                onClick={() => storyOwners.has(active.id) ? setStoryViewerPid(active.id) : openPeerProfile(active.id)}
+              >
+                <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
+              </StoryRing>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{active.full_name}</div>
                 <div className="truncate text-xs text-muted-foreground">
