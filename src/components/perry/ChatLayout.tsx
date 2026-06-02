@@ -29,8 +29,13 @@ import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
+import { StoriesBar } from "./StoriesBar";
+import { StoryComposer } from "./StoryComposer";
+import { StoryViewer } from "./StoryViewer";
+import { UserProfileSheet } from "./UserProfileSheet";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { fetchSpotifyMeta } from "@/lib/spotify";
 
 const STICKERS = [
   "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
@@ -107,6 +112,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
   const [callLogOpen, setCallLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [addStoryOpen, setAddStoryOpen] = useState(false);
+  const [storyViewerPid, setStoryViewerPid] = useState<string | null>(null);
+  const [peerProfileId, setPeerProfileId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
