@@ -199,6 +199,51 @@ export function ChatLayout({ userId }: { userId: string }) {
     return () => clearInterval(i);
   }, []);
 
+  // Track which profiles currently have active stories + which are fully seen
+  useEffect(() => {
+    if (!me) return;
+    let mounted = true;
+    async function refresh() {
+      const nowIso = new Date().toISOString();
+      const { data: ss } = await supabase
+        .from("stories").select("id, profile_id").gt("expires_at", nowIso);
+      if (!mounted || !ss) return;
+      const byOwner = new Map<string, string[]>();
+      ss.forEach((s: any) => {
+        if (!byOwner.has(s.profile_id)) byOwner.set(s.profile_id, []);
+        byOwner.get(s.profile_id)!.push(s.id);
+      });
+      setStoryOwners(new Set(byOwner.keys()));
+      const { data: vs } = await supabase
+        .from("story_views").select("story_id").eq("viewer_id", me.id);
+      const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
+      const fullySeen = new Set<string>();
+      byOwner.forEach((ids, owner) => {
+        if (ids.every((id) => seenSet.has(id))) fullySeen.add(owner);
+      });
+      setSeenStoryOwners(fullySeen);
+    }
+    void refresh();
+    const ch = supabase.channel("story-ring-tracker")
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_views",
+        filter: `viewer_id=eq.${me.id}` }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
+  async function sendDirectMessage(receiverProfileId: string, text: string) {
+    if (!me || !text.trim()) return;
+    await supabase.from("messages").insert({
+      sender_id: me.id, receiver_id: receiverProfileId, content: text.trim(), message_type: "text",
+    });
+  }
+
+  function openPeerProfile(pid: string) {
+    if (pid === me?.id) { setProfileOpen(true); return; }
+    setPeerProfileId(pid);
+  }
+
   // Notifications permission
   useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
