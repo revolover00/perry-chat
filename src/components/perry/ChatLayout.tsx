@@ -118,6 +118,8 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
+  const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
+  const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
