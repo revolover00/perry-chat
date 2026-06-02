@@ -160,34 +160,129 @@ export type Database = {
         Row: {
           auth_user_id: string | null
           avatar_url: string | null
+          bio: string | null
           created_at: string
           full_name: string
           id: string
           is_online: boolean
           last_seen: string
+          spotify_track_artist: string | null
+          spotify_track_image: string | null
+          spotify_track_title: string | null
+          spotify_track_url: string | null
           username: string
         }
         Insert: {
           auth_user_id?: string | null
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           full_name: string
           id?: string
           is_online?: boolean
           last_seen?: string
+          spotify_track_artist?: string | null
+          spotify_track_image?: string | null
+          spotify_track_title?: string | null
+          spotify_track_url?: string | null
           username: string
         }
         Update: {
           auth_user_id?: string | null
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
           full_name?: string
           id?: string
           is_online?: boolean
           last_seen?: string
+          spotify_track_artist?: string | null
+          spotify_track_image?: string | null
+          spotify_track_title?: string | null
+          spotify_track_url?: string | null
           username?: string
         }
         Relationships: []
+      }
+      stories: {
+        Row: {
+          bg_color: string | null
+          caption: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          media_type: string
+          media_url: string | null
+          profile_id: string
+          text_content: string | null
+        }
+        Insert: {
+          bg_color?: string | null
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url?: string | null
+          profile_id: string
+          text_content?: string | null
+        }
+        Update: {
+          bg_color?: string | null
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          media_url?: string | null
+          profile_id?: string
+          text_content?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stories_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_views: {
+        Row: {
+          id: string
+          story_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        Insert: {
+          id?: string
+          story_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          id?: string
+          story_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_views_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
