@@ -741,9 +741,13 @@ export function ChatLayout({ userId }: { userId: string }) {
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} t={t} isProfileOnline={isProfileOnline} />
+            <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+              t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+              lang={lang} t={t} isProfileOnline={isProfileOnline} />
           )}
         </div>
       </aside>
