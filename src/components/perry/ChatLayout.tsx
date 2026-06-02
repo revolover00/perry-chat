@@ -202,6 +202,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   // Track which profiles currently have active stories + which are fully seen
   useEffect(() => {
     if (!me) return;
+    const meId = me.id;
     let mounted = true;
     async function refresh() {
       const nowIso = new Date().toISOString();
@@ -215,7 +216,7 @@ export function ChatLayout({ userId }: { userId: string }) {
       });
       setStoryOwners(new Set(byOwner.keys()));
       const { data: vs } = await supabase
-        .from("story_views").select("story_id").eq("viewer_id", me.id);
+        .from("story_views").select("story_id").eq("viewer_id", meId);
       const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
       const fullySeen = new Set<string>();
       byOwner.forEach((ids, owner) => {
@@ -227,7 +228,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     const ch = supabase.channel("story-ring-tracker")
       .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => void refresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "story_views",
-        filter: `viewer_id=eq.${me.id}` }, () => void refresh())
+        filter: `viewer_id=eq.${meId}` }, () => void refresh())
       .subscribe();
     return () => { mounted = false; supabase.removeChannel(ch); };
   }, [me?.id]);
