@@ -990,6 +990,43 @@ export function ChatLayout({ userId }: { userId: string }) {
         onUpdated={(p) => setMe(p)}
         t={t}
       />
+      <StoryComposer
+        open={addStoryOpen}
+        onOpenChange={setAddStoryOpen}
+        meProfileId={me.id}
+        authUserId={userId}
+        t={t}
+      />
+      <StoryViewer
+        open={!!storyViewerPid}
+        profileId={storyViewerPid}
+        me={me as any}
+        peers={peers as any}
+        onClose={() => setStoryViewerPid(null)}
+        onReply={(peerId, txt) => sendDirectMessage(peerId, txt)}
+        t={t}
+        lang={lang}
+      />
+      <UserProfileSheet
+        open={!!peerProfileId}
+        onOpenChange={(o) => !o && setPeerProfileId(null)}
+        profileId={peerProfileId}
+        onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
+        onMessage={async () => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) await openChat(peer);
+          setPeerProfileId(null);
+        }}
+        onCall={(kind) => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) setPendingCall({ peer, kind });
+          setPeerProfileId(null);
+        }}
+        t={t}
+        lang={lang}
+      />
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
