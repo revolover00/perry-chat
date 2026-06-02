@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry } from "@/lib/perry-context";
 import { PerryAvatar } from "./Avatar";
+import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -29,8 +30,13 @@ import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
+import { StoriesBar } from "./StoriesBar";
+import { StoryComposer } from "./StoryComposer";
+import { StoryViewer } from "./StoryViewer";
+import { UserProfileSheet } from "./UserProfileSheet";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { fetchSpotifyMeta } from "@/lib/spotify";
 
 const STICKERS = [
   "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
@@ -107,9 +113,14 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
   const [callLogOpen, setCallLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [addStoryOpen, setAddStoryOpen] = useState(false);
+  const [storyViewerPid, setStoryViewerPid] = useState<string | null>(null);
+  const [peerProfileId, setPeerProfileId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
+  const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
+  const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -188,6 +199,52 @@ export function ChatLayout({ userId }: { userId: string }) {
     const i = setInterval(() => setTick((x) => x + 1), 30000);
     return () => clearInterval(i);
   }, []);
+
+  // Track which profiles currently have active stories + which are fully seen
+  useEffect(() => {
+    if (!me) return;
+    const meId = me.id;
+    let mounted = true;
+    async function refresh() {
+      const nowIso = new Date().toISOString();
+      const { data: ss } = await supabase
+        .from("stories").select("id, profile_id").gt("expires_at", nowIso);
+      if (!mounted || !ss) return;
+      const byOwner = new Map<string, string[]>();
+      ss.forEach((s: any) => {
+        if (!byOwner.has(s.profile_id)) byOwner.set(s.profile_id, []);
+        byOwner.get(s.profile_id)!.push(s.id);
+      });
+      setStoryOwners(new Set(byOwner.keys()));
+      const { data: vs } = await supabase
+        .from("story_views").select("story_id").eq("viewer_id", meId);
+      const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
+      const fullySeen = new Set<string>();
+      byOwner.forEach((ids, owner) => {
+        if (ids.every((id) => seenSet.has(id))) fullySeen.add(owner);
+      });
+      setSeenStoryOwners(fullySeen);
+    }
+    void refresh();
+    const ch = supabase.channel("story-ring-tracker")
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "story_views",
+        filter: `viewer_id=eq.${meId}` }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
+  async function sendDirectMessage(receiverProfileId: string, text: string) {
+    if (!me || !text.trim()) return;
+    await supabase.from("messages").insert({
+      sender_id: me.id, receiver_id: receiverProfileId, content: text.trim(), message_type: "text",
+    });
+  }
+
+  function openPeerProfile(pid: string) {
+    if (pid === me?.id) { setProfileOpen(true); return; }
+    setPeerProfileId(pid);
+  }
 
   // Notifications permission
   useEffect(() => {
@@ -674,11 +731,23 @@ export function ChatLayout({ userId }: { userId: string }) {
           </div>
         </div>
 
+        <StoriesBar
+          me={me}
+          peers={peers as any}
+          onAdd={() => setAddStoryOpen(true)}
+          onOpen={(pid) => setStoryViewerPid(pid)}
+          t={t}
+        />
+
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} t={t} isProfileOnline={isProfileOnline} />
+            <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+              t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+              lang={lang} t={t} isProfileOnline={isProfileOnline} />
           )}
         </div>
       </aside>
@@ -693,7 +762,14 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => setActive(null)} aria-label="Back">
                 <ArrowLeft className="h-4 w-4 rtl-flip" />
               </Button>
-              <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
+              <StoryRing
+                hasStory={storyOwners.has(active.id)}
+                seen={seenStoryOwners.has(active.id)}
+                size="sm"
+                onClick={() => storyOwners.has(active.id) ? setStoryViewerPid(active.id) : openPeerProfile(active.id)}
+              >
+                <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
+              </StoryRing>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{active.full_name}</div>
                 <div className="truncate text-xs text-muted-foreground">
@@ -917,6 +993,43 @@ export function ChatLayout({ userId }: { userId: string }) {
         userId={userId}
         onUpdated={(p) => setMe(p)}
         t={t}
+      />
+      <StoryComposer
+        open={addStoryOpen}
+        onOpenChange={setAddStoryOpen}
+        meProfileId={me.id}
+        authUserId={userId}
+        t={t}
+      />
+      <StoryViewer
+        open={!!storyViewerPid}
+        profileId={storyViewerPid}
+        me={me as any}
+        peers={peers as any}
+        onClose={() => setStoryViewerPid(null)}
+        onReply={(peerId, txt) => sendDirectMessage(peerId, txt)}
+        t={t}
+        lang={lang}
+      />
+      <UserProfileSheet
+        open={!!peerProfileId}
+        onOpenChange={(o) => !o && setPeerProfileId(null)}
+        profileId={peerProfileId}
+        onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
+        onMessage={async () => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) await openChat(peer);
+          setPeerProfileId(null);
+        }}
+        onCall={(kind) => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) setPendingCall({ peer, kind });
+          setPeerProfileId(null);
+        }}
+        t={t}
+        lang={lang}
       />
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <AlertDialogContent>
@@ -1195,8 +1308,10 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
+function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
+  onAvatar: (pid: string) => void;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>;
   lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
@@ -1222,13 +1337,19 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
           : last.content;
         return (
           <li key={peer.id}>
-            <button onClick={() => onPick(peer)}
+            <div
               className={cn(
                 "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                 active?.id === peer.id && "bg-accent",
               )}>
-              <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
-              <div className="min-w-0 flex-1">
+              <StoryRing
+                hasStory={storyOwners.has(peer.id)}
+                seen={seenStoryOwners.has(peer.id)}
+                onClick={() => storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id)}
+              >
+                <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
+              </StoryRing>
+              <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
                 <div className="flex items-baseline justify-between gap-2">
                   <div className="truncate text-sm font-semibold">{peer.full_name}</div>
                   <div className="shrink-0 text-[11px] text-muted-foreground">{formatTime(last.created_at, lang)}</div>
@@ -1241,8 +1362,8 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
                     </span>
                   )}
                 </div>
-              </div>
-            </button>
+              </button>
+            </div>
           </li>
         );
       })}
@@ -1250,8 +1371,10 @@ function ChatList({ rows, active, onPick, lang, t, isProfileOnline }: {
   );
 }
 
-function SearchList({ results, onPick, t, isProfileOnline }: {
+function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t, isProfileOnline }: {
   results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
+  onAvatar: (pid: string) => void;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1260,14 +1383,20 @@ function SearchList({ results, onPick, t, isProfileOnline }: {
     <ul className="px-2 pb-4">
       {results.map((p) => (
         <li key={p.id}>
-          <button onClick={() => onPick(p)}
-            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
-            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
-            <div className="min-w-0 flex-1">
+          <div className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent">
+            <StoryRing
+              hasStory={storyOwners.has(p.id)}
+              seen={seenStoryOwners.has(p.id)}
+              size="sm"
+              onClick={() => onAvatar(p.id)}
+            >
+              <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
+            </StoryRing>
+            <button onClick={() => onPick(p)} className="min-w-0 flex-1 text-start">
               <div className="truncate text-sm font-semibold">{p.full_name}</div>
               <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
-            </div>
-          </button>
+            </button>
+          </div>
         </li>
       ))}
     </ul>
@@ -1294,9 +1423,17 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
   me: Profile; userId: string; onUpdated: (p: Profile) => void; t: (k: any) => string;
 }) {
   const [name, setName] = useState(me.full_name);
+  const [bio, setBio] = useState<string>((me as any).bio || "");
+  const [spotify, setSpotify] = useState<string>((me as any).spotify_track_url || "");
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) setName(me.full_name); }, [open, me.full_name]);
+  useEffect(() => {
+    if (open) {
+      setName(me.full_name);
+      setBio((me as any).bio || "");
+      setSpotify((me as any).spotify_track_url || "");
+    }
+  }, [open, me]);
 
   async function pickAvatar(file: File) {
     setSaving(true);
@@ -1317,8 +1454,32 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   async function save() {
     setSaving(true);
+    const updates: any = {
+      full_name: name.trim() || me.full_name,
+      bio: bio.trim() || null,
+    };
+    const trimmedSpotify = spotify.trim();
+    if (trimmedSpotify !== ((me as any).spotify_track_url || "")) {
+      if (!trimmedSpotify) {
+        updates.spotify_track_url = null;
+        updates.spotify_track_title = null;
+        updates.spotify_track_artist = null;
+        updates.spotify_track_image = null;
+      } else {
+        const meta = await fetchSpotifyMeta(trimmedSpotify);
+        if (!meta) {
+          toast.error("Invalid Spotify track URL");
+          setSaving(false);
+          return;
+        }
+        updates.spotify_track_url = trimmedSpotify;
+        updates.spotify_track_title = meta.title;
+        updates.spotify_track_artist = meta.artist;
+        updates.spotify_track_image = meta.image;
+      }
+    }
     const { data, error } = await supabase.from("profiles")
-      .update({ full_name: name.trim() || me.full_name }).eq("id", me.id).select().single();
+      .update(updates).eq("id", me.id).select().single();
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     onUpdated(data as Profile);
@@ -1327,7 +1488,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("editProfile")}</DialogTitle>
         </DialogHeader>
@@ -1344,6 +1505,16 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
           <div className="w-full">
             <label className="mb-1 block text-xs text-muted-foreground">{t("fullName")}</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="w-full">
+            <label className="mb-1 block text-xs text-muted-foreground">{t("bio")}</label>
+            <Input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
+          </div>
+          <div className="w-full">
+            <label className="mb-1 block text-xs text-muted-foreground">{t("spotifyLink")}</label>
+            <Input value={spotify} onChange={(e) => setSpotify(e.target.value)}
+              placeholder="https://open.spotify.com/track/..." />
+            <p className="mt-1 text-[11px] text-muted-foreground">{t("spotifyHint")}</p>
           </div>
           <div className="w-full text-xs text-muted-foreground">@{me.username}</div>
         </div>
