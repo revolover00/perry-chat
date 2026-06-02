@@ -83,6 +83,11 @@ const translations = {
     hoursAgo: "h ago",
     daysAgo: "d ago",
     justNow: "just now",
+    callHistory: "Call history",
+    noCalls: "No calls yet",
+    incoming: "Incoming",
+    outgoing: "Outgoing",
+    missed: "Missed",
   },
   ar: {
     appName: "بيري",
@@ -154,6 +159,11 @@ const translations = {
     hoursAgo: "س",
     daysAgo: "ي",
     justNow: "الآن",
+    callHistory: "سجل المكالمات",
+    noCalls: "لا توجد مكالمات بعد",
+    incoming: "واردة",
+    outgoing: "صادرة",
+    missed: "فائتة",
   },
 } as const;
 
