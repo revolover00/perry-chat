@@ -1423,9 +1423,17 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
   me: Profile; userId: string; onUpdated: (p: Profile) => void; t: (k: any) => string;
 }) {
   const [name, setName] = useState(me.full_name);
+  const [bio, setBio] = useState<string>((me as any).bio || "");
+  const [spotify, setSpotify] = useState<string>((me as any).spotify_track_url || "");
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (open) setName(me.full_name); }, [open, me.full_name]);
+  useEffect(() => {
+    if (open) {
+      setName(me.full_name);
+      setBio((me as any).bio || "");
+      setSpotify((me as any).spotify_track_url || "");
+    }
+  }, [open, me]);
 
   async function pickAvatar(file: File) {
     setSaving(true);
@@ -1446,8 +1454,32 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   async function save() {
     setSaving(true);
+    const updates: any = {
+      full_name: name.trim() || me.full_name,
+      bio: bio.trim() || null,
+    };
+    const trimmedSpotify = spotify.trim();
+    if (trimmedSpotify !== ((me as any).spotify_track_url || "")) {
+      if (!trimmedSpotify) {
+        updates.spotify_track_url = null;
+        updates.spotify_track_title = null;
+        updates.spotify_track_artist = null;
+        updates.spotify_track_image = null;
+      } else {
+        const meta = await fetchSpotifyMeta(trimmedSpotify);
+        if (!meta) {
+          toast.error("Invalid Spotify track URL");
+          setSaving(false);
+          return;
+        }
+        updates.spotify_track_url = trimmedSpotify;
+        updates.spotify_track_title = meta.title;
+        updates.spotify_track_artist = meta.artist;
+        updates.spotify_track_image = meta.image;
+      }
+    }
     const { data, error } = await supabase.from("profiles")
-      .update({ full_name: name.trim() || me.full_name }).eq("id", me.id).select().single();
+      .update(updates).eq("id", me.id).select().single();
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     onUpdated(data as Profile);
@@ -1456,7 +1488,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("editProfile")}</DialogTitle>
         </DialogHeader>
@@ -1473,6 +1505,16 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
           <div className="w-full">
             <label className="mb-1 block text-xs text-muted-foreground">{t("fullName")}</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="w-full">
+            <label className="mb-1 block text-xs text-muted-foreground">{t("bio")}</label>
+            <Input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
+          </div>
+          <div className="w-full">
+            <label className="mb-1 block text-xs text-muted-foreground">{t("spotifyLink")}</label>
+            <Input value={spotify} onChange={(e) => setSpotify(e.target.value)}
+              placeholder="https://open.spotify.com/track/..." />
+            <p className="mt-1 text-[11px] text-muted-foreground">{t("spotifyHint")}</p>
           </div>
           <div className="w-full text-xs text-muted-foreground">@{me.username}</div>
         </div>
