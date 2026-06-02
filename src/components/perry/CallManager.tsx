@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Phone, PhoneOff, Video, Mic, MicOff, VideoOff } from "lucide-react";
 import { PerryAvatar } from "./Avatar";
 import { toast } from "sonner";
+import { playRingtone } from "@/lib/sounds";
 
 interface MiniProfile { id: string; full_name: string; avatar_url: string | null }
 type Kind = "audio" | "video";
@@ -41,6 +42,41 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const peerIdRef = useRef<string | null>(null);
   const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
+  const stopRingRef = useRef<(() => void) | null>(null);
+  const callLogIdRef = useRef<string | null>(null);
+  const startedAtRef = useRef<number>(0);
+
+  function stopRing() {
+    try { stopRingRef.current?.(); } catch {}
+    stopRingRef.current = null;
+  }
+
+  async function createCallLog(peerId: string, kind: Kind, asCaller: boolean) {
+    if (!me) return;
+    const { data } = await supabase.from("call_logs").insert({
+      caller_id: asCaller ? me.id : peerId,
+      callee_id: asCaller ? peerId : me.id,
+      kind,
+      status: "ringing",
+      duration_seconds: 0,
+    }).select("id").maybeSingle();
+    callLogIdRef.current = (data as any)?.id ?? null;
+  }
+
+  async function finalizeCallLog(status: "completed" | "missed" | "declined" | "failed") {
+    const id = callLogIdRef.current;
+    if (!id) return;
+    const dur = startedAtRef.current
+      ? Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000))
+      : 0;
+    await supabase.from("call_logs").update({
+      status,
+      duration_seconds: dur,
+      ended_at: new Date().toISOString(),
+    }).eq("id", id);
+    callLogIdRef.current = null;
+    startedAtRef.current = 0;
+  }
 
   function sendSignal(toId: string, type: string, data?: any) {
     if (!me) return;
@@ -62,6 +98,17 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   function cleanup(notifyPeer = false) {
     const pid = peerIdRef.current;
     if (notifyPeer && pid) sendSignal(pid, "hangup");
+    stopRing();
+    // Finalize log based on current phase
+    setState((s) => {
+      const status =
+        s.phase === "in-call" ? "completed"
+        : s.phase === "incoming" ? (notifyPeer ? "declined" : "missed")
+        : s.phase === "outgoing" ? (notifyPeer ? "completed" : "missed")
+        : "completed";
+      void finalizeCallLog(status as any);
+      return { phase: "idle" };
+    });
     try { pcRef.current?.close(); } catch {}
     pcRef.current = null;
     localStreamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -69,7 +116,6 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     peerIdRef.current = null;
     pendingIceRef.current = [];
     setMuted(false); setCamOff(false); setDuration(0);
-    setState({ phase: "idle" });
   }
 
   function createPc(peerId: string) {
@@ -86,10 +132,24 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   }
 
   async function getMedia(kind: Kind) {
-    return navigator.mediaDevices.getUserMedia({
-      audio: true,
-      video: kind === "video" ? { width: 640, height: 480 } : false,
-    });
+    // Use relaxed constraints — fixed width/height fails on many devices ("Could not start video source").
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: kind === "video" ? { facingMode: "user" } : false,
+      });
+    } catch (e: any) {
+      // Retry with even simpler constraints
+      if (kind === "video") {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+        } catch {}
+        // Last resort: audio-only fallback
+        toast.error("Camera unavailable — switching to voice");
+        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+      throw e;
+    }
   }
 
   // Listen on my own channel
@@ -103,6 +163,10 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
           .select("id, full_name, avatar_url").eq("id", from).maybeSingle();
         if (!p) return;
         peerIdRef.current = from;
+        // Incoming ringtone + log
+        stopRing();
+        stopRingRef.current = playRingtone("incoming") ?? null;
+        void createCallLog(from, data.kind, false);
         setState({ phase: "incoming", kind: data.kind, from: p as any, offer: data.sdp });
       } else if (type === "answer") {
         if (pcRef.current) {
@@ -112,6 +176,8 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
           }
           pendingIceRef.current = [];
         }
+        stopRing();
+        startedAtRef.current = Date.now();
         setState((s) => s.phase === "outgoing"
           ? { phase: "in-call", kind: s.kind, peer: s.peer } : s);
       } else if (type === "ice") {
@@ -144,9 +210,11 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         sendSignal(peer.id, "offer", { kind, sdp: offer });
+        stopRingRef.current = playRingtone("outgoing") ?? null;
+        void createCallLog(peer.id, kind, true);
         setState({ phase: "outgoing", kind, peer });
       } catch (e: any) {
-        toast.error(e?.message || "Could not start call");
+        toast.error(e?.message || "Could not start call. Check camera/mic permissions.");
         cleanup(false);
       }
     })();
@@ -167,6 +235,7 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     if (state.phase !== "incoming") return;
     const { kind, from, offer } = state;
     try {
+      stopRing();
       const stream = await getMedia(kind);
       localStreamRef.current = stream;
       const pc = createPc(from.id);
@@ -179,6 +248,7 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         try { await pc.addIceCandidate(c); } catch {}
       }
       pendingIceRef.current = [];
+      startedAtRef.current = Date.now();
       setState({ phase: "in-call", kind, peer: from });
     } catch (e: any) {
       toast.error(e?.message || "Could not answer");
