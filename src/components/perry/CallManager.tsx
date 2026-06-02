@@ -99,16 +99,13 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     const pid = peerIdRef.current;
     if (notifyPeer && pid) sendSignal(pid, "hangup");
     stopRing();
-    // Finalize log based on current phase
-    setState((s) => {
-      const status =
-        s.phase === "in-call" ? "completed"
-        : s.phase === "incoming" ? (notifyPeer ? "declined" : "missed")
-        : s.phase === "outgoing" ? (notifyPeer ? "completed" : "missed")
-        : "completed";
-      void finalizeCallLog(status as any);
-      return { phase: "idle" };
-    });
+    const phase = state.phase;
+    const status: "completed" | "missed" | "declined" | "failed" =
+      phase === "in-call" ? "completed"
+      : phase === "incoming" ? (notifyPeer ? "declined" : "missed")
+      : phase === "outgoing" ? "missed"
+      : "completed";
+    void finalizeCallLog(status);
     try { pcRef.current?.close(); } catch {}
     pcRef.current = null;
     localStreamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -116,6 +113,7 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     peerIdRef.current = null;
     pendingIceRef.current = [];
     setMuted(false); setCamOff(false); setDuration(0);
+    setState({ phase: "idle" });
   }
 
   function createPc(peerId: string) {
