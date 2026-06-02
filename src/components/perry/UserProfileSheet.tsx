@@ -1,0 +1,124 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { PerryAvatar } from "./Avatar";
+import { StoryRing } from "./StoryRing";
+import { SpotifyCard } from "./SpotifyCard";
+import type { StoryRow } from "./StoriesBar";
+import { formatLastSeen } from "@/lib/media-helpers";
+import { Phone, Video, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface Profile {
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+  is_online: boolean;
+  last_seen: string;
+  bio?: string | null;
+  spotify_track_url?: string | null;
+  spotify_track_title?: string | null;
+  spotify_track_artist?: string | null;
+  spotify_track_image?: string | null;
+}
+
+interface Props {
+  open: boolean;
+  onOpenChange: (b: boolean) => void;
+  profileId: string | null;
+  onOpenStories: (profileId: string) => void;
+  onMessage?: () => void;
+  onCall?: (kind: "audio" | "video") => void;
+  t: (k: any) => string;
+  lang: "en" | "ar";
+}
+
+export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, t, lang }: Props) {
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [stories, setStories] = useState<StoryRow[]>([]);
+
+  useEffect(() => {
+    if (!open || !profileId) { setProfile(null); setStories([]); return; }
+    let mounted = true;
+    (async () => {
+      const [{ data: p }, { data: s }] = await Promise.all([
+        supabase.from("profiles").select("*").eq("id", profileId).maybeSingle(),
+        supabase.from("stories").select("*").eq("profile_id", profileId)
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: true }),
+      ]);
+      if (!mounted) return;
+      setProfile((p as Profile) || null);
+      setStories((s as StoryRow[]) || []);
+    })();
+    return () => { mounted = false; };
+  }, [open, profileId]);
+
+  if (!profile) {
+    return (
+      <Sheet open={open} onOpenChange={onOpenChange}>
+        <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto" />
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-3xl">
+        <SheetHeader className="text-start">
+          <SheetTitle>{t("profile")}</SheetTitle>
+        </SheetHeader>
+        <div className="flex flex-col items-center gap-3 py-4">
+          <StoryRing
+            hasStory={stories.length > 0}
+            size="lg"
+            onClick={stories.length > 0 ? () => onOpenStories(profile.id) : undefined}
+          >
+            <PerryAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="lg" />
+          </StoryRing>
+          <div className="text-center">
+            <div className="text-lg font-semibold">{profile.full_name}</div>
+            <div className="text-sm text-muted-foreground">@{profile.username}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">
+              {profile.is_online ? t("online") : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
+            </div>
+          </div>
+          {profile.bio && (
+            <p className="max-w-sm whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-center text-sm">{profile.bio}</p>
+          )}
+
+          <div className="mt-1 flex items-center gap-2">
+            {onMessage && (
+              <Button variant="secondary" size="sm" className="rounded-full" onClick={onMessage}>
+                <MessageCircle className="h-4 w-4" /> {t("chats")}
+              </Button>
+            )}
+            {onCall && (
+              <>
+                <Button variant="secondary" size="icon" className="rounded-full" onClick={() => onCall("audio")}>
+                  <Phone className="h-4 w-4" />
+                </Button>
+                <Button variant="secondary" size="icon" className="rounded-full" onClick={() => onCall("video")}>
+                  <Video className="h-4 w-4" />
+                </Button>
+              </>
+            )}
+          </div>
+
+          {profile.spotify_track_url && (
+            <div className="mt-2 w-full max-w-sm">
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("nowPlaying")}</div>
+              <SpotifyCard
+                url={profile.spotify_track_url}
+                title={profile.spotify_track_title}
+                artist={profile.spotify_track_artist}
+                image={profile.spotify_track_image}
+              />
+            </div>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
