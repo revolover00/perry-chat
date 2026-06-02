@@ -105,6 +105,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
+  const [callLogOpen, setCallLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
@@ -652,6 +653,10 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => { primeAudio(); setCallLogOpen(true); }}
+            aria-label={t("callHistory")} className="rounded-full">
+            <PhoneCall className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} className="rounded-full">
             <LogOut className="h-4 w-4" />
           </Button>
@@ -896,6 +901,14 @@ export function ChatLayout({ userId }: { userId: string }) {
         pendingCall={pendingCall}
         onCallHandled={() => setPendingCall(null)}
         t={t}
+      />
+      <CallLogSheet
+        open={callLogOpen}
+        onOpenChange={setCallLogOpen}
+        me={me}
+        lang={lang}
+        t={t}
+        onCall={(peer, kind) => setPendingCall({ peer: peer as Profile, kind })}
       />
       <ProfileDialog
         open={profileOpen}
