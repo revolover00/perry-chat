@@ -19,6 +19,7 @@ import {
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
+  PhoneCall,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -264,6 +265,8 @@ export function ChatLayout({ userId }: { userId: string }) {
             .update({ is_read: true, read_at: new Date().toISOString() })
             .eq("id", m.id);
         } else {
+          // Play in-app notification sound
+          try { playMessageSound(); } catch {}
           if (!peerProfile) {
             const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
             const fetchedPeer = data ? (data as Profile) : undefined;
