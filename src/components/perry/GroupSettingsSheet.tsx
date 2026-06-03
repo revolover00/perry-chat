@@ -39,16 +39,17 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, o
 
   useEffect(() => {
     if (!open || !groupId) return;
+    const gid = groupId;
     let cancel = false;
     void refresh();
-    const ch = supabase.channel(`group-settings:${groupId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "group_members", filter: `group_id=eq.${groupId}` }, () => void refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "groups", filter: `id=eq.${groupId}` }, () => void refresh())
+    const ch = supabase.channel(`group-settings:${gid}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "group_members", filter: `group_id=eq.${gid}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "groups", filter: `id=eq.${gid}` }, () => void refresh())
       .subscribe();
     async function refresh() {
       const [{ data: g }, { data: ms }] = await Promise.all([
-        supabase.from("groups").select("id, name, description").eq("id", groupId).maybeSingle(),
-        supabase.from("group_members").select("id, group_id, profile_id, role").eq("group_id", groupId),
+        supabase.from("groups").select("id, name, description").eq("id", gid).maybeSingle(),
+        supabase.from("group_members").select("id, group_id, profile_id, role").eq("group_id", gid),
       ]);
       if (cancel) return;
       setGroup((g as any) || null);
