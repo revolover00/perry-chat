@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_users: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+          id: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
       call_logs: {
         Row: {
           callee_id: string
@@ -44,6 +65,112 @@ export type Database = {
           kind?: string
           started_at?: string
           status?: string
+        }
+        Relationships: []
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          profile_id: string
+          role: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          profile_id: string
+          role?: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          profile_id?: string
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_messages: {
+        Row: {
+          content: string
+          created_at: string
+          deleted_for_everyone: boolean
+          edited_at: string | null
+          group_id: string
+          id: string
+          media_url: string | null
+          message_type: string
+          reply_to_id: string | null
+          sender_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          deleted_for_everyone?: boolean
+          edited_at?: string | null
+          group_id: string
+          id?: string
+          media_url?: string | null
+          message_type?: string
+          reply_to_id?: string | null
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          deleted_for_everyone?: boolean
+          edited_at?: string | null
+          group_id?: string
+          id?: string
+          media_url?: string | null
+          message_type?: string
+          reply_to_id?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          name?: string
         }
         Relationships: []
       }
@@ -248,6 +375,30 @@ export type Database = {
           },
         ]
       }
+      story_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          profile_id: string
+          story_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          profile_id: string
+          story_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          profile_id?: string
+          story_id?: string
+        }
+        Relationships: []
+      }
       story_views: {
         Row: {
           id: string
@@ -290,6 +441,15 @@ export type Database = {
     }
     Functions: {
       current_profile_id: { Args: never; Returns: string }
+      is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      is_group_admin: {
+        Args: { _group_id: string; _profile_id: string }
+        Returns: boolean
+      }
+      is_group_member: {
+        Args: { _group_id: string; _profile_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
