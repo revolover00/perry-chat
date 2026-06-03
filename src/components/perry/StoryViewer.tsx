@@ -4,7 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PerryAvatar } from "./Avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { X, Trash2, Eye, Send } from "lucide-react";
+import { X, Trash2, Eye, Send, Heart } from "lucide-react";
 import { toast } from "sonner";
 import type { StoryRow, ProfileLite } from "./StoriesBar";
 import { cn } from "@/lib/utils";
@@ -30,6 +30,9 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
   const [paused, setPaused] = useState(false);
   const [viewers, setViewers] = useState<{ profile_id: string; viewed_at: string }[]>([]);
   const [showViewers, setShowViewers] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [likeBurst, setLikeBurst] = useState(0);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
   const elapsedRef = useRef<number>(0);
@@ -62,6 +65,46 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
     if (!current || isMine) return;
     void supabase.from("story_views").insert({ story_id: current.id, viewer_id: me.id }).then(() => {});
   }, [current?.id, isMine, me.id]);
+
+  // Load like state + counts for current story
+  useEffect(() => {
+    if (!current) { setLiked(false); setLikeCount(0); return; }
+    let cancel = false;
+    (async () => {
+      const { data } = await supabase
+        .from("story_reactions")
+        .select("profile_id")
+        .eq("story_id", current.id)
+        .eq("emoji", "❤️");
+      if (cancel) return;
+      const list = (data || []) as { profile_id: string }[];
+      setLikeCount(list.length);
+      setLiked(list.some((r) => r.profile_id === me.id));
+    })();
+    return () => { cancel = true; };
+  }, [current?.id, me.id]);
+
+  async function toggleLike() {
+    if (!current || isMine) return;
+    if (liked) {
+      setLiked(false);
+      setLikeCount((c) => Math.max(0, c - 1));
+      await supabase.from("story_reactions").delete()
+        .eq("story_id", current.id).eq("profile_id", me.id).eq("emoji", "❤️");
+    } else {
+      setLiked(true);
+      setLikeCount((c) => c + 1);
+      setLikeBurst((b) => b + 1);
+      const { error } = await supabase.from("story_reactions").insert({
+        story_id: current.id, profile_id: me.id, emoji: "❤️",
+      });
+      if (error && !error.message.includes("duplicate")) {
+        setLiked(false);
+        setLikeCount((c) => Math.max(0, c - 1));
+        toast.error(error.message);
+      }
+    }
+  }
 
   // Load viewers when owned
   useEffect(() => {
@@ -212,10 +255,18 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
           {/* Footer */}
           <div className="absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/80 to-transparent p-3">
             {isMine ? (
-              <button onClick={() => setShowViewers((v) => !v)}
-                className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs">
-                <Eye className="h-3.5 w-3.5" /> {viewers.length} {t("viewers")}
-              </button>
+              <>
+                <button onClick={() => setShowViewers((v) => !v)}
+                  className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs">
+                  <Eye className="h-3.5 w-3.5" /> {viewers.length} {t("viewers")}
+                </button>
+                {likeCount > 0 && (
+                  <span className="flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-xs">
+                    <Heart className="h-3.5 w-3.5 fill-[oklch(0.68_0.2_25)] text-[oklch(0.68_0.2_25)]" />
+                    {likeCount}
+                  </span>
+                )}
+              </>
             ) : (
               <>
                 <Input
@@ -226,6 +277,27 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
                   placeholder={t("replyToStory")}
                   className="h-10 flex-1 rounded-full border-white/30 bg-white/10 text-white placeholder:text-white/60"
                 />
+                <button
+                  onClick={toggleLike}
+                  className={cn(
+                    "relative grid h-10 w-10 place-items-center rounded-full transition-transform active:scale-90",
+                    liked ? "bg-white/15" : "bg-white/10 hover:bg-white/20",
+                  )}
+                  aria-label="Like story"
+                >
+                  <Heart
+                    className={cn(
+                      "h-5 w-5 transition-all",
+                      liked ? "fill-[oklch(0.68_0.2_25)] text-[oklch(0.68_0.2_25)] scale-110" : "text-white",
+                    )}
+                  />
+                  {likeBurst > 0 && (
+                    <Heart
+                      key={likeBurst}
+                      className="pointer-events-none absolute h-5 w-5 fill-[oklch(0.68_0.2_25)] text-[oklch(0.68_0.2_25)] animate-[heartPop_0.6s_ease-out_forwards]"
+                    />
+                  )}
+                </button>
                 <Button size="icon" onClick={sendReply} disabled={!reply.trim()}
                   className="h-10 w-10 rounded-full">
                   <Send className="h-4 w-4 rtl-flip" />
