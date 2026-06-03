@@ -427,10 +427,40 @@ export function ChatLayout({ userId }: { userId: string }) {
     return () => clearTimeout(tm);
   }, [search, me?.id]);
 
-  // Auto-scroll
+  // Auto-scroll: instant jump on chat switch; smooth only when user is near bottom
+  const nearBottomRef = useRef(true);
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, active?.id]);
+    const el = scrollRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+      nearBottomRef.current = dist < 120;
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [active?.id]);
+
+  // Instant scroll when switching chats
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !active) return;
+    nearBottomRef.current = true;
+    requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+  }, [active?.id]);
+
+  // Smooth scroll on new active-message arrival only if user is near bottom
+  const lastMsgCountRef = useRef(0);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const count = messages.filter((m) =>
+      active && me && ((m.sender_id === me.id && m.receiver_id === active.id) ||
+      (m.sender_id === active.id && m.receiver_id === me.id))).length;
+    if (count > lastMsgCountRef.current && nearBottomRef.current) {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
+    lastMsgCountRef.current = count;
+  }, [messages, active?.id, me?.id]);
 
   const chatRows = useMemo<ChatRow[]>(() => {
     if (!me) return [];
