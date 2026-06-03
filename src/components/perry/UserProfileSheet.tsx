@@ -6,8 +6,9 @@ import { StoryRing } from "./StoryRing";
 import { SpotifyCard } from "./SpotifyCard";
 import type { StoryRow } from "./StoriesBar";
 import { formatLastSeen } from "@/lib/media-helpers";
-import { Phone, Video, MessageCircle } from "lucide-react";
+import { Phone, Video, MessageCircle, Ban, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 interface Profile {
   id: string;
@@ -30,30 +31,62 @@ interface Props {
   onOpenStories: (profileId: string) => void;
   onMessage?: () => void;
   onCall?: (kind: "audio" | "video") => void;
+  meProfileId?: string | null;
+  onDeleteConversation?: () => void;
+  onBlockChange?: (blocked: boolean) => void;
   t: (k: any) => string;
   lang: "en" | "ar";
 }
 
-export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, t, lang }: Props) {
+export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, t, lang }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stories, setStories] = useState<StoryRow[]>([]);
+  const [blocked, setBlocked] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!open || !profileId) { setProfile(null); setStories([]); return; }
+    if (!open || !profileId) { setProfile(null); setStories([]); setBlocked(false); return; }
     let mounted = true;
     (async () => {
-      const [{ data: p }, { data: s }] = await Promise.all([
+      const [{ data: p }, { data: s }, { data: b }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", profileId).maybeSingle(),
         supabase.from("stories").select("*").eq("profile_id", profileId)
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: true }),
+        meProfileId
+          ? supabase.from("blocked_users").select("id").eq("blocker_id", meProfileId).eq("blocked_id", profileId).maybeSingle()
+          : Promise.resolve({ data: null }),
       ]);
       if (!mounted) return;
       setProfile((p as Profile) || null);
       setStories((s as StoryRow[]) || []);
+      setBlocked(!!b);
     })();
     return () => { mounted = false; };
-  }, [open, profileId]);
+  }, [open, profileId, meProfileId]);
+
+  async function toggleBlock() {
+    if (!meProfileId || !profileId || busy) return;
+    setBusy(true);
+    if (blocked) {
+      const { error } = await supabase.from("blocked_users").delete()
+        .eq("blocker_id", meProfileId).eq("blocked_id", profileId);
+      setBusy(false);
+      if (error) { toast.error(error.message); return; }
+      setBlocked(false);
+      onBlockChange?.(false);
+      toast.success("✓");
+    } else {
+      const { error } = await supabase.from("blocked_users").insert({
+        blocker_id: meProfileId, blocked_id: profileId,
+      });
+      setBusy(false);
+      if (error) { toast.error(error.message); return; }
+      setBlocked(true);
+      onBlockChange?.(true);
+      toast.success("✓");
+    }
+  }
 
   if (!profile) {
     return (
@@ -115,6 +148,19 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
                 artist={profile.spotify_track_artist}
                 image={profile.spotify_track_image}
               />
+            </div>
+          )}
+
+          {meProfileId && meProfileId !== profile.id && (
+            <div className="mt-4 flex w-full max-w-sm flex-col gap-2 border-t border-border pt-4">
+              {onDeleteConversation && (
+                <Button variant="ghost" className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onDeleteConversation}>
+                  <Trash2 className="h-4 w-4" /> {t("deleteConversation")}
+                </Button>
+              )}
+              <Button variant="ghost" className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={toggleBlock}>
+                <Ban className="h-4 w-4" /> {blocked ? t("unblockUser") : t("blockUser")}
+              </Button>
             </div>
           )}
         </div>

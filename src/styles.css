@@ -211,4 +211,9 @@
     50%      { box-shadow: 0 0 0 4px transparent; }
   }
   .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
+
+  @keyframes heartPop {
+    0%   { transform: scale(1);   opacity: 1; }
+    100% { transform: scale(2.6); opacity: 0; }
+  }
 }
