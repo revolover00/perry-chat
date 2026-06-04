@@ -1105,6 +1105,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                   />
                 </div>
               )}
+              </>
+              )}
             </div>
           </>
         ) : (
