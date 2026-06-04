@@ -626,6 +626,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function openChat(peer: Profile) {
     setActive(peer);
+    setActiveGroupId(null);
     setSearch("");
     setSearchResults([]);
     setLoadingChat(true);
