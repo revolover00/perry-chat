@@ -270,6 +270,7 @@ const translations = {
     moreOptions: "خيارات",
     likedYourStory: "أعجب بحالتك",
     tapToReply: "اضغط على الرسالة للرد",
+    groups: "المجموعات",
   },
 } as const;
 
