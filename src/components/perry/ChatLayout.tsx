@@ -1293,6 +1293,10 @@ function MessageBubble({
           <MessageMenu
             mine={mine}
             canEdit={canEdit}
+            canCopy={msg.message_type === "text" && !!msg.content}
+            onCopy={() => {
+              try { void navigator.clipboard.writeText(msg.content); toast.success("✓"); } catch {}
+            }}
             onReact={onReact}
             onReply={onReply}
             onEdit={onEdit}
