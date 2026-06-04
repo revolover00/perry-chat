@@ -997,6 +997,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) && (
+              <div className="flex items-center justify-center gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
+                <Ban className="h-3.5 w-3.5" /> {t("cannotMessage")}
+              </div>
+            )}
 
             {/* Messages */}
             <div
