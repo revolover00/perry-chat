@@ -573,6 +573,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     for (const m of messages) {
       if (deletedForMe.has(m.id)) continue;
       const peerId = m.sender_id === me.id ? m.receiver_id : m.sender_id;
+      if (blockedPeers.has(peerId)) continue;
       if (!byPeer.has(peerId)) byPeer.set(peerId, []);
       byPeer.get(peerId)!.push(m);
     }
@@ -586,7 +587,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     });
     rows.sort((a, b) => +new Date(b.last.created_at) - +new Date(a.last.created_at));
     return rows;
-  }, [me, messages, peers, deletedForMe]);
+  }, [me, messages, peers, deletedForMe, blockedPeers]);
 
   const activeMessages = useMemo(() => {
     if (!me || !active) return [];
