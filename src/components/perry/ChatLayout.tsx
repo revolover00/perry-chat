@@ -1245,6 +1245,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         open={!!peerProfileId}
         onOpenChange={(o) => !o && setPeerProfileId(null)}
         profileId={peerProfileId}
+        meProfileId={me.id}
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
@@ -1257,6 +1258,20 @@ export function ChatLayout({ userId }: { userId: string }) {
           const peer = peers[peerProfileId];
           if (peer) setPendingCall({ peer, kind });
           setPeerProfileId(null);
+        }}
+        onDeleteConversation={() => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) setConfirmDeleteConv(peer);
+          setPeerProfileId(null);
+        }}
+        onBlockChange={(blocked) => {
+          if (!peerProfileId) return;
+          setBlockedPeers((s) => {
+            const n = new Set(s);
+            if (blocked) n.add(peerProfileId); else n.delete(peerProfileId);
+            return n;
+          });
         }}
         t={t}
         lang={lang}
