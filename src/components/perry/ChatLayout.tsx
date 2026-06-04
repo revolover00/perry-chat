@@ -448,7 +448,22 @@ export function ChatLayout({ userId }: { userId: string }) {
     const el = scrollRef.current;
     if (!el || !active) return;
     nearBottomRef.current = true;
-    requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    const jump = () => { el.scrollTop = el.scrollHeight; };
+    jump();
+    requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+    // Keep glued to bottom while images/videos load and grow the list
+    const ro = new ResizeObserver(() => {
+      if (nearBottomRef.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    Array.from(el.querySelectorAll("img, video")).forEach((node) => {
+      node.addEventListener("load", jump, { once: true } as any);
+      node.addEventListener("loadedmetadata", jump, { once: true } as any);
+    });
+    const t1 = setTimeout(jump, 150);
+    const t2 = setTimeout(jump, 500);
+    const t3 = setTimeout(jump, 1200);
+    return () => { ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [active?.id]);
 
   // Smooth scroll on new active-message arrival only if user is near bottom
