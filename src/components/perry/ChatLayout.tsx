@@ -481,6 +481,29 @@ export function ChatLayout({ userId }: { userId: string }) {
     toast.success("✓");
   }
 
+  // Load groups + subscribe
+  useEffect(() => {
+    if (!me) return;
+    const meId = me.id;
+    let mounted = true;
+    async function refresh() {
+      const { data: myMem } = await supabase
+        .from("group_members").select("group_id").eq("profile_id", meId);
+      const ids = ((myMem || []) as any[]).map((r) => r.group_id);
+      if (!ids.length) { if (mounted) setGroups([]); return; }
+      const { data: gs } = await supabase
+        .from("groups").select("id, name, avatar_url, description").in("id", ids);
+      if (mounted) setGroups(((gs || []) as any[]));
+    }
+    void refresh();
+    const ch = supabase.channel(`perry-groups:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "group_members",
+        filter: `profile_id=eq.${meId}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "groups" }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
