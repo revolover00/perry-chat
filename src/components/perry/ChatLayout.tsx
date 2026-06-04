@@ -1322,6 +1322,22 @@ export function ChatLayout({ userId }: { userId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <GroupCreateDialog
+        open={groupCreateOpen}
+        onOpenChange={setGroupCreateOpen}
+        meProfileId={me.id}
+        onCreated={(gid) => { setActive(null); setActiveGroupId(gid); }}
+        t={t}
+      />
+      <GroupSettingsSheet
+        open={!!groupSettingsId}
+        onOpenChange={(o) => !o && setGroupSettingsId(null)}
+        groupId={groupSettingsId}
+        meProfileId={me.id}
+        onGroupDeleted={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
+        onLeft={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
+        t={t}
+      />
     </div>
   );
 }
