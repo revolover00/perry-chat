@@ -965,6 +965,18 @@ export function ChatLayout({ userId }: { userId: string }) {
 
             {/* Composer */}
             <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) ? (
+                <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  <Ban className="h-4 w-4" /> {t("cannotMessage")}
+                  {blockedPeers.has(active.id) && (
+                    <Button size="sm" variant="ghost" className="ms-2 h-7 rounded-full"
+                      onClick={() => void toggleBlockPeer(active)}>
+                      {t("unblockUser")}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+              <>
               {editingId && (
                 <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs">
                   <Pencil className="h-3.5 w-3.5" />
