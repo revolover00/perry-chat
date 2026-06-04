@@ -134,6 +134,14 @@ const translations = {
     typeGroupMessage: "Message group…",
     // Story love
     likes: "likes",
+    viewProfile: "View profile",
+    copyText: "Copy text",
+    forward: "Forward",
+    messageInfo: "Info",
+    clearChat: "Clear chat",
+    moreOptions: "More options",
+    likedYourStory: "liked your story",
+    tapToReply: "Tap message to reply",
   },
   ar: {
     appName: "بيري",
@@ -253,6 +261,14 @@ const translations = {
     youAreAdmin: "أنت مشرف",
     typeGroupMessage: "اكتب للمجموعة…",
     likes: "إعجاب",
+    viewProfile: "عرض الملف",
+    copyText: "نسخ النص",
+    forward: "إعادة توجيه",
+    messageInfo: "تفاصيل",
+    clearChat: "مسح المحادثة",
+    moreOptions: "خيارات",
+    likedYourStory: "أعجب بحالتك",
+    tapToReply: "اضغط على الرسالة للرد",
   },
 } as const;
 
