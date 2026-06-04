@@ -21,6 +21,7 @@ import {
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
   PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -34,6 +35,9 @@ import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer } from "./StoryViewer";
 import { UserProfileSheet } from "./UserProfileSheet";
+import { GroupCreateDialog } from "./GroupCreateDialog";
+import { GroupSettingsSheet } from "./GroupSettingsSheet";
+import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 import { fetchSpotifyMeta } from "@/lib/spotify";
@@ -124,6 +128,10 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
   const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
   const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
+  const [groups, setGroups] = useState<{ id: string; name: string; avatar_url: string | null; description: string | null }[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [groupCreateOpen, setGroupCreateOpen] = useState(false);
+  const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -473,6 +481,29 @@ export function ChatLayout({ userId }: { userId: string }) {
     toast.success("✓");
   }
 
+  // Load groups + subscribe
+  useEffect(() => {
+    if (!me) return;
+    const meId = me.id;
+    let mounted = true;
+    async function refresh() {
+      const { data: myMem } = await supabase
+        .from("group_members").select("group_id").eq("profile_id", meId);
+      const ids = ((myMem || []) as any[]).map((r) => r.group_id);
+      if (!ids.length) { if (mounted) setGroups([]); return; }
+      const { data: gs } = await supabase
+        .from("groups").select("id, name, avatar_url, description").in("id", ids);
+      if (mounted) setGroups(((gs || []) as any[]));
+    }
+    void refresh();
+    const ch = supabase.channel(`perry-groups:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "group_members",
+        filter: `profile_id=eq.${meId}` }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "groups" }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
@@ -481,10 +512,10 @@ export function ChatLayout({ userId }: { userId: string }) {
       const { data } = await supabase
         .from("profiles").select("*")
         .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(15);
-      setSearchResults(((data ?? []) as Profile[]).filter((p) => p.id !== me?.id));
+      setSearchResults(((data ?? []) as Profile[]).filter((p) => p.id !== me?.id && !blockedPeers.has(p.id)));
     }, 200);
     return () => clearTimeout(tm);
-  }, [search, me?.id]);
+  }, [search, me?.id, blockedPeers]);
 
   // Auto-scroll: instant jump on chat switch; smooth only when user is near bottom
   const nearBottomRef = useRef(true);
@@ -542,6 +573,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     for (const m of messages) {
       if (deletedForMe.has(m.id)) continue;
       const peerId = m.sender_id === me.id ? m.receiver_id : m.sender_id;
+      if (blockedPeers.has(peerId)) continue;
       if (!byPeer.has(peerId)) byPeer.set(peerId, []);
       byPeer.get(peerId)!.push(m);
     }
@@ -555,7 +587,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     });
     rows.sort((a, b) => +new Date(b.last.created_at) - +new Date(a.last.created_at));
     return rows;
-  }, [me, messages, peers, deletedForMe]);
+  }, [me, messages, peers, deletedForMe, blockedPeers]);
 
   const activeMessages = useMemo(() => {
     if (!me || !active) return [];
@@ -594,6 +626,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function openChat(peer: Profile) {
     setActive(peer);
+    setActiveGroupId(null);
     setSearch("");
     setSearchResults([]);
     setLoadingChat(true);
@@ -814,6 +847,10 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => setGroupCreateOpen(true)}
+            aria-label={t("newGroup")} className="rounded-full">
+            <UsersRound className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => { primeAudio(); setCallLogOpen(true); }}
             aria-label={t("callHistory")} className="rounded-full">
             <PhoneCall className="h-4 w-4" />
@@ -849,14 +886,60 @@ export function ChatLayout({ userId }: { userId: string }) {
               storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
-              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
-              lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            <>
+              {groups.length > 0 && (
+                <div className="px-2 pt-2">
+                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("groups")}
+                  </div>
+                  <ul className="pb-2">
+                    {groups.map((g) => (
+                      <li key={g.id}>
+                        <button
+                          onClick={() => { setActive(null); setActiveGroupId(g.id); }}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
+                            activeGroupId === g.id && "bg-accent",
+                          )}
+                        >
+                          <div className="relative">
+                            <PerryAvatar name={g.name} avatarUrl={g.avatar_url} />
+                            <span className="absolute -bottom-0.5 -end-0.5 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground">
+                              <UsersRound className="h-2.5 w-2.5" />
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-semibold">{g.name}</div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {g.description || t("groupInfo")}
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
+                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+                lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            </>
           )}
         </div>
       </aside>
 
       {/* Chat panel */}
+      {activeGroupId ? (
+        <GroupChat
+          groupId={activeGroupId}
+          me={me as any}
+          authUserId={userId}
+          lang={lang}
+          t={t}
+          onBack={() => setActiveGroupId(null)}
+          onOpenSettings={() => setGroupSettingsId(activeGroupId)}
+        />
+      ) : (
       <main className={cn("flex h-full flex-1 flex-col", !active && "hidden md:flex")}>
         {active ? (
           <>
@@ -914,6 +997,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) && (
+              <div className="flex items-center justify-center gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
+                <Ban className="h-3.5 w-3.5" /> {t("cannotMessage")}
+              </div>
+            )}
 
             {/* Messages */}
             <div
@@ -1113,6 +1201,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           <EmptyChat t={t} />
         )}
       </main>
+      )}
       <CallManager
         me={me}
         pendingCall={pendingCall}
@@ -1156,6 +1245,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         open={!!peerProfileId}
         onOpenChange={(o) => !o && setPeerProfileId(null)}
         profileId={peerProfileId}
+        meProfileId={me.id}
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
@@ -1168,6 +1258,20 @@ export function ChatLayout({ userId }: { userId: string }) {
           const peer = peers[peerProfileId];
           if (peer) setPendingCall({ peer, kind });
           setPeerProfileId(null);
+        }}
+        onDeleteConversation={() => {
+          if (!peerProfileId) return;
+          const peer = peers[peerProfileId];
+          if (peer) setConfirmDeleteConv(peer);
+          setPeerProfileId(null);
+        }}
+        onBlockChange={(blocked) => {
+          if (!peerProfileId) return;
+          setBlockedPeers((s) => {
+            const n = new Set(s);
+            if (blocked) n.add(peerProfileId); else n.delete(peerProfileId);
+            return n;
+          });
         }}
         t={t}
         lang={lang}
@@ -1218,6 +1322,22 @@ export function ChatLayout({ userId }: { userId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <GroupCreateDialog
+        open={groupCreateOpen}
+        onOpenChange={setGroupCreateOpen}
+        meProfileId={me.id}
+        onCreated={(gid) => { setActive(null); setActiveGroupId(gid); }}
+        t={t}
+      />
+      <GroupSettingsSheet
+        open={!!groupSettingsId}
+        onOpenChange={(o) => !o && setGroupSettingsId(null)}
+        groupId={groupSettingsId}
+        meProfileId={me.id}
+        onGroupDeleted={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
+        onLeft={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
+        t={t}
+      />
     </div>
   );
 }
