@@ -134,6 +134,14 @@ const translations = {
     typeGroupMessage: "Message group…",
     // Story love
     likes: "likes",
+    viewProfile: "View profile",
+    copyText: "Copy text",
+    forward: "Forward",
+    messageInfo: "Info",
+    clearChat: "Clear chat",
+    moreOptions: "More options",
+    likedYourStory: "liked your story",
+    tapToReply: "Tap message to reply",
   },
   ar: {
     appName: "بيري",
