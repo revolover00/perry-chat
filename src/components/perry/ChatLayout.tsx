@@ -1421,9 +1421,9 @@ function MetaRow({ mine, msg, lang, t, seenTooltip }: {
 }
 
 function MessageMenu({
-  mine, canEdit, onReact, onReply, onEdit, onDelete, t,
+  mine, canEdit, canCopy, onCopy, onReact, onReply, onEdit, onDelete, t,
 }: {
-  mine: boolean; canEdit: boolean;
+  mine: boolean; canEdit: boolean; canCopy: boolean; onCopy: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void; onEdit: () => void;
   onDelete: (scope: "me" | "all") => void;
@@ -1461,6 +1461,11 @@ function MessageMenu({
         <DropdownMenuItem onClick={onReply}>
           <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
         </DropdownMenuItem>
+        {canCopy && (
+          <DropdownMenuItem onClick={onCopy}>
+            <Copy className="h-4 w-4" /> {t("copyText")}
+          </DropdownMenuItem>
+        )}
         {canEdit && (
           <DropdownMenuItem onClick={onEdit}>
             <Pencil className="h-4 w-4" /> {t("edit")}
