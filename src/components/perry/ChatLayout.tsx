@@ -847,6 +847,10 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <Button variant="ghost" size="icon" onClick={() => setGroupCreateOpen(true)}
+            aria-label={t("newGroup")} className="rounded-full">
+            <UsersRound className="h-4 w-4" />
+          </Button>
           <Button variant="ghost" size="icon" onClick={() => { primeAudio(); setCallLogOpen(true); }}
             aria-label={t("callHistory")} className="rounded-full">
             <PhoneCall className="h-4 w-4" />
@@ -882,14 +886,60 @@ export function ChatLayout({ userId }: { userId: string }) {
               storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
           ) : (
-            <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
-              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
-              lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            <>
+              {groups.length > 0 && (
+                <div className="px-2 pt-2">
+                  <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    {t("members") /* "Groups" reused — */}
+                  </div>
+                  <ul className="pb-2">
+                    {groups.map((g) => (
+                      <li key={g.id}>
+                        <button
+                          onClick={() => { setActive(null); setActiveGroupId(g.id); }}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
+                            activeGroupId === g.id && "bg-accent",
+                          )}
+                        >
+                          <div className="relative">
+                            <PerryAvatar name={g.name} avatarUrl={g.avatar_url} />
+                            <span className="absolute -bottom-0.5 -end-0.5 grid h-4 w-4 place-items-center rounded-full bg-primary text-primary-foreground">
+                              <UsersRound className="h-2.5 w-2.5" />
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-semibold">{g.name}</div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {g.description || t("groupInfo")}
+                            </div>
+                          </div>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
+                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+                lang={lang} t={t} isProfileOnline={isProfileOnline} />
+            </>
           )}
         </div>
       </aside>
 
       {/* Chat panel */}
+      {activeGroupId ? (
+        <GroupChat
+          groupId={activeGroupId}
+          me={me as any}
+          authUserId={userId}
+          lang={lang}
+          t={t}
+          onBack={() => setActiveGroupId(null)}
+          onOpenSettings={() => setGroupSettingsId(activeGroupId)}
+        />
+      ) : (
       <main className={cn("flex h-full flex-1 flex-col", !active && "hidden md:flex")}>
         {active ? (
           <>
