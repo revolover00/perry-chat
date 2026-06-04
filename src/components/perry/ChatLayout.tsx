@@ -1196,6 +1196,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           <EmptyChat t={t} />
         )}
       </main>
+      )}
       <CallManager
         me={me}
         pendingCall={pendingCall}
