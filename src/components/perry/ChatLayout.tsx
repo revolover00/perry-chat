@@ -20,7 +20,7 @@ import {
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
-  PhoneCall,
+  PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -121,6 +121,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
   const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
+  const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
+  const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
+  const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
