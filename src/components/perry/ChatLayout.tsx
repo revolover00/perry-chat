@@ -128,6 +128,10 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
   const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
   const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
+  const [groups, setGroups] = useState<{ id: string; name: string; avatar_url: string | null; description: string | null }[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [groupCreateOpen, setGroupCreateOpen] = useState(false);
+  const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
