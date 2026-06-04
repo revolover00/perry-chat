@@ -890,7 +890,7 @@ export function ChatLayout({ userId }: { userId: string }) {
               {groups.length > 0 && (
                 <div className="px-2 pt-2">
                   <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t("members") /* "Groups" reused — */}
+                    {t("groups")}
                   </div>
                   <ul className="pb-2">
                     {groups.map((g) => (
