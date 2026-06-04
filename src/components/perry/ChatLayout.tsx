@@ -20,7 +20,7 @@ import {
   Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
-  PhoneCall,
+  PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -121,6 +121,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
   const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
+  const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
+  const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
+  const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
   const [tick, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -414,6 +417,62 @@ export function ChatLayout({ userId }: { userId: string }) {
     };
   }, [hydrateChatState, me?.id]);
 
+  // Load block lists + subscribe
+  useEffect(() => {
+    if (!me) return;
+    const meId = me.id;
+    let mounted = true;
+    async function refresh() {
+      const [{ data: outgoing }, { data: incoming }] = await Promise.all([
+        supabase.from("blocked_users").select("blocked_id").eq("blocker_id", meId),
+        supabase.from("blocked_users").select("blocker_id").eq("blocked_id", meId),
+      ]);
+      if (!mounted) return;
+      setBlockedPeers(new Set((outgoing || []).map((r: any) => r.blocked_id)));
+      setBlockedByPeers(new Set((incoming || []).map((r: any) => r.blocker_id)));
+    }
+    void refresh();
+    const ch = supabase.channel(`perry-blocks:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "blocked_users" }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
+  async function toggleBlockPeer(peer: Profile) {
+    if (!me) return;
+    if (blockedPeers.has(peer.id)) {
+      const { error } = await supabase.from("blocked_users").delete()
+        .eq("blocker_id", me.id).eq("blocked_id", peer.id);
+      if (error) { toast.error(error.message); return; }
+      setBlockedPeers((s) => { const n = new Set(s); n.delete(peer.id); return n; });
+      toast.success("✓");
+    } else {
+      const { error } = await supabase.from("blocked_users")
+        .insert({ blocker_id: me.id, blocked_id: peer.id });
+      if (error) { toast.error(error.message); return; }
+      setBlockedPeers((s) => new Set(s).add(peer.id));
+      toast.success("✓");
+    }
+  }
+
+  async function deleteConversationWith(peer: Profile) {
+    if (!me) return;
+    const ids = messages
+      .filter((m) =>
+        (m.sender_id === me.id && m.receiver_id === peer.id) ||
+        (m.sender_id === peer.id && m.receiver_id === me.id))
+      .map((m) => m.id);
+    ids.forEach(addDeletedForMe);
+    setDeletedForMe((s) => { const n = new Set(s); ids.forEach((i) => n.add(i)); return n; });
+    // Also delete server-side messages I sent
+    const mine = messages.filter((m) => m.sender_id === me.id && m.receiver_id === peer.id).map((m) => m.id);
+    if (mine.length) {
+      await supabase.from("messages").delete().in("id", mine);
+    }
+    if (activeRef.current?.id === peer.id) setActive(null);
+    toast.success("✓");
+  }
+
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
@@ -445,7 +504,22 @@ export function ChatLayout({ userId }: { userId: string }) {
     const el = scrollRef.current;
     if (!el || !active) return;
     nearBottomRef.current = true;
-    requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; });
+    const jump = () => { el.scrollTop = el.scrollHeight; };
+    jump();
+    requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+    // Keep glued to bottom while images/videos load and grow the list
+    const ro = new ResizeObserver(() => {
+      if (nearBottomRef.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    Array.from(el.querySelectorAll("img, video")).forEach((node) => {
+      node.addEventListener("load", jump, { once: true } as any);
+      node.addEventListener("loadedmetadata", jump, { once: true } as any);
+    });
+    const t1 = setTimeout(jump, 150);
+    const t2 = setTimeout(jump, 500);
+    const t3 = setTimeout(jump, 1200);
+    return () => { ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [active?.id]);
 
   // Smooth scroll on new active-message arrival only if user is near bottom
@@ -816,6 +890,29 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => active && setPendingCall({ peer: active, kind: "video" })} aria-label={t("videoCall")}>
                 <Video className="h-4 w-4" />
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-full" aria-label={t("moreOptions")}>
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuItem onClick={() => openPeerProfile(active.id)}>
+                    <User className="h-4 w-4" /> {t("viewProfile")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
+                    <Eraser className="h-4 w-4" /> {t("deleteConversation")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => void toggleBlockPeer(active)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Ban className="h-4 w-4" />{" "}
+                    {blockedPeers.has(active.id) ? t("unblockUser") : t("blockUser")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Messages */}
@@ -868,6 +965,18 @@ export function ChatLayout({ userId }: { userId: string }) {
 
             {/* Composer */}
             <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) ? (
+                <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
+                  <Ban className="h-4 w-4" /> {t("cannotMessage")}
+                  {blockedPeers.has(active.id) && (
+                    <Button size="sm" variant="ghost" className="ms-2 h-7 rounded-full"
+                      onClick={() => void toggleBlockPeer(active)}>
+                      {t("unblockUser")}
+                    </Button>
+                  )}
+                </div>
+              ) : (
+              <>
               {editingId && (
                 <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs">
                   <Pencil className="h-3.5 w-3.5" />
@@ -996,6 +1105,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                   />
                 </div>
               )}
+              </>
+              )}
             </div>
           </>
         ) : (
@@ -1087,6 +1198,26 @@ export function ChatLayout({ userId }: { userId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <AlertDialog open={!!confirmDeleteConv} onOpenChange={(o) => !o && setConfirmDeleteConv(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("deleteConversation")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmDeleteConversation")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (confirmDeleteConv) void deleteConversationWith(confirmDeleteConv);
+                setConfirmDeleteConv(null);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("deleteConversation")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -1148,11 +1279,24 @@ function MessageBubble({
 
   return (
     <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
-      <div className="relative flex max-w-[78%] flex-col">
+      <div
+        className="relative flex max-w-[78%] flex-col cursor-pointer"
+        onClick={(e) => {
+          const tgt = e.target as HTMLElement;
+          // Don't trigger reply when interacting with controls or links
+          if (tgt.closest("a,button,video,audio,input,textarea,[role='button']")) return;
+          onReply();
+        }}
+        title={t("tapToReply")}
+      >
         <div className={cn("pointer-events-none absolute top-1 z-10", mine ? "end-1" : "end-1")}>
           <MessageMenu
             mine={mine}
             canEdit={canEdit}
+            canCopy={msg.message_type === "text" && !!msg.content}
+            onCopy={() => {
+              try { void navigator.clipboard.writeText(msg.content); toast.success("✓"); } catch {}
+            }}
             onReact={onReact}
             onReply={onReply}
             onEdit={onEdit}
@@ -1277,9 +1421,9 @@ function MetaRow({ mine, msg, lang, t, seenTooltip }: {
 }
 
 function MessageMenu({
-  mine, canEdit, onReact, onReply, onEdit, onDelete, t,
+  mine, canEdit, canCopy, onCopy, onReact, onReply, onEdit, onDelete, t,
 }: {
-  mine: boolean; canEdit: boolean;
+  mine: boolean; canEdit: boolean; canCopy: boolean; onCopy: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void; onEdit: () => void;
   onDelete: (scope: "me" | "all") => void;
@@ -1317,6 +1461,11 @@ function MessageMenu({
         <DropdownMenuItem onClick={onReply}>
           <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
         </DropdownMenuItem>
+        {canCopy && (
+          <DropdownMenuItem onClick={onCopy}>
+            <Copy className="h-4 w-4" /> {t("copyText")}
+          </DropdownMenuItem>
+        )}
         {canEdit && (
           <DropdownMenuItem onClick={onEdit}>
             <Pencil className="h-4 w-4" /> {t("edit")}
