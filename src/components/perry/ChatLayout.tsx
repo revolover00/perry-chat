@@ -21,6 +21,7 @@ import {
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
   PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -34,6 +35,9 @@ import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer } from "./StoryViewer";
 import { UserProfileSheet } from "./UserProfileSheet";
+import { GroupCreateDialog } from "./GroupCreateDialog";
+import { GroupSettingsSheet } from "./GroupSettingsSheet";
+import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 import { fetchSpotifyMeta } from "@/lib/spotify";
