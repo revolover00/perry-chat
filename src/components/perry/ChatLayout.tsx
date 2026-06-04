@@ -417,6 +417,62 @@ export function ChatLayout({ userId }: { userId: string }) {
     };
   }, [hydrateChatState, me?.id]);
 
+  // Load block lists + subscribe
+  useEffect(() => {
+    if (!me) return;
+    const meId = me.id;
+    let mounted = true;
+    async function refresh() {
+      const [{ data: outgoing }, { data: incoming }] = await Promise.all([
+        supabase.from("blocked_users").select("blocked_id").eq("blocker_id", meId),
+        supabase.from("blocked_users").select("blocker_id").eq("blocked_id", meId),
+      ]);
+      if (!mounted) return;
+      setBlockedPeers(new Set((outgoing || []).map((r: any) => r.blocked_id)));
+      setBlockedByPeers(new Set((incoming || []).map((r: any) => r.blocker_id)));
+    }
+    void refresh();
+    const ch = supabase.channel(`perry-blocks:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "blocked_users" }, () => void refresh())
+      .subscribe();
+    return () => { mounted = false; supabase.removeChannel(ch); };
+  }, [me?.id]);
+
+  async function toggleBlockPeer(peer: Profile) {
+    if (!me) return;
+    if (blockedPeers.has(peer.id)) {
+      const { error } = await supabase.from("blocked_users").delete()
+        .eq("blocker_id", me.id).eq("blocked_id", peer.id);
+      if (error) { toast.error(error.message); return; }
+      setBlockedPeers((s) => { const n = new Set(s); n.delete(peer.id); return n; });
+      toast.success("✓");
+    } else {
+      const { error } = await supabase.from("blocked_users")
+        .insert({ blocker_id: me.id, blocked_id: peer.id });
+      if (error) { toast.error(error.message); return; }
+      setBlockedPeers((s) => new Set(s).add(peer.id));
+      toast.success("✓");
+    }
+  }
+
+  async function deleteConversationWith(peer: Profile) {
+    if (!me) return;
+    const ids = messages
+      .filter((m) =>
+        (m.sender_id === me.id && m.receiver_id === peer.id) ||
+        (m.sender_id === peer.id && m.receiver_id === me.id))
+      .map((m) => m.id);
+    ids.forEach(addDeletedForMe);
+    setDeletedForMe((s) => { const n = new Set(s); ids.forEach((i) => n.add(i)); return n; });
+    // Also delete server-side messages I sent
+    const mine = messages.filter((m) => m.sender_id === me.id && m.receiver_id === peer.id).map((m) => m.id);
+    if (mine.length) {
+      await supabase.from("messages").delete().in("id", mine);
+    }
+    if (activeRef.current?.id === peer.id) setActive(null);
+    toast.success("✓");
+  }
+
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
