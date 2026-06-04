@@ -29,6 +29,7 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
   const [reply, setReply] = useState("");
   const [paused, setPaused] = useState(false);
   const [viewers, setViewers] = useState<{ profile_id: string; viewed_at: string }[]>([]);
+  const [likers, setLikers] = useState<Set<string>>(new Set());
   const [showViewers, setShowViewers] = useState(false);
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -108,14 +109,16 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
 
   // Load viewers when owned
   useEffect(() => {
-    if (!current || !isMine) { setViewers([]); return; }
+    if (!current || !isMine) { setViewers([]); setLikers(new Set()); return; }
     (async () => {
-      const { data } = await supabase
-        .from("story_views")
-        .select("viewer_id, viewed_at")
-        .eq("story_id", current.id)
-        .order("viewed_at", { ascending: false });
-      setViewers(((data || []) as any[]).map((d) => ({ profile_id: d.viewer_id, viewed_at: d.viewed_at })));
+      const [{ data: vs }, { data: rs }] = await Promise.all([
+        supabase.from("story_views").select("viewer_id, viewed_at")
+          .eq("story_id", current.id).order("viewed_at", { ascending: false }),
+        supabase.from("story_reactions").select("profile_id")
+          .eq("story_id", current.id).eq("emoji", "❤️"),
+      ]);
+      setViewers(((vs || []) as any[]).map((d) => ({ profile_id: d.viewer_id, viewed_at: d.viewed_at })));
+      setLikers(new Set(((rs || []) as any[]).map((r) => r.profile_id)));
     })();
   }, [current?.id, isMine]);
 
@@ -326,7 +329,12 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
                       <li key={v.profile_id} className="flex items-center gap-3">
                         <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{p.full_name}</div>
+                          <div className="flex items-center gap-1.5">
+                            <div className="truncate text-sm font-medium">{p.full_name}</div>
+                            {likers.has(v.profile_id) && (
+                              <Heart className="h-3.5 w-3.5 shrink-0 fill-[oklch(0.68_0.2_25)] text-[oklch(0.68_0.2_25)]" />
+                            )}
+                          </div>
                           <div className="text-[11px] text-muted-foreground">
                             {new Date(v.viewed_at).toLocaleString(lang === "ar" ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}
                           </div>
