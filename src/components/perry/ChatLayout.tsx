@@ -512,10 +512,10 @@ export function ChatLayout({ userId }: { userId: string }) {
       const { data } = await supabase
         .from("profiles").select("*")
         .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(15);
-      setSearchResults(((data ?? []) as Profile[]).filter((p) => p.id !== me?.id));
+      setSearchResults(((data ?? []) as Profile[]).filter((p) => p.id !== me?.id && !blockedPeers.has(p.id)));
     }, 200);
     return () => clearTimeout(tm);
-  }, [search, me?.id]);
+  }, [search, me?.id, blockedPeers]);
 
   // Auto-scroll: instant jump on chat switch; smooth only when user is near bottom
   const nearBottomRef = useRef(true);
