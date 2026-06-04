@@ -261,6 +261,14 @@ const translations = {
     youAreAdmin: "أنت مشرف",
     typeGroupMessage: "اكتب للمجموعة…",
     likes: "إعجاب",
+    viewProfile: "عرض الملف",
+    copyText: "نسخ النص",
+    forward: "إعادة توجيه",
+    messageInfo: "تفاصيل",
+    clearChat: "مسح المحادثة",
+    moreOptions: "خيارات",
+    likedYourStory: "أعجب بحالتك",
+    tapToReply: "اضغط على الرسالة للرد",
   },
 } as const;
 
