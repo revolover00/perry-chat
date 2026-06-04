@@ -1279,7 +1279,16 @@ function MessageBubble({
 
   return (
     <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
-      <div className="relative flex max-w-[78%] flex-col">
+      <div
+        className="relative flex max-w-[78%] flex-col cursor-pointer"
+        onClick={(e) => {
+          const tgt = e.target as HTMLElement;
+          // Don't trigger reply when interacting with controls or links
+          if (tgt.closest("a,button,video,audio,input,textarea,[role='button']")) return;
+          onReply();
+        }}
+        title={t("tapToReply")}
+      >
         <div className={cn("pointer-events-none absolute top-1 z-10", mine ? "end-1" : "end-1")}>
           <MessageMenu
             mine={mine}
