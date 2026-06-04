@@ -142,6 +142,7 @@ const translations = {
     moreOptions: "More options",
     likedYourStory: "liked your story",
     tapToReply: "Tap message to reply",
+    groups: "Groups",
   },
   ar: {
     appName: "بيري",
@@ -269,6 +270,7 @@ const translations = {
     moreOptions: "خيارات",
     likedYourStory: "أعجب بحالتك",
     tapToReply: "اضغط على الرسالة للرد",
+    groups: "المجموعات",
   },
 } as const;
 
