@@ -890,6 +890,29 @@ export function ChatLayout({ userId }: { userId: string }) {
                 onClick={() => active && setPendingCall({ peer: active, kind: "video" })} aria-label={t("videoCall")}>
                 <Video className="h-4 w-4" />
               </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-full" aria-label={t("moreOptions")}>
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuItem onClick={() => openPeerProfile(active.id)}>
+                    <User className="h-4 w-4" /> {t("viewProfile")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
+                    <Eraser className="h-4 w-4" /> {t("deleteConversation")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => void toggleBlockPeer(active)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Ban className="h-4 w-4" />{" "}
+                    {blockedPeers.has(active.id) ? t("unblockUser") : t("blockUser")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Messages */}
