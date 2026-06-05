@@ -830,7 +830,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const activeOnline = active ? isProfileOnline(active) : false;
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-background text-foreground">
       {/* Sidebar */}
       <aside
         className={cn(
