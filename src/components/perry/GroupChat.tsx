@@ -631,7 +631,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, isAdmin, onBack, o
                     className="h-10 w-10 rounded-md text-2xl hover:bg-accent">{s}</button>
                 ))}
               </div>
-              <div className="mt-2"><GifPicker onPick={(url) => { setStickerOpen(false); void send("", "gif", url); }} /></div>
+              <div className="mt-2"><GifPicker lang={lang} onPick={(gif) => { setStickerOpen(false); void send("", "gif", gif.url); }} /></div>
             </PopoverContent>
           </Popover>
 
