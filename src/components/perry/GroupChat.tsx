@@ -53,7 +53,6 @@ interface Props {
   authUserId: string;
   lang: "en" | "ar";
   t: (k: any) => string;
-  isAdmin: boolean;
   onBack: () => void;
   onOpenSettings: () => void;
 }
@@ -62,10 +61,11 @@ function fmt(ts: string, lang: "en" | "ar") {
   return new Date(ts).toLocaleTimeString(lang === "ar" ? "ar" : "en", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function GroupChat({ groupId, me, authUserId, lang, t, isAdmin, onBack, onOpenSettings }: Props) {
+export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSettings }: Props) {
   const { theme } = usePerry();
   const [group, setGroup] = useState<Group | null>(null);
   const [members, setMembers] = useState<Record<string, Profile>>({});
+  const [isAdmin, setIsAdmin] = useState(false);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,6 +106,9 @@ export function GroupChat({ groupId, me, authUserId, lang, t, isAdmin, onBack, o
       (profs || []).forEach((p: any) => (map[p.id] = p));
       setMembers(map);
     }
+    const { data: meRow } = await supabase.from("group_members")
+      .select("role").eq("group_id", groupId).eq("profile_id", me.id).maybeSingle();
+    setIsAdmin(((meRow as any)?.role) === "admin");
     if (msgList.length) {
       const { data: rx } = await supabase.from("group_message_reactions")
         .select("*").in("message_id", msgList.map((m) => m.id));
