@@ -936,6 +936,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           authUserId={userId}
           lang={lang}
           t={t}
+          isAdmin={false}
           onBack={() => setActiveGroupId(null)}
           onOpenSettings={() => setGroupSettingsId(activeGroupId)}
         />
