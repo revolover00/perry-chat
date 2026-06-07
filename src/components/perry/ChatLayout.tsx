@@ -92,12 +92,47 @@ interface ChatRow {
 }
 
 function formatTime(ts: string, lang: "en" | "ar") {
+  return new Date(ts).toLocaleTimeString(lang === "ar" ? "ar" : "en", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function getDayLabel(ts: string, lang: "en" | "ar"): string {
   const d = new Date(ts);
   const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  return sameDay
-    ? d.toLocaleTimeString(lang === "ar" ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString(lang === "ar" ? "ar" : "en", { day: "2-digit", month: "short" });
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const isSame = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (isSame(d, today)) return lang === "ar" ? "اليوم" : "Today";
+  if (isSame(d, yesterday)) return lang === "ar" ? "أمس" : "Yesterday";
+
+  const diffDays = Math.floor((today.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 7) {
+    return d.toLocaleDateString(lang === "ar" ? "ar" : "en", { weekday: "long" });
+  }
+
+  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", {
+    day: "2-digit",
+    month: "short",
+    year: diffDays > 365 ? "numeric" : undefined,
+  });
+}
+
+function DateDivider({ label }: { label: string }) {
+  return (
+    <div className="my-3 flex items-center justify-center">
+      <div className="rounded-lg bg-card/60 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-sm border border-border/50 shadow-sm">
+        {label}
+      </div>
+    </div>
+  );
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
