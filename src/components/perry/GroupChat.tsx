@@ -575,6 +575,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
+                  </div>
                 </div>
               );
             })}
