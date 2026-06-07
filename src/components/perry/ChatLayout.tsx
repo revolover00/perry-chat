@@ -1062,24 +1062,29 @@ export function ChatLayout({ userId }: { userId: string }) {
                     const mine = m.sender_id === me.id;
                     const prev = activeMessages[i - 1];
                     const groupStart = !prev || prev.sender_id !== m.sender_id;
+                    const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
                     return (
-                      <MessageBubble
-                        key={m.id}
-                        msg={m}
-                        mine={mine}
-                        groupStart={groupStart}
-                        lang={lang}
-                        t={t}
-                        meId={me.id}
-                        peerName={active.full_name}
-                        myName={me.full_name}
-                        allMessages={messages}
-                        reactions={reactionsByMessage.get(m.id) ?? []}
-                        onReact={(emoji) => toggleReaction(m.id, emoji)}
-                        onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
-                        onReply={() => setReplyingTo(m)}
-                        onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
-                      />
+                      <div key={m.id} className="contents">
+                        {showDayDivider && (
+                          <DateDivider label={getDayLabel(m.created_at, lang)} />
+                        )}
+                        <MessageBubble
+                          msg={m}
+                          mine={mine}
+                          groupStart={groupStart}
+                          lang={lang}
+                          t={t}
+                          meId={me.id}
+                          peerName={active.full_name}
+                          myName={me.full_name}
+                          allMessages={messages}
+                          reactions={reactionsByMessage.get(m.id) ?? []}
+                          onReact={(emoji) => toggleReaction(m.id, emoji)}
+                          onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
+                          onReply={() => setReplyingTo(m)}
+                          onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
+                        />
+                      </div>
                     );
                   })}
                 </div>
