@@ -414,9 +414,13 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
               const isSticker = m.message_type === "sticker" && m.content.startsWith(STICKER_PREFIX);
 
               return (
-                <div key={m.id}
-                  className={cn("group flex items-end gap-1.5 animate-msg-in",
-                    mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
+                <div key={m.id} className="contents">
+                  {showDayDivider && (
+                    <DateDivider label={getDayLabel(m.created_at, lang)} />
+                  )}
+                  <div
+                    className={cn("group flex items-end gap-1.5 animate-msg-in",
+                      mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
                   {!mine && (
                     <div className={cn("w-8 shrink-0", groupStart ? "" : "invisible")}>
                       {sender && groupStart && (
