@@ -397,6 +397,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
               const mine = m.sender_id === me.id;
               const prev = visibleMessages[i - 1];
               const groupStart = !prev || prev.sender_id !== m.sender_id;
+              const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
               const sender = members[m.sender_id];
               const replied = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
               const repliedAuthor = replied ? members[replied.sender_id]?.full_name : "";
