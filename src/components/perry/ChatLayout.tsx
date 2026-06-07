@@ -92,12 +92,47 @@ interface ChatRow {
 }
 
 function formatTime(ts: string, lang: "en" | "ar") {
+  return new Date(ts).toLocaleTimeString(lang === "ar" ? "ar" : "en", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function getDayLabel(ts: string, lang: "en" | "ar"): string {
   const d = new Date(ts);
   const today = new Date();
-  const sameDay = d.toDateString() === today.toDateString();
-  return sameDay
-    ? d.toLocaleTimeString(lang === "ar" ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })
-    : d.toLocaleDateString(lang === "ar" ? "ar" : "en", { day: "2-digit", month: "short" });
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const isSame = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (isSame(d, today)) return lang === "ar" ? "اليوم" : "Today";
+  if (isSame(d, yesterday)) return lang === "ar" ? "أمس" : "Yesterday";
+
+  const diffDays = Math.floor((today.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 7) {
+    return d.toLocaleDateString(lang === "ar" ? "ar" : "en", { weekday: "long" });
+  }
+
+  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", {
+    day: "2-digit",
+    month: "short",
+    year: diffDays > 365 ? "numeric" : undefined,
+  });
+}
+
+function DateDivider({ label }: { label: string }) {
+  return (
+    <div className="my-3 flex items-center justify-center">
+      <div className="rounded-lg bg-card/60 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-sm border border-border/50 shadow-sm">
+        {label}
+      </div>
+    </div>
+  );
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
@@ -1027,24 +1062,29 @@ export function ChatLayout({ userId }: { userId: string }) {
                     const mine = m.sender_id === me.id;
                     const prev = activeMessages[i - 1];
                     const groupStart = !prev || prev.sender_id !== m.sender_id;
+                    const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
                     return (
-                      <MessageBubble
-                        key={m.id}
-                        msg={m}
-                        mine={mine}
-                        groupStart={groupStart}
-                        lang={lang}
-                        t={t}
-                        meId={me.id}
-                        peerName={active.full_name}
-                        myName={me.full_name}
-                        allMessages={messages}
-                        reactions={reactionsByMessage.get(m.id) ?? []}
-                        onReact={(emoji) => toggleReaction(m.id, emoji)}
-                        onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
-                        onReply={() => setReplyingTo(m)}
-                        onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
-                      />
+                      <div key={m.id} className="contents">
+                        {showDayDivider && (
+                          <DateDivider label={getDayLabel(m.created_at, lang)} />
+                        )}
+                        <MessageBubble
+                          msg={m}
+                          mine={mine}
+                          groupStart={groupStart}
+                          lang={lang}
+                          t={t}
+                          meId={me.id}
+                          peerName={active.full_name}
+                          myName={me.full_name}
+                          allMessages={messages}
+                          reactions={reactionsByMessage.get(m.id) ?? []}
+                          onReact={(emoji) => toggleReaction(m.id, emoji)}
+                          onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
+                          onReply={() => setReplyingTo(m)}
+                          onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
+                        />
+                      </div>
                     );
                   })}
                 </div>

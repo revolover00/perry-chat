@@ -58,7 +58,47 @@ interface Props {
 }
 
 function fmt(ts: string, lang: "en" | "ar") {
-  return new Date(ts).toLocaleTimeString(lang === "ar" ? "ar" : "en", { hour: "2-digit", minute: "2-digit" });
+  return new Date(ts).toLocaleTimeString(lang === "ar" ? "ar" : "en", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+function getDayLabel(ts: string, lang: "en" | "ar"): string {
+  const d = new Date(ts);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+
+  const isSame = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+
+  if (isSame(d, today)) return lang === "ar" ? "اليوم" : "Today";
+  if (isSame(d, yesterday)) return lang === "ar" ? "أمس" : "Yesterday";
+
+  const diffDays = Math.floor((today.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 7) {
+    return d.toLocaleDateString(lang === "ar" ? "ar" : "en", { weekday: "long" });
+  }
+
+  return d.toLocaleDateString(lang === "ar" ? "ar" : "en", {
+    day: "2-digit",
+    month: "short",
+    year: diffDays > 365 ? "numeric" : undefined,
+  });
+}
+
+function DateDivider({ label }: { label: string }) {
+  return (
+    <div className="my-3 flex items-center justify-center">
+      <div className="rounded-lg bg-card/60 px-3 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-sm border border-border/50 shadow-sm">
+        {label}
+      </div>
+    </div>
+  );
 }
 
 export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSettings }: Props) {
@@ -357,6 +397,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
               const mine = m.sender_id === me.id;
               const prev = visibleMessages[i - 1];
               const groupStart = !prev || prev.sender_id !== m.sender_id;
+              const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
               const sender = members[m.sender_id];
               const replied = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
               const repliedAuthor = replied ? members[replied.sender_id]?.full_name : "";
@@ -373,9 +414,13 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
               const isSticker = m.message_type === "sticker" && m.content.startsWith(STICKER_PREFIX);
 
               return (
-                <div key={m.id}
-                  className={cn("group flex items-end gap-1.5 animate-msg-in",
-                    mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
+                <div key={m.id} className="contents">
+                  {showDayDivider && (
+                    <DateDivider label={getDayLabel(m.created_at, lang)} />
+                  )}
+                  <div
+                    className={cn("group flex items-end gap-1.5 animate-msg-in",
+                      mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
                   {!mine && (
                     <div className={cn("w-8 shrink-0", groupStart ? "" : "invisible")}>
                       {sender && groupStart && (
@@ -530,6 +575,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
+                  </div>
                 </div>
               );
             })}
