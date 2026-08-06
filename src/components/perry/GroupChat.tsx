@@ -469,7 +469,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       ) : m.message_type === "image" && m.media_url ? (
                         <div className={cn("overflow-hidden rounded-2xl shadow-sm",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <img src={m.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
+                          <SecureImg url={m.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
                           {m.content && (
                             <div className={cn("px-3 py-1.5 text-sm",
                               mine ? "text-[var(--bubble-sent-foreground)]" : "text-[var(--bubble-received-foreground)]")}>
@@ -480,12 +480,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       ) : m.message_type === "video" && m.media_url ? (
                         <div className={cn("overflow-hidden rounded-2xl shadow-sm",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <video src={m.media_url} controls className="block max-h-80 w-full" />
+                          <SecureVideo url={m.media_url} controls className="block max-h-80 w-full" />
                         </div>
                       ) : m.message_type === "audio" && m.media_url ? (
                         <div className={cn("rounded-2xl px-3 py-2",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <audio src={m.media_url} controls className="max-w-full" />
+                          <SecureAudio url={m.media_url} controls className="max-w-full" />
                         </div>
                       ) : m.message_type === "voice" && m.media_url ? (
                         <div className={cn("rounded-2xl px-2 py-1.5 min-w-[180px]",
@@ -493,16 +493,16 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           <VoicePlayer src={m.media_url} mine={mine} />
                         </div>
                       ) : m.message_type === "gif" && m.media_url ? (
-                        <img src={m.media_url} alt="gif" className="max-h-60 rounded-2xl" />
+                        <SecureImg url={m.media_url} alt="gif" className="max-h-60 rounded-2xl" />
                       ) : m.message_type === "file" && m.media_url ? (
-                        <a href={m.media_url} target="_blank" rel="noreferrer"
+                        <SecureFileLink url={m.media_url}
                           className={cn("flex items-center gap-2 rounded-2xl px-3 py-2 text-sm",
                             mine ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)]"
                                  : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)]")}>
                           <FileText className="h-4 w-4" />
                           <span className="flex-1 truncate">{m.content || "file"}</span>
                           <Download className="h-4 w-4" />
-                        </a>
+                        </SecureFileLink>
                       ) : (
                         <div className={cn("rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
                           mine ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
