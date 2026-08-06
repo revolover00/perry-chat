@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { uploadToBucket, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
 import { usePerry } from "@/lib/perry-context";
 
 const STICKERS = [
