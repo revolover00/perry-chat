@@ -1,5 +1,6 @@
 import { avatarHue, initialsOf } from "@/lib/auth-helpers";
 import { cn } from "@/lib/utils";
+import { SecureImg } from "./SecureMedia";
 
 interface Props {
   name: string;
@@ -28,7 +29,7 @@ export function PerryAvatar({ name, online, size = "md", className, avatarUrl }:
         style={avatarUrl ? undefined : { backgroundImage: bg }}
       >
         {avatarUrl ? (
-          <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
+          <SecureImg url={avatarUrl} alt={name} className="h-full w-full object-cover" />
         ) : (
           initialsOf(name)
         )}
