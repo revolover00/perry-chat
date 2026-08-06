@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { uploadToBucket } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected } from "@/lib/media-helpers";
+import { uploadErrorMessage } from "@/lib/security";
 import { toast } from "sonner";
 import { Image as ImageIcon, Film, Type, Loader2 } from "lucide-react";
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { SecureImg, SecureVideo } from "./SecureMedia";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PerryAvatar } from "./Avatar";
 import { Input } from "@/components/ui/input";
