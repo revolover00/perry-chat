@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { uploadToBucket } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected } from "@/lib/media-helpers";
+import { uploadErrorMessage } from "@/lib/security";
 import { toast } from "sonner";
 import { Image as ImageIcon, Film, Type, Loader2 } from "lucide-react";
 
@@ -40,7 +41,7 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, t }
     setSaving(true);
     try {
       const ext = (file.name.split(".").pop() || (kind === "image" ? "jpg" : "mp4")).toLowerCase();
-      const { url } = await uploadToBucket(authUserId, file, ext, "story");
+      const { url } = await uploadToBucket(authUserId, file, ext, "story", kind);
       const { error } = await supabase.from("stories").insert({
         profile_id: meProfileId, media_url: url, media_type: kind,
       });
@@ -49,7 +50,11 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, t }
       reset();
       onOpenChange(false);
     } catch (e: any) {
-      toast.error(e?.message || "Upload failed");
+      toast.error(
+        e instanceof UploadRejected
+          ? uploadErrorMessage(e.reason, "en", kind)
+          : "Upload failed",
+      );
     } finally {
       setSaving(false);
     }

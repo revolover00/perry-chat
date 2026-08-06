@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
+import { SecureImg, SecureVideo, SecureFileLink } from "./SecureMedia";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
@@ -39,7 +40,8 @@ import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
-import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadErrorMessage, sanitizeText, genericError, fullNameSchema, bioSchema, isSpotifyUrl } from "@/lib/security";
 import { fetchSpotifyMeta } from "@/lib/spotify";
 
 const STICKERS = [
@@ -389,7 +391,9 @@ export function ChatLayout({ userId }: { userId: string }) {
                   : m.message_type === "file" ? `📎 ${m.content || "file"}`
                   : "🎙️",
                 tag: m.id,
-                icon: peerProfile?.avatar_url ?? undefined,
+                icon: /^https?:\/\//i.test(peerProfile?.avatar_url ?? "")
+                  ? (peerProfile?.avatar_url as string)
+                  : undefined,
               });
             } catch { /* ignore */ }
           }
@@ -688,7 +692,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
-    const { content = "", type = "text", mediaUrl = null, replyToId = null } = opts;
+    const { type = "text", mediaUrl = null, replyToId = null } = opts;
+    const content = sanitizeText(opts.content ?? "", 4000);
     if (!me || !active) return;
     if (type === "text" && !content.trim()) return;
     const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -780,20 +785,20 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function handleMediaPick(file: File, kind: "image" | "video" | "audio" | "file") {
     if (!me || !userId) return;
-    const MAX = 50 * 1024 * 1024; // 50MB
-    if (file.size > MAX) { toast.error("Max 50MB"); return; }
     const t0 = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
       const prefix = kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
-      const { url } = await uploadToBucket(userId, file, ext, prefix);
+      const { url } = await uploadToBucket(userId, file, ext, prefix, kind);
       // for files, encode original filename in content
-      const content = kind === "file" ? file.name : "";
+      const content = kind === "file" ? sanitizeText(file.name, 120) : "";
       await sendMessage({ type: kind, mediaUrl: url, content });
       toast.dismiss(t0);
     } catch (e: any) {
       toast.dismiss(t0);
-      toast.error(e?.message || "Upload failed");
+      toast.error(
+        e instanceof UploadRejected ? uploadErrorMessage(e.reason, lang, kind) : genericError(lang),
+      );
     }
   }
 
@@ -818,7 +823,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(recChunksRef.current, { type: "audio/webm" });
         try {
-          const { url } = await uploadToBucket(userId, blob, "webm", "voice");
+          const { url } = await uploadToBucket(userId, blob, "webm", "voice", "voice");
           await sendMessage({ type: "voice", mediaUrl: url, content: "" });
         } catch (e: any) {
           toast.error(e?.message || "Upload failed");
@@ -1483,7 +1488,7 @@ function MessageBubble({
         ) : msg.message_type === "image" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
             mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <img src={msg.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
+            <SecureImg url={msg.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
             <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
@@ -1491,8 +1496,8 @@ function MessageBubble({
         ) : msg.message_type === "gif" && msg.media_url ? (
           <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
-              <img
-                src={msg.media_url}
+              <SecureImg
+                url={msg.media_url}
                 alt={msg.content || "gif"}
                 loading="lazy"
                 className="block h-auto w-[220px] max-w-full object-cover"
@@ -1503,7 +1508,7 @@ function MessageBubble({
         ) : msg.message_type === "video" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
             mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <video src={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
+            <SecureVideo url={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
             <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
@@ -1519,12 +1524,12 @@ function MessageBubble({
           <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
             mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
                  : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
-            <a href={msg.media_url} target="_blank" rel="noreferrer" download={msg.content || true}
+            <SecureFileLink url={msg.media_url}
               className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20">
               <FileText className="h-5 w-5 shrink-0" />
               <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
               <Download className="ms-auto h-4 w-4 opacity-80" />
-            </a>
+            </SecureFileLink>
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : (
@@ -1764,6 +1769,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
   const [name, setName] = useState(me.full_name);
   const [bio, setBio] = useState<string>((me as any).bio || "");
   const [spotify, setSpotify] = useState<string>((me as any).spotify_track_url || "");
+  const { lang } = usePerry();
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -1778,7 +1784,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
     setSaving(true);
     try {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const { url } = await uploadToBucket(userId, file, ext, "avatar");
+      const { url } = await uploadToBucket(userId, file, ext, "avatar", "image");
       const { data, error } = await supabase.from("profiles")
         .update({ avatar_url: url }).eq("id", me.id).select().single();
       if (error) throw error;
@@ -1793,9 +1799,16 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   async function save() {
     setSaving(true);
+    const parsedName = fullNameSchema.safeParse(sanitizeText(name, 60));
+    const parsedBio = bioSchema.safeParse(sanitizeText(bio, 300));
+    if (!parsedName.success || !parsedBio.success) {
+      setSaving(false);
+      toast.error(lang === "ar" ? "تحقق من الاسم والنبذة" : "Check your name and bio");
+      return;
+    }
     const updates: any = {
-      full_name: name.trim() || me.full_name,
-      bio: bio.trim() || null,
+      full_name: parsedName.data,
+      bio: parsedBio.data || null,
     };
     const trimmedSpotify = spotify.trim();
     if (trimmedSpotify !== ((me as any).spotify_track_url || "")) {
@@ -1805,7 +1818,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
         updates.spotify_track_artist = null;
         updates.spotify_track_image = null;
       } else {
-        const meta = await fetchSpotifyMeta(trimmedSpotify);
+        const meta = isSpotifyUrl(trimmedSpotify) ? await fetchSpotifyMeta(trimmedSpotify) : null;
         if (!meta) {
           toast.error("Invalid Spotify track URL");
           setSaving(false);
