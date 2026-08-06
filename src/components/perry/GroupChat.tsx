@@ -22,7 +22,8 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
-import { uploadToBucket, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
 import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
 import { usePerry } from "@/lib/perry-context";
 
@@ -293,13 +294,15 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     const toastId = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
-      const { url } = await uploadToBucket(authUserId, file, ext, prefix);
-      const content = kind === "file" ? file.name : "";
+      const { url } = await uploadToBucket(authUserId, file, ext, prefix, kind);
+      const content = kind === "file" ? sanitizeText(file.name, 120) : "";
       await send(content, kind, url);
       toast.dismiss(toastId);
     } catch (e: any) {
       toast.dismiss(toastId);
-      toast.error(e?.message || "Upload failed");
+      toast.error(
+        e instanceof UploadRejected ? uploadErrorMessage(e.reason, lang, kind) : genericError(lang),
+      );
     }
   }
 
@@ -316,11 +319,11 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
         if (blob.size < 1000) return;
         const toastId = toast.loading(t("sending"));
         try {
-          const { url } = await uploadToBucket(authUserId, blob, "webm", "voice");
+          const { url } = await uploadToBucket(authUserId, blob, "webm", "voice", "voice");
           await send("", "voice", url);
           toast.dismiss(toastId);
         } catch (e: any) {
-          toast.dismiss(toastId); toast.error(e?.message || "Upload failed");
+          toast.dismiss(toastId); toast.error(genericError(lang));
         }
       };
       rec.start();
