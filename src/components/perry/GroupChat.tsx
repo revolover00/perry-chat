@@ -242,6 +242,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       return;
     }
     if ((type === "text") && !content.trim()) return;
+    content = sanitizeText(content, 4000);
     const replyId = replyingTo?.id ?? null;
     setReplyingTo(null);
     const tmp: GroupMessage = {
