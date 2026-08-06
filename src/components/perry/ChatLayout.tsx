@@ -1483,7 +1483,7 @@ function MessageBubble({
         ) : msg.message_type === "image" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
             mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <img src={msg.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
+            <SecureImg url={msg.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
             <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
@@ -1491,8 +1491,8 @@ function MessageBubble({
         ) : msg.message_type === "gif" && msg.media_url ? (
           <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
-              <img
-                src={msg.media_url}
+              <SecureImg
+                url={msg.media_url}
                 alt={msg.content || "gif"}
                 loading="lazy"
                 className="block h-auto w-[220px] max-w-full object-cover"
@@ -1503,7 +1503,7 @@ function MessageBubble({
         ) : msg.message_type === "video" && msg.media_url ? (
           <div className={cn("overflow-hidden rounded-2xl shadow-sm",
             mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <video src={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
+            <SecureVideo url={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
             <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
@@ -1519,12 +1519,12 @@ function MessageBubble({
           <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
             mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
                  : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
-            <a href={msg.media_url} target="_blank" rel="noreferrer" download={msg.content || true}
+            <SecureFileLink url={msg.media_url}
               className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20">
               <FileText className="h-5 w-5 shrink-0" />
               <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
               <Download className="ms-auto h-4 w-4 opacity-80" />
-            </a>
+            </SecureFileLink>
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : (
