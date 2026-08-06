@@ -391,7 +391,9 @@ export function ChatLayout({ userId }: { userId: string }) {
                   : m.message_type === "file" ? `📎 ${m.content || "file"}`
                   : "🎙️",
                 tag: m.id,
-                icon: peerProfile?.avatar_url ?? undefined,
+                icon: /^https?:\/\//i.test(peerProfile?.avatar_url ?? "")
+                  ? (peerProfile?.avatar_url as string)
+                  : undefined,
               });
             } catch { /* ignore */ }
           }
@@ -690,7 +692,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
-    const { content = "", type = "text", mediaUrl = null, replyToId = null } = opts;
+    const { type = "text", mediaUrl = null, replyToId = null } = opts;
+    const content = sanitizeText(opts.content ?? "", 4000);
     if (!me || !active) return;
     if (type === "text" && !content.trim()) return;
     const tmpId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1795,9 +1798,16 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
 
   async function save() {
     setSaving(true);
+    const parsedName = fullNameSchema.safeParse(sanitizeText(name, 60));
+    const parsedBio = bioSchema.safeParse(sanitizeText(bio, 300));
+    if (!parsedName.success || !parsedBio.success) {
+      setSaving(false);
+      toast.error(lang === "ar" ? "تحقق من الاسم والنبذة" : "Check your name and bio");
+      return;
+    }
     const updates: any = {
-      full_name: name.trim() || me.full_name,
-      bio: bio.trim() || null,
+      full_name: parsedName.data,
+      bio: parsedBio.data || null,
     };
     const trimmedSpotify = spotify.trim();
     if (trimmedSpotify !== ((me as any).spotify_track_url || "")) {
@@ -1807,7 +1817,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
         updates.spotify_track_artist = null;
         updates.spotify_track_image = null;
       } else {
-        const meta = await fetchSpotifyMeta(trimmedSpotify);
+        const meta = isSpotifyUrl(trimmedSpotify) ? await fetchSpotifyMeta(trimmedSpotify) : null;
         if (!meta) {
           toast.error("Invalid Spotify track URL");
           setSaving(false);
