@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      auth_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          identifier: string
+          success: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          identifier: string
+          success?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          identifier?: string
+          success?: boolean
+        }
+        Relationships: []
+      }
       blocked_users: {
         Row: {
           blocked_id: string
@@ -352,6 +373,30 @@ export type Database = {
           spotify_track_title?: string | null
           spotify_track_url?: string | null
           username?: string
+        }
+        Relationships: []
+      }
+      recovery_codes: {
+        Row: {
+          auth_user_id: string
+          code_hash: string
+          created_at: string
+          id: string
+          used_at: string | null
+        }
+        Insert: {
+          auth_user_id: string
+          code_hash: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
+        }
+        Update: {
+          auth_user_id?: string
+          code_hash?: string
+          created_at?: string
+          id?: string
+          used_at?: string | null
         }
         Relationships: []
       }
