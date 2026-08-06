@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Play, Pause, Mic } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSignedUrl } from "./SecureMedia";
 
 function fmt(s: number) {
   if (!isFinite(s) || s < 0) s = 0;
@@ -22,13 +23,14 @@ function bars(seed: string, n = 32): number[] {
   return out;
 }
 
-export function VoicePlayer({ src, mine }: { src: string; mine: boolean }) {
+export function VoicePlayer({ src: storedSrc, mine }: { src: string; mine: boolean }) {
+  const src = useSignedUrl(storedSrc) ?? "";
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [dur, setDur] = useState(0);
   const [cur, setCur] = useState(0);
 
-  const shape = useMemo(() => bars(src, 34), [src]);
+  const shape = useMemo(() => bars(storedSrc, 34), [storedSrc]);
 
   useEffect(() => {
     const a = audioRef.current;

@@ -1,16 +1,71 @@
 import { supabase } from "@/integrations/supabase/client";
+import { validateUpload, type FileCheck } from "@/lib/security";
 
 const BUCKET = "chat-media";
 
-export async function uploadToBucket(authUserId: string, file: Blob, ext: string, prefix = "f") {
+export class UploadRejected extends Error {
+  reason: FileCheck["reason"];
+  constructor(reason: FileCheck["reason"]) {
+    super("upload rejected");
+    this.reason = reason;
+  }
+}
+
+export async function uploadToBucket(
+  authUserId: string,
+  file: Blob,
+  ext: string,
+  prefix = "f",
+  kind: "image" | "video" | "audio" | "voice" | "file" = "file",
+) {
+  const check = validateUpload(file, kind);
+  if (!check.ok) throw new UploadRejected(check.reason);
+
   const path = `${authUserId}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
     contentType: file.type || undefined,
     upsert: false,
   });
   if (error) throw error;
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(path);
-  return { url: data.publicUrl, path };
+  // Store a stable bucket reference; readers mint short-lived signed URLs.
+  return { url: `perry-media:${path}`, path };
+}
+
+/* ---------- signed url resolution (private bucket) ---------- */
+
+const SIGN_TTL_SECONDS = 60 * 60;
+const signedCache = new Map<string, { url: string; expires: number }>();
+
+/** Extracts the bucket-relative path from any stored media reference. */
+function bucketPathOf(stored: string): string | null {
+  if (stored.startsWith("perry-media:")) return stored.slice("perry-media:".length);
+  const marker = `/storage/v1/object/public/${BUCKET}/`;
+  const i = stored.indexOf(marker);
+  if (i >= 0) return decodeURIComponent(stored.slice(i + marker.length).split("?")[0]);
+  const signMarker = `/storage/v1/object/sign/${BUCKET}/`;
+  const j = stored.indexOf(signMarker);
+  if (j >= 0) return decodeURIComponent(stored.slice(j + signMarker.length).split("?")[0]);
+  return null;
+}
+
+/**
+ * Turns a stored media reference into a usable src.
+ * Bucket files get a short-lived signed URL; external URLs (Giphy, Spotify art)
+ * are returned only when they use a safe protocol.
+ */
+export async function resolveMediaUrl(stored: string | null | undefined): Promise<string | null> {
+  if (!stored) return null;
+  const path = bucketPathOf(stored);
+  if (!path) {
+    return /^https?:\/\//i.test(stored) ? stored : null;
+  }
+  const cached = signedCache.get(path);
+  if (cached && cached.expires > Date.now() + 60_000) return cached.url;
+
+  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, SIGN_TTL_SECONDS);
+  if (error || !data?.signedUrl) return null;
+  signedCache.set(path, { url: data.signedUrl, expires: Date.now() + SIGN_TTL_SECONDS * 1000 });
+  return data.signedUrl;
 }
 
 export function formatLastSeen(iso: string, lang: "en" | "ar"): string {
