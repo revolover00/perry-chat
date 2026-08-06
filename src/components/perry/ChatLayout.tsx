@@ -1769,6 +1769,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
   const [name, setName] = useState(me.full_name);
   const [bio, setBio] = useState<string>((me as any).bio || "");
   const [spotify, setSpotify] = useState<string>((me as any).spotify_track_url || "");
+  const { lang } = usePerry();
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
