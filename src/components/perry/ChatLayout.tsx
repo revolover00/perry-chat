@@ -40,7 +40,8 @@ import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
-import { uploadToBucket, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadErrorMessage, sanitizeText, genericError, fullNameSchema, bioSchema, isSpotifyUrl } from "@/lib/security";
 import { fetchSpotifyMeta } from "@/lib/spotify";
 
 const STICKERS = [
@@ -781,20 +782,20 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function handleMediaPick(file: File, kind: "image" | "video" | "audio" | "file") {
     if (!me || !userId) return;
-    const MAX = 50 * 1024 * 1024; // 50MB
-    if (file.size > MAX) { toast.error("Max 50MB"); return; }
     const t0 = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
       const prefix = kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
-      const { url } = await uploadToBucket(userId, file, ext, prefix);
+      const { url } = await uploadToBucket(userId, file, ext, prefix, kind);
       // for files, encode original filename in content
-      const content = kind === "file" ? file.name : "";
+      const content = kind === "file" ? sanitizeText(file.name, 120) : "";
       await sendMessage({ type: kind, mediaUrl: url, content });
       toast.dismiss(t0);
     } catch (e: any) {
       toast.dismiss(t0);
-      toast.error(e?.message || "Upload failed");
+      toast.error(
+        e instanceof UploadRejected ? uploadErrorMessage(e.reason, lang, kind) : genericError(lang),
+      );
     }
   }
 
@@ -819,7 +820,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(recChunksRef.current, { type: "audio/webm" });
         try {
-          const { url } = await uploadToBucket(userId, blob, "webm", "voice");
+          const { url } = await uploadToBucket(userId, blob, "webm", "voice", "voice");
           await sendMessage({ type: "voice", mediaUrl: url, content: "" });
         } catch (e: any) {
           toast.error(e?.message || "Upload failed");
@@ -1779,7 +1780,7 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
     setSaving(true);
     try {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const { url } = await uploadToBucket(userId, file, ext, "avatar");
+      const { url } = await uploadToBucket(userId, file, ext, "avatar", "image");
       const { data, error } = await supabase.from("profiles")
         .update({ avatar_url: url }).eq("id", me.id).select().single();
       if (error) throw error;
