@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { SecureImg, SecureVideo } from "./SecureMedia";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PerryAvatar } from "./Avatar";
 import { Input } from "@/components/ui/input";
@@ -223,11 +224,11 @@ export function StoryViewer({ open, profileId, me, peers, onClose, onReply, t, l
           <div className="absolute inset-0 flex items-center justify-center"
             style={current.media_type === "text" ? { background: current.bg_color || "oklch(0.3 0.1 260)" } : undefined}>
             {current.media_type === "image" && current.media_url && (
-              <img src={current.media_url} alt="" className="h-full w-full object-contain" />
+              <SecureImg url={current.media_url} alt="" className="h-full w-full object-contain" />
             )}
             {current.media_type === "video" && current.media_url && (
-              <video
-                src={current.media_url}
+              <SecureVideo
+                url={current.media_url}
                 autoPlay
                 playsInline
                 controls={false}

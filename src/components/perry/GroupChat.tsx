@@ -22,7 +22,9 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
-import { uploadToBucket, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadToBucket, UploadRejected, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
+import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
+import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
 import { usePerry } from "@/lib/perry-context";
 
 const STICKERS = [
@@ -240,6 +242,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       return;
     }
     if ((type === "text") && !content.trim()) return;
+    content = sanitizeText(content, 4000);
     const replyId = replyingTo?.id ?? null;
     setReplyingTo(null);
     const tmp: GroupMessage = {
@@ -292,13 +295,15 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     const toastId = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
-      const { url } = await uploadToBucket(authUserId, file, ext, prefix);
-      const content = kind === "file" ? file.name : "";
+      const { url } = await uploadToBucket(authUserId, file, ext, prefix, kind);
+      const content = kind === "file" ? sanitizeText(file.name, 120) : "";
       await send(content, kind, url);
       toast.dismiss(toastId);
     } catch (e: any) {
       toast.dismiss(toastId);
-      toast.error(e?.message || "Upload failed");
+      toast.error(
+        e instanceof UploadRejected ? uploadErrorMessage(e.reason, lang, kind) : genericError(lang),
+      );
     }
   }
 
@@ -315,11 +320,11 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
         if (blob.size < 1000) return;
         const toastId = toast.loading(t("sending"));
         try {
-          const { url } = await uploadToBucket(authUserId, blob, "webm", "voice");
+          const { url } = await uploadToBucket(authUserId, blob, "webm", "voice", "voice");
           await send("", "voice", url);
           toast.dismiss(toastId);
         } catch (e: any) {
-          toast.dismiss(toastId); toast.error(e?.message || "Upload failed");
+          toast.dismiss(toastId); toast.error(genericError(lang));
         }
       };
       rec.start();
@@ -469,7 +474,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       ) : m.message_type === "image" && m.media_url ? (
                         <div className={cn("overflow-hidden rounded-2xl shadow-sm",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <img src={m.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
+                          <SecureImg url={m.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
                           {m.content && (
                             <div className={cn("px-3 py-1.5 text-sm",
                               mine ? "text-[var(--bubble-sent-foreground)]" : "text-[var(--bubble-received-foreground)]")}>
@@ -480,12 +485,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                       ) : m.message_type === "video" && m.media_url ? (
                         <div className={cn("overflow-hidden rounded-2xl shadow-sm",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <video src={m.media_url} controls className="block max-h-80 w-full" />
+                          <SecureVideo url={m.media_url} controls className="block max-h-80 w-full" />
                         </div>
                       ) : m.message_type === "audio" && m.media_url ? (
                         <div className={cn("rounded-2xl px-3 py-2",
                           mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-                          <audio src={m.media_url} controls className="max-w-full" />
+                          <SecureAudio url={m.media_url} controls className="max-w-full" />
                         </div>
                       ) : m.message_type === "voice" && m.media_url ? (
                         <div className={cn("rounded-2xl px-2 py-1.5 min-w-[180px]",
@@ -493,16 +498,16 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           <VoicePlayer src={m.media_url} mine={mine} />
                         </div>
                       ) : m.message_type === "gif" && m.media_url ? (
-                        <img src={m.media_url} alt="gif" className="max-h-60 rounded-2xl" />
+                        <SecureImg url={m.media_url} alt="gif" className="max-h-60 rounded-2xl" />
                       ) : m.message_type === "file" && m.media_url ? (
-                        <a href={m.media_url} target="_blank" rel="noreferrer"
+                        <SecureFileLink url={m.media_url}
                           className={cn("flex items-center gap-2 rounded-2xl px-3 py-2 text-sm",
                             mine ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)]"
                                  : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)]")}>
                           <FileText className="h-4 w-4" />
                           <span className="flex-1 truncate">{m.content || "file"}</span>
                           <Download className="h-4 w-4" />
-                        </a>
+                        </SecureFileLink>
                       ) : (
                         <div className={cn("rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
                           mine ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
