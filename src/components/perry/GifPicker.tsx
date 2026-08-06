@@ -1,35 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Input } from "@/components/ui/input";
 import { Loader2, Search } from "lucide-react";
+import { searchGifs, type GifItem } from "@/lib/giphy.functions";
 
-const GIPHY_KEY = "ZqwLoXFZThjz9USO8ZhlExAFiNGbWKcv";
-
-export interface GifItem {
-  id: string;
-  url: string;       // full gif url for message
-  preview: string;   // small preview url for grid
-  width: number;
-  height: number;
-  title: string;
-}
-
-function mapResults(data: any): GifItem[] {
-  return (data?.data ?? [])
-    .map((g: any) => {
-      const full = g.images?.downsized_medium || g.images?.original || g.images?.downsized;
-      const prev = g.images?.fixed_width_small || g.images?.fixed_width || g.images?.preview_gif || full;
-      if (!full?.url || !prev?.url) return null;
-      return {
-        id: g.id as string,
-        url: full.url as string,
-        preview: prev.url as string,
-        width: Number(prev.width) || 150,
-        height: Number(prev.height) || 150,
-        title: (g.title as string) || "gif",
-      } as GifItem;
-    })
-    .filter(Boolean) as GifItem[];
-}
+export type { GifItem };
 
 export function GifPicker({
   onPick,
@@ -42,25 +17,22 @@ export function GifPicker({
   const [items, setItems] = useState<GifItem[]>([]);
   const [loading, setLoading] = useState(true);
   const debounceRef = useRef<number | null>(null);
+  const fetchGifs = useServerFn(searchGifs);
 
   useEffect(() => {
     if (debounceRef.current) window.clearTimeout(debounceRef.current);
     debounceRef.current = window.setTimeout(() => {
       const q = query.trim();
       setLoading(true);
-      const url = q
-        ? `https://api.giphy.com/v1/gifs/search?api_key=${GIPHY_KEY}&q=${encodeURIComponent(q)}&limit=24&rating=pg-13&lang=${lang}`
-        : `https://api.giphy.com/v1/gifs/trending?api_key=${GIPHY_KEY}&limit=24&rating=pg-13`;
-      fetch(url)
-        .then((r) => r.json())
-        .then((d) => setItems(mapResults(d)))
+      fetchGifs({ data: { query: q, lang } })
+        .then((d) => setItems(d))
         .catch(() => setItems([]))
         .finally(() => setLoading(false));
     }, 300);
     return () => {
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
     };
-  }, [query, lang]);
+  }, [query, lang, fetchGifs]);
 
   return (
     <div className="flex h-[360px] w-[320px] flex-col">
