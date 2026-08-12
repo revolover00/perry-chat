@@ -104,8 +104,12 @@ export function AuthScreen() {
             .eq("id", existing.id);
         }
         if (data.user) {
-          const res = await mintCodes({ data: { authUserId: data.user.id } });
-          if (res.codes.length) setCodes(res.codes);
+          try {
+            const res = await mintCodes({ data: { authUserId: data.user.id } });
+            if (res.codes.length) setCodes(res.codes);
+          } catch {
+            /* recovery codes unavailable — account still created */
+          }
         }
       } else {
         // Fail-open: if the rate-limit service is unavailable (e.g. missing
