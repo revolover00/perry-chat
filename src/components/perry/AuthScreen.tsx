@@ -108,7 +108,17 @@ export function AuthScreen() {
           if (res.codes.length) setCodes(res.codes);
         }
       } else {
-        const gate = await canLogin({ data: { identifier: u } });
+        // Fail-open: if the rate-limit service is unavailable (e.g. missing
+        // server env vars on a custom host), don't block sign-in.
+        let gate: { allowed: boolean; retryInMinutes: number } = {
+          allowed: true,
+          retryInMinutes: 15,
+        };
+        try {
+          gate = await canLogin({ data: { identifier: u } });
+        } catch {
+          gate = { allowed: true, retryInMinutes: 15 };
+        }
         if (!gate.allowed) {
           toast.error(
             ar
@@ -121,7 +131,11 @@ export function AuthScreen() {
           email: usernameToEmail(u),
           password,
         });
-        await logAttempt({ data: { identifier: u, success: !error } });
+        try {
+          await logAttempt({ data: { identifier: u, success: !error } });
+        } catch {
+          /* non-critical telemetry */
+        }
         if (error) {
           toast.error(t("invalidCreds"));
           return;
