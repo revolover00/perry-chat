@@ -156,6 +156,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [addStoryOpen, setAddStoryOpen] = useState(false);
   const [storyViewerPid, setStoryViewerPid] = useState<string | null>(null);
+  const [storyOrder, setStoryOrder] = useState<string[]>([]);
   const [peerProfileId, setPeerProfileId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
@@ -916,7 +917,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           me={me}
           peers={peers as any}
           onAdd={() => setAddStoryOpen(true)}
-          onOpen={(pid) => setStoryViewerPid(pid)}
+          onOpen={(pid, order) => { setStoryOrder(order); setStoryViewerPid(pid); }}
           t={t}
         />
 
@@ -1279,9 +1280,11 @@ export function ChatLayout({ userId }: { userId: string }) {
       <StoryViewer
         open={!!storyViewerPid}
         profileId={storyViewerPid}
+        order={storyOrder}
         me={me as any}
         peers={peers as any}
         onClose={() => setStoryViewerPid(null)}
+        onNavigate={(pid) => setStoryViewerPid(pid)}
         onReply={(peerId, txt) => sendDirectMessage(peerId, txt)}
         t={t}
         lang={lang}

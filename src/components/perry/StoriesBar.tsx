@@ -28,7 +28,7 @@ interface Props {
   me: ProfileLite;
   peers: Record<string, ProfileLite>;
   onAdd: () => void;
-  onOpen: (profileId: string) => void;
+  onOpen: (profileId: string, order: string[]) => void;
   t: (k: any) => string;
 }
 
@@ -97,6 +97,8 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
     return list.every((s) => seenIds.has(s.id));
   }
 
+  const storyOrder = [...(mineList.length > 0 ? [me.id] : []), ...otherIds];
+
   const allPeers: Record<string, ProfileLite> = { ...extraPeers, ...peers };
 
   return (
@@ -104,7 +106,7 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
       <div className="flex items-end gap-3">
         {/* My story / add */}
         <button
-          onClick={() => (mineList.length > 0 ? onOpen(me.id) : onAdd())}
+          onClick={() => (mineList.length > 0 ? onOpen(me.id, storyOrder) : onAdd())}
           className="flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none"
         >
           <div className="relative">
@@ -129,7 +131,7 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
           return (
             <button
               key={pid}
-              onClick={() => onOpen(pid)}
+              onClick={() => onOpen(pid, storyOrder)}
               className={cn("flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none")}
             >
               <StoryRing hasStory seen={isAllSeen(list)} size="sm">
