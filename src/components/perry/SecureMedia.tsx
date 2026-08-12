@@ -1,4 +1,4 @@
-import { useEffect, useState, type ImgHTMLAttributes, type VideoHTMLAttributes } from "react";
+import { forwardRef, useEffect, useState, type ImgHTMLAttributes, type VideoHTMLAttributes } from "react";
 import { resolveMediaUrl } from "@/lib/media-helpers";
 
 /** Resolves a stored media URL into a short-lived signed URL (private bucket). */
@@ -31,14 +31,14 @@ export function SecureImg({
   return <img src={src} {...rest} />;
 }
 
-export function SecureVideo({
-  url,
-  ...rest
-}: { url: string | null | undefined } & Omit<VideoHTMLAttributes<HTMLVideoElement>, "src">) {
+export const SecureVideo = forwardRef<
+  HTMLVideoElement,
+  { url: string | null | undefined } & Omit<VideoHTMLAttributes<HTMLVideoElement>, "src">
+>(function SecureVideo({ url, ...rest }, ref) {
   const src = useSignedUrl(url);
   if (!src) return <div className="h-40 w-full animate-pulse rounded-xl bg-muted" aria-hidden />;
-  return <video src={src} {...rest} />;
-}
+  return <video ref={ref} src={src} {...rest} />;
+});
 
 export function SecureAudio({
   url,
