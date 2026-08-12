@@ -509,6 +509,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_read_media: { Args: { _path: string }; Returns: boolean }
       current_profile_id: { Args: never; Returns: string }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_group_admin: {
