@@ -921,13 +921,42 @@ export function ChatLayout({ userId }: { userId: string }) {
         <StoriesBar
           me={me}
           peers={peers as any}
+          closeFriendOwners={friends.closeFriends}
           onAdd={() => setAddStoryOpen(true)}
           onOpen={(pid, order) => { setStoryOrder(order); setStoryViewerPid(pid); }}
           t={t}
         />
 
+        <div className="flex gap-2 px-3 pb-2">
+          {(["chats", "requests"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setSidebarTab(tab)}
+              className={cn(
+                "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {tab === "chats" ? t("chats") : t("requests")}
+              {tab === "requests" && friends.incoming.length > 0 && (
+                <span className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
+                  {friends.incoming.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          {search.trim() ? (
+          {sidebarTab === "requests" ? (
+            <FriendsPanel
+              meId={me.id}
+              friends={friends}
+              onOpenChat={(pid) => { const p = peers[pid]; if (p) { setSidebarTab("chats"); openChat(p); } }}
+              onOpenProfile={(pid) => setPeerProfileId(pid)}
+              t={t}
+            />
+          ) : search.trim() ? (
             <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
               storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
