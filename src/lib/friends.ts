@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface FriendshipRow {
+  id: string;
+  requester_id: string;
+  addressee_id: string;
+  status: string;
+  created_at: string;
+  responded_at: string | null;
+}
+
+export type FriendStatus = "none" | "friends" | "outgoing" | "incoming";
+
+export function useFriends(meId: string | null) {
+  const [rows, setRows] = useState<FriendshipRow[]>([]);
+  const [closeFriends, setCloseFriends] = useState<Set<string>>(() => new Set());
+  const [loaded, setLoaded] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!meId) return;
+    const [{ data: fr }, { data: cf }] = await Promise.all([
+      supabase.from("friendships").select("*"),
+      supabase.from("close_friends").select("friend_id").eq("owner_id", meId),
+    ]);
+    setRows((fr ?? []) as FriendshipRow[]);
+    setCloseFriends(new Set(((cf ?? []) as any[]).map((r) => r.friend_id)));
+    setLoaded(true);
+  }, [meId]);
+
+  useEffect(() => {
+    if (!meId) return;
+    void refresh();
+    const ch = supabase
+      .channel(`perry-friends:${meId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, () => void refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "close_friends" }, () => void refresh())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [meId, refresh]);
+
+  const friendIds = useMemo(() => {
+    const s = new Set<string>();
+    if (!meId) return s;
+    rows.forEach((r) => {
+      if (r.status !== "accepted") return;
+      s.add(r.requester_id === meId ? r.addressee_id : r.requester_id);
+    });
+    return s;
+  }, [rows, meId]);
+
+  const incoming = useMemo(
+    () => rows.filter((r) => r.status === "pending" && r.addressee_id === meId),
+    [rows, meId],
+  );
+  const outgoing = useMemo(
+    () => rows.filter((r) => r.status === "pending" && r.requester_id === meId),
+    [rows, meId],
+  );
+
+  const statusWith = useCallback(
+    (pid: string): FriendStatus => {
+      if (!meId || pid === meId) return "none";
+      const row = rows.find(
+        (r) =>
+          (r.requester_id === meId && r.addressee_id === pid) ||
+          (r.requester_id === pid && r.addressee_id === meId),
+      );
+      if (!row) return "none";
+      if (row.status === "accepted") return "friends";
+      return row.requester_id === meId ? "outgoing" : "incoming";
+    },
+    [rows, meId],
+  );
+
+  const rowWith = useCallback(
+    (pid: string) =>
+      rows.find(
+        (r) =>
+          (r.requester_id === meId && r.addressee_id === pid) ||
+          (r.requester_id === pid && r.addressee_id === meId),
+      ) ?? null,
+    [rows, meId],
+  );
+
+  const sendRequest = useCallback(async (pid: string) => {
+    if (!meId) return;
+    const { error } = await supabase
+      .from("friendships")
+      .insert({ requester_id: meId, addressee_id: pid, status: "pending" });
+    if (error) { toast.error(error.message); return; }
+    await refresh();
+  }, [meId, refresh]);
+
+  const acceptRequest = useCallback(async (id: string) => {
+    const { error } = await supabase
+      .from("friendships")
+      .update({ status: "accepted", responded_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await refresh();
+  }, [refresh]);
+
+  const removeFriendship = useCallback(async (id: string) => {
+    const { error } = await supabase.from("friendships").delete().eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    await refresh();
+  }, [refresh]);
+
+  const removeFriendByProfile = useCallback(async (pid: string) => {
+    const row = rowWith(pid);
+    if (row) await removeFriendship(row.id);
+  }, [rowWith, removeFriendship]);
+
+  const toggleCloseFriend = useCallback(async (pid: string) => {
+    if (!meId) return;
+    if (closeFriends.has(pid)) {
+      const { error } = await supabase.from("close_friends").delete()
+        .eq("owner_id", meId).eq("friend_id", pid);
+      if (error) { toast.error(error.message); return; }
+      setCloseFriends((s) => { const n = new Set(s); n.delete(pid); return n; });
+    } else {
+      const { error } = await supabase.from("close_friends")
+        .insert({ owner_id: meId, friend_id: pid });
+      if (error) { toast.error(error.message); return; }
+      setCloseFriends((s) => new Set(s).add(pid));
+    }
+  }, [meId, closeFriends]);
+
+  return {
+    rows, loaded, friendIds, incoming, outgoing, closeFriends,
+    statusWith, rowWith, sendRequest, acceptRequest, removeFriendship,
+    removeFriendByProfile, toggleCloseFriend, refresh,
+  };
+}
+
+export type UseFriends = ReturnType<typeof useFriends>;
