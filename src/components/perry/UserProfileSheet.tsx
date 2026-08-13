@@ -6,9 +6,12 @@ import { StoryRing } from "./StoryRing";
 import { SpotifyCard } from "./SpotifyCard";
 import type { StoryRow } from "./StoriesBar";
 import { formatLastSeen } from "@/lib/media-helpers";
-import { Phone, Video, MessageCircle, Ban, Trash2 } from "lucide-react";
+import { Phone, Video, MessageCircle, Ban, Trash2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { FriendButton } from "./FriendButton";
+import type { UseFriends } from "@/lib/friends";
+import { cn } from "@/lib/utils";
 
 interface Profile {
   id: string;
@@ -34,11 +37,12 @@ interface Props {
   meProfileId?: string | null;
   onDeleteConversation?: () => void;
   onBlockChange?: (blocked: boolean) => void;
+  friends: UseFriends;
   t: (k: any) => string;
   lang: "en" | "ar";
 }
 
-export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, t, lang }: Props) {
+export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, friends, t, lang }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [blocked, setBlocked] = useState(false);
@@ -96,6 +100,10 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
     );
   }
 
+  const isMe = meProfileId === profile.id;
+  const isFriend = friends.statusWith(profile.id) === "friends";
+  const isClose = friends.closeFriends.has(profile.id);
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[90vh] overflow-y-auto rounded-t-3xl">
@@ -105,6 +113,7 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
         <div className="flex flex-col items-center gap-3 py-4">
           <StoryRing
             hasStory={stories.length > 0}
+            close={isClose}
             size="lg"
             onClick={stories.length > 0 ? () => onOpenStories(profile.id) : undefined}
           >
@@ -113,21 +122,38 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
           <div className="text-center">
             <div className="text-lg font-semibold">{profile.full_name}</div>
             <div className="text-sm text-muted-foreground">@{profile.username}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
-              {profile.is_online ? t("online") : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
-            </div>
+            {(isMe || isFriend) && (
+              <div className="mt-0.5 text-xs text-muted-foreground">
+                {profile.is_online ? t("online") : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
+              </div>
+            )}
           </div>
           {profile.bio && (
             <p className="max-w-sm whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-center text-sm">{profile.bio}</p>
           )}
 
+          {!isMe && meProfileId && (
+            <div className="flex items-center gap-2">
+              <FriendButton friends={friends} pid={profile.id} t={t} />
+              {isFriend && (
+                <Button
+                  variant="secondary" size="sm" className="rounded-full"
+                  onClick={() => void friends.toggleCloseFriend(profile.id)}
+                >
+                  <Star className={cn("h-4 w-4", isClose && "fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]")} />
+                  {isClose ? t("removeCloseFriend") : t("addCloseFriend")}
+                </Button>
+              )}
+            </div>
+          )}
+
           <div className="mt-1 flex items-center gap-2">
-            {onMessage && (
+            {onMessage && (isMe || isFriend) && (
               <Button variant="secondary" size="sm" className="rounded-full" onClick={onMessage}>
                 <MessageCircle className="h-4 w-4" /> {t("chats")}
               </Button>
             )}
-            {onCall && (
+            {onCall && isFriend && (
               <>
                 <Button variant="secondary" size="icon" className="rounded-full" onClick={() => onCall("audio")}>
                   <Phone className="h-4 w-4" />
@@ -138,6 +164,9 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
               </>
             )}
           </div>
+          {!isMe && !isFriend && (
+            <p className="text-xs text-muted-foreground">{t("needFriendToMessage")}</p>
+          )}
 
           {profile.spotify_track_url && (
             <div className="mt-2 w-full max-w-sm">
