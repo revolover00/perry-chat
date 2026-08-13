@@ -139,8 +139,7 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
               onClick={() => onOpen(pid, storyOrder)}
               className={cn("flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none")}
             >
-              <StoryRing hasStory seen={isAllSeen(list)} size="sm">
-                {/* eslint-disable-next-line */}
+              <StoryRing hasStory seen={isAllSeen(list)} close={closeFriendOwners?.has(pid)} size="sm">
                 <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="sm" />
               </StoryRing>
               <div className="w-full truncate text-center text-[11px]">{peer.full_name.split(" ")[0]}</div>
