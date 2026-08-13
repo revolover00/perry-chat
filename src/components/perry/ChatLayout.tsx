@@ -38,6 +38,8 @@ import { StoryViewer } from "./StoryViewer";
 import { UserProfileSheet } from "./UserProfileSheet";
 import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
+import { FriendsPanel } from "./FriendsPanel";
+import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
@@ -171,6 +173,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests">("chats");
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +186,8 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
+
+  const friends = useFriends(me?.id ?? null);
 
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
