@@ -103,7 +103,7 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, a
     else toast.success("✓");
   }
 
-  async function updateSetting(patch: Record<string, string>) {
+  async function updateSetting(patch: { who_can_send?: string; who_can_add?: string }) {
     if (!group || !iAmAdmin) return;
     const { error } = await supabase.from("groups").update(patch).eq("id", group.id);
     if (error) toast.error(error.message);
