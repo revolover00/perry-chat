@@ -1133,9 +1133,12 @@ export function ChatLayout({ userId }: { userId: string }) {
 
             {/* Composer */}
             <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
-              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) ? (
+              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id) || friends.statusWith(active.id) !== "friends") ? (
                 <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  <Ban className="h-4 w-4" /> {t("cannotMessage")}
+                  <Ban className="h-4 w-4" />
+                  {(blockedPeers.has(active.id) || blockedByPeers.has(active.id))
+                    ? t("cannotMessage")
+                    : t("needFriendToMessage")}
                   {blockedPeers.has(active.id) && (
                     <Button size="sm" variant="ghost" className="ms-2 h-7 rounded-full"
                       onClick={() => void toggleBlockPeer(active)}>
