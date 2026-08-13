@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { PerryAvatar } from "./Avatar";
-import { Shield, UserMinus, LogOut, Trash2, UserPlus, Loader2, Crown, Check } from "lucide-react";
+import { Shield, UserMinus, LogOut, Trash2, UserPlus, Crown, Check, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { uploadToBucket } from "@/lib/media-helpers";
+import type { UseFriends } from "@/lib/friends";
 
 interface Profile {
   id: string; full_name: string; username: string; avatar_url: string | null;
@@ -20,19 +23,25 @@ interface Props {
   onOpenChange: (b: boolean) => void;
   groupId: string | null;
   meProfileId: string;
+  authUserId: string;
+  friends: UseFriends;
   onGroupDeleted: () => void;
   onLeft: () => void;
   t: (k: any) => string;
 }
 
-export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, onGroupDeleted, onLeft, t }: Props) {
-  const [group, setGroup] = useState<{ id: string; name: string; description: string | null } | null>(null);
+export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, authUserId, friends, onGroupDeleted, onLeft, t }: Props) {
+  const [group, setGroup] = useState<
+    { id: string; name: string; description: string | null; avatar_url: string | null;
+      who_can_send: string; who_can_add: string } | null
+  >(null);
   const [editName, setEditName] = useState("");
+  const [editDesc, setEditDesc] = useState("");
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [addQuery, setAddQuery] = useState("");
-  const [addResults, setAddResults] = useState<Profile[]>([]);
+  const [friendProfiles, setFriendProfiles] = useState<Profile[]>([]);
+  const avatarRef = useRef<HTMLInputElement>(null);
 
   const myRow = members.find((m) => m.profile_id === meProfileId);
   const iAmAdmin = myRow?.role === "admin";
@@ -48,12 +57,15 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, o
       .subscribe();
     async function refresh() {
       const [{ data: g }, { data: ms }] = await Promise.all([
-        supabase.from("groups").select("id, name, description").eq("id", gid).maybeSingle(),
+        supabase.from("groups")
+          .select("id, name, description, avatar_url, who_can_send, who_can_add")
+          .eq("id", gid).maybeSingle(),
         supabase.from("group_members").select("id, group_id, profile_id, role").eq("group_id", gid),
       ]);
       if (cancel) return;
       setGroup((g as any) || null);
       setEditName(((g as any)?.name) || "");
+      setEditDesc(((g as any)?.description) || "");
       const ids = ((ms || []) as any[]).map((m) => m.profile_id);
       if (!ids.length) { setMembers([]); return; }
       const { data: profs } = await supabase.from("profiles").select("id, full_name, username, avatar_url").in("id", ids);
@@ -67,27 +79,50 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, o
   }, [open, groupId]);
 
   useEffect(() => {
-    if (!adding) { setAddQuery(""); setAddResults([]); return; }
-    const q = addQuery.trim();
-    if (!q) { setAddResults([]); return; }
-    const tm = setTimeout(async () => {
+    if (!adding) { setFriendProfiles([]); return; }
+    const ids = Array.from(friends.friendIds).filter((id) => !members.some((m) => m.profile_id === id));
+    if (!ids.length) { setFriendProfiles([]); return; }
+    let mounted = true;
+    void (async () => {
       const { data } = await supabase
-        .from("profiles").select("id, full_name, username, avatar_url")
-        .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(15);
-      const existing = new Set(members.map((m) => m.profile_id));
-      setAddResults(((data || []) as Profile[]).filter((p) => !existing.has(p.id)));
-    }, 200);
-    return () => clearTimeout(tm);
-  }, [addQuery, adding, members]);
+        .from("profiles").select("id, full_name, username, avatar_url").in("id", ids);
+      if (mounted && data) setFriendProfiles(data as Profile[]);
+    })();
+    return () => { mounted = false; };
+  }, [adding, members, friends.friendIds]);
 
-  async function saveName() {
+  async function saveInfo() {
     if (!group || !iAmAdmin) return;
     const n = editName.trim();
-    if (!n || n === group.name) return;
+    if (!n) return;
     setBusy(true);
-    const { error } = await supabase.from("groups").update({ name: n }).eq("id", group.id);
+    const { error } = await supabase.from("groups")
+      .update({ name: n, description: editDesc.trim() || null }).eq("id", group.id);
     setBusy(false);
     if (error) toast.error(error.message);
+    else toast.success("✓");
+  }
+
+  async function updateSetting(patch: Record<string, string>) {
+    if (!group || !iAmAdmin) return;
+    const { error } = await supabase.from("groups").update(patch).eq("id", group.id);
+    if (error) toast.error(error.message);
+  }
+
+  async function pickAvatar(file: File) {
+    if (!group || !iAmAdmin) return;
+    setBusy(true);
+    try {
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      const { url } = await uploadToBucket(authUserId, file, ext, "group", "image");
+      const { error } = await supabase.from("groups").update({ avatar_url: url }).eq("id", group.id);
+      if (error) throw error;
+      toast.success("✓");
+    } catch (e: any) {
+      toast.error(e?.message || "Upload failed");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function promote(row: MemberRow) {
@@ -136,24 +171,73 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, o
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="text-start"><SheetTitle>{t("groupInfo")}</SheetTitle></SheetHeader>
         <div className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={() => iAmAdmin && avatarRef.current?.click()}
+              className="group relative rounded-full focus:outline-none"
+            >
+              <PerryAvatar name={group.name} avatarUrl={group.avatar_url} size="lg" />
+              {iAmAdmin && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  <ImageIcon className="h-6 w-6" />
+                </div>
+              )}
+            </button>
+            <input ref={avatarRef} type="file" accept="image/*" hidden
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickAvatar(f); e.target.value = ""; }} />
+          </div>
+
           {iAmAdmin ? (
-            <div className="flex gap-2">
-              <Input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={80} />
-              <Button size="sm" disabled={busy || editName.trim() === group.name} onClick={saveName}>
-                <Check className="h-4 w-4" />
+            <div className="flex flex-col gap-2">
+              <Input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={80}
+                placeholder={t("groupName")} />
+              <Textarea value={editDesc} onChange={(e) => setEditDesc(e.target.value)} maxLength={300} rows={2}
+                placeholder={t("groupDescription")} />
+              <Button size="sm" className="self-end" disabled={busy} onClick={saveInfo}>
+                <Check className="h-4 w-4" /> {t("save")}
               </Button>
             </div>
           ) : (
-            <div className="text-lg font-semibold">{group.name}</div>
+            <div className="text-center">
+              <div className="text-lg font-semibold">{group.name}</div>
+              {group.description && <p className="mt-1 text-sm text-muted-foreground">{group.description}</p>}
+            </div>
           )}
-          {group.description && <p className="text-sm text-muted-foreground">{group.description}</p>}
+
+          {iAmAdmin && (
+            <div className="flex flex-col gap-3 rounded-xl border border-border p-3">
+              <div>
+                <div className="mb-1 text-xs font-semibold text-muted-foreground">{t("whoCanSend")}</div>
+                <div className="flex gap-2">
+                  {(["all", "admins"] as const).map((v) => (
+                    <Button key={v} size="sm" variant={group.who_can_send === v ? "default" : "outline"}
+                      className="rounded-full" onClick={() => void updateSetting({ who_can_send: v })}>
+                      {v === "all" ? t("everyone") : t("adminsOnly")}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 text-xs font-semibold text-muted-foreground">{t("whoCanAdd")}</div>
+                <div className="flex gap-2">
+                  {(["all", "admins"] as const).map((v) => (
+                    <Button key={v} size="sm" variant={group.who_can_add === v ? "default" : "outline"}
+                      className="rounded-full" onClick={() => void updateSetting({ who_can_add: v })}>
+                      {v === "all" ? t("everyone") : t("adminsOnly")}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div>
             <div className="mb-2 flex items-center justify-between">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {t("members")} ({members.length})
               </div>
-              {iAmAdmin && (
+              {(iAmAdmin || group.who_can_add === "all") && (
                 <Button size="sm" variant="ghost" onClick={() => setAdding((a) => !a)}>
                   <UserPlus className="h-4 w-4" /> {t("addMembers")}
                 </Button>
@@ -162,9 +246,12 @@ export function GroupSettingsSheet({ open, onOpenChange, groupId, meProfileId, o
 
             {adding && (
               <div className="mb-3 rounded-lg border border-border p-2">
-                <Input value={addQuery} onChange={(e) => setAddQuery(e.target.value)} placeholder={t("searchUsers")} className="h-9" />
+                <div className="px-1 pb-1 text-[11px] text-muted-foreground">{t("friends")}</div>
                 <ul className="mt-2 max-h-40 overflow-y-auto">
-                  {addResults.map((p) => (
+                  {friendProfiles.length === 0 && (
+                    <li className="px-2 py-2 text-xs text-muted-foreground">{t("noFriends")}</li>
+                  )}
+                  {friendProfiles.map((p) => (
                     <li key={p.id}>
                       <button onClick={() => addMember(p)} className="flex w-full items-center gap-2 rounded px-2 py-1.5 hover:bg-accent text-start">
                         <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
