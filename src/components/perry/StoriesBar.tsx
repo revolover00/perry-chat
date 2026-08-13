@@ -15,6 +15,7 @@ export interface StoryRow {
   text_content: string | null;
   created_at: string;
   expires_at: string;
+  audience?: string;
 }
 
 export interface ProfileLite {
@@ -27,12 +28,13 @@ export interface ProfileLite {
 interface Props {
   me: ProfileLite;
   peers: Record<string, ProfileLite>;
+  closeFriendOwners?: Set<string>;
   onAdd: () => void;
   onOpen: (profileId: string, order: string[]) => void;
   t: (k: any) => string;
 }
 
-export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
+export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: Props) {
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [seenIds, setSeenIds] = useState<Set<string>>(new Set());
   const [extraPeers, setExtraPeers] = useState<Record<string, ProfileLite>>({});
@@ -45,7 +47,10 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
         .select("*")
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: false });
-      if (mounted && data) setStories(data as StoryRow[]);
+      if (mounted && data) {
+        // Public stories live on the profile only — they never show in the bar.
+        setStories((data as StoryRow[]).filter((s) => s.profile_id === me.id || s.audience !== "public"));
+      }
       const { data: views } = await supabase
         .from("story_views")
         .select("story_id")
@@ -135,6 +140,7 @@ export function StoriesBar({ me, peers, onAdd, onOpen, t }: Props) {
               className={cn("flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none")}
             >
               <StoryRing hasStory seen={isAllSeen(list)} size="sm">
+                {/* eslint-disable-next-line */}
                 <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="sm" />
               </StoryRing>
               <div className="w-full truncate text-center text-[11px]">{peer.full_name.split(" ")[0]}</div>
