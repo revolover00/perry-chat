@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 interface Props {
   hasStory?: boolean;
   seen?: boolean;
+  close?: boolean;
   size?: "sm" | "md" | "lg";
   onClick?: () => void;
   children: ReactNode;
@@ -12,7 +13,7 @@ interface Props {
 
 const pad = { sm: "p-[2px]", md: "p-[2.5px]", lg: "p-[3px]" };
 
-export function StoryRing({ hasStory, seen, size = "md", onClick, children, className }: Props) {
+export function StoryRing({ hasStory, seen, close, size = "md", onClick, children, className }: Props) {
   if (!hasStory) {
     return onClick ? (
       <button type="button" onClick={onClick} className={cn("rounded-full focus:outline-none", className)}>
@@ -24,6 +25,8 @@ export function StoryRing({ hasStory, seen, size = "md", onClick, children, clas
   }
   const ring = seen
     ? "bg-muted-foreground/40"
+    : close
+    ? "bg-[oklch(0.75_0.18_145)]"
     : "bg-[conic-gradient(from_180deg,oklch(0.7_0.18_30),oklch(0.65_0.2_300),oklch(0.7_0.18_180),oklch(0.7_0.18_30))]";
   const inner = (
     <div className={cn("rounded-full bg-background", pad[size])}>{children}</div>

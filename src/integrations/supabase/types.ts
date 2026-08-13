@@ -89,6 +89,84 @@ export type Database = {
         }
         Relationships: []
       }
+      close_friends: {
+        Row: {
+          created_at: string
+          friend_id: string
+          id: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          friend_id: string
+          id?: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          friend_id?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "close_friends_friend_id_fkey"
+            columns: ["friend_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "close_friends_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      friendships: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          responded_at: string | null
+          status: string
+        }
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: string
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "friendships_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "friendships_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           group_id: string
@@ -200,6 +278,8 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          who_can_add: string
+          who_can_send: string
         }
         Insert: {
           avatar_url?: string | null
@@ -208,6 +288,8 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          who_can_add?: string
+          who_can_send?: string
         }
         Update: {
           avatar_url?: string | null
@@ -216,6 +298,8 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          who_can_add?: string
+          who_can_send?: string
         }
         Relationships: []
       }
@@ -330,6 +414,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          allow_group_add: string
           auth_user_id: string | null
           avatar_url: string | null
           bio: string | null
@@ -345,6 +430,7 @@ export type Database = {
           username: string
         }
         Insert: {
+          allow_group_add?: string
           auth_user_id?: string | null
           avatar_url?: string | null
           bio?: string | null
@@ -360,6 +446,7 @@ export type Database = {
           username: string
         }
         Update: {
+          allow_group_add?: string
           auth_user_id?: string | null
           avatar_url?: string | null
           bio?: string | null
@@ -402,6 +489,7 @@ export type Database = {
       }
       stories: {
         Row: {
+          audience: string
           bg_color: string | null
           caption: string | null
           created_at: string
@@ -413,6 +501,7 @@ export type Database = {
           text_content: string | null
         }
         Insert: {
+          audience?: string
           bg_color?: string | null
           caption?: string | null
           created_at?: string
@@ -424,6 +513,7 @@ export type Database = {
           text_content?: string | null
         }
         Update: {
+          audience?: string
           bg_color?: string | null
           caption?: string | null
           created_at?: string
@@ -440,6 +530,42 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_excluded_viewers: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          story_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          story_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          story_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_excluded_viewers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_excluded_viewers_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
             referencedColumns: ["id"]
           },
         ]
@@ -509,15 +635,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      are_friends: { Args: { a: string; b: string }; Returns: boolean }
       can_read_media: { Args: { _path: string }; Returns: boolean }
       current_profile_id: { Args: never; Returns: string }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
+      is_close_friend: {
+        Args: { _owner: string; _viewer: string }
+        Returns: boolean
+      }
       is_group_admin: {
         Args: { _group_id: string; _profile_id: string }
         Returns: boolean
       }
       is_group_member: {
         Args: { _group_id: string; _profile_id: string }
+        Returns: boolean
+      }
+      is_story_excluded: {
+        Args: { _story: string; _viewer: string }
         Returns: boolean
       }
     }
