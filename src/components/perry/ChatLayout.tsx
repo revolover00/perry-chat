@@ -1280,6 +1280,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={setAddStoryOpen}
         meProfileId={me.id}
         authUserId={userId}
+        friends={friends}
         t={t}
       />
       <StoryViewer
@@ -1299,6 +1300,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={(o) => !o && setPeerProfileId(null)}
         profileId={peerProfileId}
         meProfileId={me.id}
+        friends={friends}
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
@@ -1387,6 +1389,8 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={(o) => !o && setGroupSettingsId(null)}
         groupId={groupSettingsId}
         meProfileId={me.id}
+        authUserId={userId}
+        friends={friends}
         onGroupDeleted={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
         onLeft={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
         t={t}
