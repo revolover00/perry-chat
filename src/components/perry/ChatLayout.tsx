@@ -38,6 +38,8 @@ import { StoryViewer } from "./StoryViewer";
 import { UserProfileSheet } from "./UserProfileSheet";
 import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
+import { FriendsPanel } from "./FriendsPanel";
+import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
@@ -171,6 +173,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests">("chats");
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +186,8 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
+
+  const friends = useFriends(me?.id ?? null);
 
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
@@ -916,13 +921,42 @@ export function ChatLayout({ userId }: { userId: string }) {
         <StoriesBar
           me={me}
           peers={peers as any}
+          closeFriendOwners={friends.closeFriends}
           onAdd={() => setAddStoryOpen(true)}
           onOpen={(pid, order) => { setStoryOrder(order); setStoryViewerPid(pid); }}
           t={t}
         />
 
+        <div className="flex gap-2 px-3 pb-2">
+          {(["chats", "requests"] as const).map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setSidebarTab(tab)}
+              className={cn(
+                "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+              )}
+            >
+              {tab === "chats" ? t("chats") : t("requests")}
+              {tab === "requests" && friends.incoming.length > 0 && (
+                <span className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
+                  {friends.incoming.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          {search.trim() ? (
+          {sidebarTab === "requests" ? (
+            <FriendsPanel
+              meId={me.id}
+              friends={friends}
+              onOpenChat={(pid) => { const p = peers[pid]; if (p) { setSidebarTab("chats"); openChat(p); } }}
+              onOpenProfile={(pid) => setPeerProfileId(pid)}
+              t={t}
+            />
+          ) : search.trim() ? (
             <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
               storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
@@ -1099,9 +1133,12 @@ export function ChatLayout({ userId }: { userId: string }) {
 
             {/* Composer */}
             <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
-              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) ? (
+              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id) || friends.statusWith(active.id) !== "friends") ? (
                 <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  <Ban className="h-4 w-4" /> {t("cannotMessage")}
+                  <Ban className="h-4 w-4" />
+                  {(blockedPeers.has(active.id) || blockedByPeers.has(active.id))
+                    ? t("cannotMessage")
+                    : t("needFriendToMessage")}
                   {blockedPeers.has(active.id) && (
                     <Button size="sm" variant="ghost" className="ms-2 h-7 rounded-full"
                       onClick={() => void toggleBlockPeer(active)}>
@@ -1275,6 +1312,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={setAddStoryOpen}
         meProfileId={me.id}
         authUserId={userId}
+        friends={friends}
         t={t}
       />
       <StoryViewer
@@ -1294,6 +1332,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={(o) => !o && setPeerProfileId(null)}
         profileId={peerProfileId}
         meProfileId={me.id}
+        friends={friends}
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
@@ -1382,6 +1421,8 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenChange={(o) => !o && setGroupSettingsId(null)}
         groupId={groupSettingsId}
         meProfileId={me.id}
+        authUserId={userId}
+        friends={friends}
         onGroupDeleted={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
         onLeft={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
         t={t}
