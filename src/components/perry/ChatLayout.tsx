@@ -1367,6 +1367,7 @@ export function ChatLayout({ userId }: { userId: string }) {
       <UserProfileSheet
         open={!!peerProfileId}
         onOpenChange={(o) => !o && setPeerProfileId(null)}
+        closeStory={peerProfileId ? closeStoryOwners.has(peerProfileId) : false}
         profileId={peerProfileId}
         meProfileId={me.id}
         friends={friends}
