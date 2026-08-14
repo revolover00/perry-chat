@@ -68,6 +68,34 @@ export async function resolveMediaUrl(stored: string | null | undefined): Promis
   return data.signedUrl;
 }
 
+/**
+ * Warms the signed-url cache and the browser media cache for a batch of
+ * stored references, so stories open instantly.
+ */
+export async function prefetchMedia(
+  items: { url: string | null | undefined; type?: string }[],
+) {
+  if (typeof window === "undefined") return;
+  await Promise.all(
+    items.slice(0, 12).map(async (it) => {
+      if (!it.url) return;
+      const src = await resolveMediaUrl(it.url);
+      if (!src) return;
+      if (it.type === "video") {
+        const v = document.createElement("video");
+        v.preload = "auto";
+        v.muted = true;
+        v.src = src;
+        v.load();
+      } else {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = src;
+      }
+    }),
+  );
+}
+
 export function formatLastSeen(iso: string, lang: "en" | "ar"): string {
   const d = new Date(iso).getTime();
   const diff = Math.max(0, Date.now() - d);
