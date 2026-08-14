@@ -2,7 +2,6 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry } from "@/lib/perry-context";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { PerryAvatar } from "./Avatar";
 import type { UseFriends } from "@/lib/friends";
 import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck } from "lucide-react";
