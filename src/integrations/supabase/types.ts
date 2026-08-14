@@ -130,6 +130,7 @@ export type Database = {
           addressee_id: string
           created_at: string
           id: string
+          request_message: string | null
           requester_id: string
           responded_at: string | null
           status: string
@@ -138,6 +139,7 @@ export type Database = {
           addressee_id: string
           created_at?: string
           id?: string
+          request_message?: string | null
           requester_id: string
           responded_at?: string | null
           status?: string
@@ -146,6 +148,7 @@ export type Database = {
           addressee_id?: string
           created_at?: string
           id?: string
+          request_message?: string | null
           requester_id?: string
           responded_at?: string | null
           status?: string

@@ -1,0 +1,1 @@
+ALTER TABLE public.friendships ADD COLUMN IF NOT EXISTS request_message text;
