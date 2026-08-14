@@ -946,7 +946,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         />
 
         <div className="flex gap-2 px-3 pb-2">
-          {(["chats", "requests"] as const).map((tab) => (
+          {(["chats", "requests", "settings"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setSidebarTab(tab)}
@@ -955,7 +955,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
               )}
             >
-              {tab === "chats" ? t("chats") : t("requests")}
+              {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
               {tab === "requests" && friends.incoming.length > 0 && (
                 <span className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
                   {friends.incoming.length}
@@ -966,17 +966,34 @@ export function ChatLayout({ userId }: { userId: string }) {
         </div>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          {sidebarTab === "requests" ? (
+          {sidebarTab === "settings" ? (
+            <SettingsPanel
+              me={me as any}
+              peers={peers as any}
+              friends={friends}
+              onEditProfile={() => setProfileOpen(true)}
+              onOpenCallLog={() => setCallLogOpen(true)}
+              onOpenProfile={(pid) => setPeerProfileId(pid)}
+              onSignOut={signOut}
+            />
+          ) : sidebarTab === "requests" ? (
             <FriendsPanel
               meId={me.id}
               friends={friends}
-              onOpenChat={(pid) => { const p = peers[pid]; if (p) { setSidebarTab("chats"); openChat(p); } }}
+              onOpenChat={(pid) => void openChatById(pid)}
               onOpenProfile={(pid) => setPeerProfileId(pid)}
               t={t}
             />
           ) : search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
-              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+            <SearchList
+              results={searchResults}
+              onPick={(p) => {
+                // Non-friends get the friend-request flow instead of a chat.
+                if (friends.statusWith(p.id) === "friends") void openChat(p);
+                else setRequestTarget(p);
+              }}
+              onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
           ) : (
             <>
@@ -1014,7 +1031,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </div>
               )}
               <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
-                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
                 lang={lang} t={t} isProfileOnline={isProfileOnline} />
             </>
           )}
