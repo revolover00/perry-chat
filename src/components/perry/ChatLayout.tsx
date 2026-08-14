@@ -165,6 +165,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
   const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
+  const [closeStoryOwners, setCloseStoryOwners] = useState<Set<string>>(() => new Set());
   const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
   const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
   const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
@@ -173,7 +174,8 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests">("chats");
+  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests" | "settings">("chats");
+  const [requestTarget, setRequestTarget] = useState<Profile | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -262,7 +264,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     async function refresh() {
       const nowIso = new Date().toISOString();
       const { data: ss } = await supabase
-        .from("stories").select("id, profile_id").gt("expires_at", nowIso);
+        .from("stories").select("id, profile_id, audience").gt("expires_at", nowIso);
       if (!mounted || !ss) return;
       const byOwner = new Map<string, string[]>();
       ss.forEach((s: any) => {
@@ -270,6 +272,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         byOwner.get(s.profile_id)!.push(s.id);
       });
       setStoryOwners(new Set(byOwner.keys()));
+      setCloseStoryOwners(
+        new Set(ss.filter((s: any) => s.audience === "close").map((s: any) => s.profile_id)),
+      );
       const { data: vs } = await supabase
         .from("story_views").select("story_id").eq("viewer_id", meId);
       const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
@@ -298,6 +303,19 @@ export function ChatLayout({ userId }: { userId: string }) {
   function openPeerProfile(pid: string) {
     if (pid === me?.id) { setProfileOpen(true); return; }
     setPeerProfileId(pid);
+  }
+
+  /** Opens a chat by profile id, fetching the profile when it isn't cached yet. */
+  async function openChatById(pid: string) {
+    if (!pid || pid === me?.id) return;
+    let peer = peers[pid] ?? null;
+    if (!peer) {
+      const { data } = await supabase.from("profiles").select("*").eq("id", pid).maybeSingle();
+      if (!data) return;
+      peer = data as Profile;
+    }
+    setSidebarTab("chats");
+    await openChat(peer);
   }
 
   // Notifications permission
