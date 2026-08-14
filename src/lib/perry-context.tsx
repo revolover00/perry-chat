@@ -387,6 +387,13 @@ const translations = {
     friendsOnly: "أصدقائي فقط",
     privacy: "الخصوصية",
     onlyAdminsCanSend: "المشرفون فقط يمكنهم الإرسال",
+    optionalMessage: "اكتب رسالة مع الطلب (اختياري)",
+    sendRequest: "إرسال الطلب",
+    account: "الحساب",
+    appearance: "المظهر",
+    withMessage: "رسالة",
+    storyPrivacy: "خصوصية الاستوري",
+    saved: "تم الحفظ",
   },
 } as const;
 
