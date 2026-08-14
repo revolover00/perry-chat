@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   X, Trash2, Eye, Send, Heart, Volume2, VolumeX, Pause, Play,
-  ChevronLeft, ChevronRight, Loader2, SmilePlus,
+  ChevronLeft, ChevronRight, Loader2, SmilePlus, Star, Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { sanitizeText } from "@/lib/security";
 import type { StoryRow, ProfileLite } from "./StoriesBar";
 import { cn } from "@/lib/utils";
+import { prefetchMedia } from "@/lib/media-helpers";
+
+const AUDIENCES = ["public", "friends", "close"] as const;
 
 interface Props {
   open: boolean;
@@ -53,6 +56,7 @@ export function StoryViewer({
   const [myReaction, setMyReaction] = useState<string | null>(null);
   const [reactionCount, setReactionCount] = useState(0);
   const [burst, setBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const [audienceOpen, setAudienceOpen] = useState(false);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef(0);
   const elapsedRef = useRef(0);
@@ -83,10 +87,13 @@ export function StoryViewer({
       if (cancelled) return;
       const list = (data as StoryRow[]) || [];
       setStories(list);
+      // Warm every slide of this owner up front for instant transitions.
+      void prefetchMedia(list.map((s) => ({ url: s.media_url, type: s.media_type })));
       setLoading(false);
       setShowViewers(false);
       setShowReactions(false);
       setConfirmDelete(false);
+      setAudienceOpen(false);
       elapsedRef.current = 0;
       setProgress(0);
       setMediaReady(false);
