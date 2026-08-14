@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   X, Trash2, Eye, Send, Heart, Volume2, VolumeX, Pause, Play,
-  ChevronLeft, ChevronRight, Loader2, SmilePlus,
+  ChevronLeft, ChevronRight, Loader2, SmilePlus, Star, Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { sanitizeText } from "@/lib/security";
 import type { StoryRow, ProfileLite } from "./StoriesBar";
 import { cn } from "@/lib/utils";
+import { prefetchMedia } from "@/lib/media-helpers";
+
+const AUDIENCES = ["public", "friends", "close"] as const;
 
 interface Props {
   open: boolean;
@@ -53,6 +56,7 @@ export function StoryViewer({
   const [myReaction, setMyReaction] = useState<string | null>(null);
   const [reactionCount, setReactionCount] = useState(0);
   const [burst, setBurst] = useState<{ id: number; emoji: string } | null>(null);
+  const [audienceOpen, setAudienceOpen] = useState(false);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef(0);
   const elapsedRef = useRef(0);
@@ -83,10 +87,13 @@ export function StoryViewer({
       if (cancelled) return;
       const list = (data as StoryRow[]) || [];
       setStories(list);
+      // Warm every slide of this owner up front for instant transitions.
+      void prefetchMedia(list.map((s) => ({ url: s.media_url, type: s.media_type })));
       setLoading(false);
       setShowViewers(false);
       setShowReactions(false);
       setConfirmDelete(false);
+      setAudienceOpen(false);
       elapsedRef.current = 0;
       setProgress(0);
       setMediaReady(false);
@@ -339,9 +346,25 @@ export function StoryViewer({
               <div className="absolute inset-x-0 top-4 z-30 flex items-center gap-2 bg-gradient-to-b from-black/70 to-transparent px-3 pb-6 pt-3">
                 <PerryAvatar name={owner.full_name} avatarUrl={owner.avatar_url} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{owner.full_name}</div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">{owner.full_name}</span>
+                    {current.audience === "close" && (
+                      <span
+                        className="grid h-5 w-5 shrink-0 place-items-center rounded-[6px] bg-[oklch(0.75_0.18_145)] shadow-[0_0_10px_oklch(0.75_0.18_145)]"
+                        title={t("closeFriends")}
+                      >
+                        <Star className="h-3 w-3 fill-white text-white" />
+                      </span>
+                    )}
+                  </div>
                   <div className="text-[11px] text-white/70">{timeLabel}</div>
                 </div>
+                {isMine && (
+                  <button onClick={() => setAudienceOpen((v) => !v)}
+                    className="rounded-full p-2 hover:bg-white/10" aria-label={t("storyPrivacy")}>
+                    <Lock className="h-4 w-4" />
+                  </button>
+                )}
                 {current.media_type === "video" && (
                   <button onClick={() => setMuted((m) => !m)} className="rounded-full p-2 hover:bg-white/10"
                     aria-label={muted ? t("unmute") : t("mute")}>
@@ -362,6 +385,35 @@ export function StoryViewer({
                   <X className="h-4 w-4" />
                 </button>
               </div>
+
+              {/* Story privacy editor (owner only) */}
+              {isMine && audienceOpen && (
+                <div className="absolute inset-x-3 top-20 z-40 rounded-2xl bg-black/80 p-3 backdrop-blur">
+                  <div className="pb-2 text-xs font-semibold text-white/80">{t("storyAudience")}</div>
+                  <div className="flex flex-wrap gap-2">
+                    {AUDIENCES.map((a) => (
+                      <button
+                        key={a}
+                        onClick={async () => {
+                          const { error } = await supabase.from("stories")
+                            .update({ audience: a } as any).eq("id", current.id);
+                          if (error) { toast.error(error.message); return; }
+                          setStories((prev) => prev.map((s) => (s.id === current.id ? { ...s, audience: a } : s)));
+                          toast.success(t("saved"));
+                        }}
+                        className={cn(
+                          "rounded-full px-3 py-1.5 text-xs font-semibold",
+                          (current.audience ?? "friends") === a
+                            ? "bg-white text-black"
+                            : "bg-white/15 text-white",
+                        )}
+                      >
+                        {a === "public" ? t("audiencePublic") : a === "friends" ? t("audienceFriends") : t("audienceClose")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Media */}
               <div

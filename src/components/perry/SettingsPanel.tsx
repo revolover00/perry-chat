@@ -1,0 +1,165 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { usePerry } from "@/lib/perry-context";
+import { Button } from "@/components/ui/button";
+import { PerryAvatar } from "./Avatar";
+import type { UseFriends } from "@/lib/friends";
+import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+interface Lite {
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+  bio?: string | null;
+  allow_group_add?: string;
+}
+
+interface Props {
+  me: Lite;
+  peers: Record<string, Lite>;
+  friends: UseFriends;
+  onEditProfile: () => void;
+  onOpenCallLog: () => void;
+  onOpenProfile: (pid: string) => void;
+  onSignOut: () => void;
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="px-2 pb-4">
+      <div className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">{children}</div>
+    </div>
+  );
+}
+
+function Row({ icon, label, children, onClick }: {
+  icon: React.ReactNode; label: string; children?: React.ReactNode; onClick?: () => void;
+}) {
+  const inner = (
+    <div className="flex w-full items-center gap-3 px-3 py-3 text-start">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{label}</span>
+      {children}
+    </div>
+  );
+  return onClick ? (
+    <button onClick={onClick} className="w-full transition-colors hover:bg-accent">{inner}</button>
+  ) : (
+    <div>{inner}</div>
+  );
+}
+
+export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog, onOpenProfile, onSignOut }: Props) {
+  const { t, lang, setLang, theme, toggleTheme } = usePerry();
+  const [allowAdd, setAllowAdd] = useState(me.allow_group_add ?? "friends");
+
+  async function updateAllowAdd(value: string) {
+    setAllowAdd(value);
+    const { error } = await supabase.from("profiles").update({ allow_group_add: value } as any).eq("id", me.id);
+    if (error) { toast.error(error.message); return; }
+    toast.success(t("saved"));
+  }
+
+  const closeList = Array.from(friends.closeFriends);
+
+  return (
+    <div className="pb-8 pt-2">
+      <div className="px-2 pb-4">
+        <button
+          onClick={onEditProfile}
+          className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-3 py-3 text-start transition-colors hover:bg-accent"
+        >
+          <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-semibold">{me.full_name}</div>
+            <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
+          </div>
+          <span className="text-xs text-primary">{t("editProfile")}</span>
+        </button>
+      </div>
+
+      <Section title={t("appearance")}>
+        <Row icon={theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} label={t("theme")}>
+          <button onClick={toggleTheme} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+            {theme === "dark" ? t("dark") : t("light")}
+          </button>
+        </Row>
+        <Row icon={<Languages className="h-4 w-4" />} label={t("language")}>
+          <div className="flex gap-1">
+            {(["ar", "en"] as const).map((l) => (
+              <button
+                key={l}
+                onClick={() => setLang(l)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold",
+                  lang === l ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {l === "ar" ? "العربية" : "English"}
+              </button>
+            ))}
+          </div>
+        </Row>
+      </Section>
+
+      <Section title={t("privacy")}>
+        <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("whoCanAddMe")}>
+          <div className="flex gap-1">
+            {(["anyone", "friends"] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => void updateAllowAdd(v)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold",
+                  allowAdd === v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                )}
+              >
+                {v === "anyone" ? t("anyone") : t("friendsOnly")}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={<UserRound className="h-4 w-4" />} label={t("friends")}>
+          <span className="text-xs text-muted-foreground">{friends.friendIds.size}</span>
+        </Row>
+      </Section>
+
+      <Section title={t("closeFriends")}>
+        {closeList.length === 0 ? (
+          <div className="px-3 py-4 text-sm text-muted-foreground">{t("noFriends")}</div>
+        ) : (
+          <ul>
+            {closeList.map((pid) => {
+              const p = peers[pid];
+              return (
+                <li key={pid} className="flex items-center gap-3 px-3 py-2">
+                  <button onClick={() => onOpenProfile(pid)}>
+                    <PerryAvatar name={p?.full_name || "?"} avatarUrl={p?.avatar_url ?? null} size="sm" />
+                  </button>
+                  <span className="min-w-0 flex-1 truncate text-sm">{p?.full_name || pid.slice(0, 8)}</span>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full"
+                    onClick={() => void friends.toggleCloseFriend(pid)}>
+                    <Star className="h-4 w-4 fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t("account")}>
+        <Row icon={<PhoneCall className="h-4 w-4" />} label={t("callHistory")} onClick={onOpenCallLog} />
+        <Row icon={<LogOut className="h-4 w-4" />} label={t("signOut")} onClick={onSignOut} />
+      </Section>
+    </div>
+  );
+}
