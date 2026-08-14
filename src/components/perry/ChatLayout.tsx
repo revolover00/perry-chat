@@ -1731,10 +1731,10 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, lang, t, isProfileOnline }: {
+function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
   lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
@@ -1768,6 +1768,7 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
               <StoryRing
                 hasStory={storyOwners.has(peer.id)}
                 seen={seenStoryOwners.has(peer.id)}
+                close={closeStoryOwners?.has(peer.id)}
                 onClick={() => storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id)}
               >
                 <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
@@ -1794,10 +1795,10 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
   );
 }
 
-function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t, isProfileOnline }: {
+function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, t, isProfileOnline }: {
   results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1810,6 +1811,7 @@ function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t
             <StoryRing
               hasStory={storyOwners.has(p.id)}
               seen={seenStoryOwners.has(p.id)}
+              close={closeStoryOwners?.has(p.id)}
               size="sm"
               onClick={() => onAvatar(p.id)}
             >
