@@ -1401,6 +1401,17 @@ export function ChatLayout({ userId }: { userId: string }) {
         t={t}
         lang={lang}
       />
+      <FriendRequestDialog
+        open={!!requestTarget}
+        profile={requestTarget as any}
+        onOpenChange={(o) => !o && setRequestTarget(null)}
+        onSend={async (msg) => {
+          if (!requestTarget) return;
+          await friends.sendRequest(requestTarget.id, msg);
+          toast.success(t("requestSent"));
+        }}
+        t={t}
+      />
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
