@@ -199,6 +199,13 @@ const translations = {
     friendsOnly: "My friends only",
     privacy: "Privacy",
     onlyAdminsCanSend: "Only admins can send messages",
+    optionalMessage: "Add a message (optional)",
+    sendRequest: "Send request",
+    account: "Account",
+    appearance: "Appearance",
+    withMessage: "Message",
+    storyPrivacy: "Story privacy",
+    saved: "Saved",
   },
   ar: {
     appName: "بيري",
@@ -380,6 +387,13 @@ const translations = {
     friendsOnly: "أصدقائي فقط",
     privacy: "الخصوصية",
     onlyAdminsCanSend: "المشرفون فقط يمكنهم الإرسال",
+    optionalMessage: "اكتب رسالة مع الطلب (اختياري)",
+    sendRequest: "إرسال الطلب",
+    account: "الحساب",
+    appearance: "المظهر",
+    withMessage: "رسالة",
+    storyPrivacy: "خصوصية الاستوري",
+    saved: "تم الحفظ",
   },
 } as const;
 

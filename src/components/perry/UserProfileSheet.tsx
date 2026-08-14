@@ -37,12 +37,14 @@ interface Props {
   meProfileId?: string | null;
   onDeleteConversation?: () => void;
   onBlockChange?: (blocked: boolean) => void;
+  /** True when this person has an active close-friends story (green ring). */
+  closeStory?: boolean;
   friends: UseFriends;
   t: (k: any) => string;
   lang: "en" | "ar";
 }
 
-export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, friends, t, lang }: Props) {
+export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, closeStory, friends, t, lang }: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [blocked, setBlocked] = useState(false);
@@ -113,7 +115,7 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
         <div className="flex flex-col items-center gap-3 py-4">
           <StoryRing
             hasStory={stories.length > 0}
-            close={isClose}
+            close={closeStory || stories.some((s: any) => s.audience === "close")}
             size="lg"
             onClick={stories.length > 0 ? () => onOpenStories(profile.id) : undefined}
           >

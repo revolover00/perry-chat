@@ -4,6 +4,7 @@ import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { prefetchMedia } from "@/lib/media-helpers";
 
 export interface StoryRow {
   id: string;
@@ -49,7 +50,16 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
         .order("created_at", { ascending: false });
       if (mounted && data) {
         // Public stories live on the profile only — they never show in the bar.
-        setStories((data as StoryRow[]).filter((s) => s.profile_id === me.id || s.audience !== "public"));
+        const visible = (data as StoryRow[]).filter(
+          (s) => s.profile_id === me.id || s.audience !== "public",
+        );
+        setStories(visible);
+        // Warm the first story of every owner so opening feels instant.
+        const firstPerOwner = new Map<string, StoryRow>();
+        for (const s of [...visible].reverse()) firstPerOwner.set(s.profile_id, s);
+        void prefetchMedia(
+          Array.from(firstPerOwner.values()).map((s) => ({ url: s.media_url, type: s.media_type })),
+        );
       }
       const { data: views } = await supabase
         .from("story_views")
@@ -106,6 +116,12 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
 
   const allPeers: Record<string, ProfileLite> = { ...extraPeers, ...peers };
 
+  // A green ring means the story is shared with close friends only.
+  const closeOwners = new Set<string>(
+    stories.filter((s) => s.audience === "close").map((s) => s.profile_id),
+  );
+  void closeFriendOwners;
+
   return (
     <div className="scrollbar-thin overflow-x-auto border-b border-border px-3 py-3">
       <div className="flex items-end gap-3">
@@ -139,7 +155,7 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
               onClick={() => onOpen(pid, storyOrder)}
               className={cn("flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none")}
             >
-              <StoryRing hasStory seen={isAllSeen(list)} close={closeFriendOwners?.has(pid)} size="sm">
+              <StoryRing hasStory seen={isAllSeen(list)} close={closeOwners.has(pid)} size="sm">
                 <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="sm" />
               </StoryRing>
               <div className="w-full truncate text-center text-[11px]">{peer.full_name.split(" ")[0]}</div>
