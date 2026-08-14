@@ -120,7 +120,7 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
   const closeOwners = new Set<string>(
     stories.filter((s) => s.audience === "close").map((s) => s.profile_id),
   );
-  closeFriendOwners?.forEach((id) => { if (grouped.has(id)) closeOwners.add(id); });
+  void closeFriendOwners;
 
   return (
     <div className="scrollbar-thin overflow-x-auto border-b border-border px-3 py-3">
