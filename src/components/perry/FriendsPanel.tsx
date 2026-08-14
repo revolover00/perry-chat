@@ -48,11 +48,12 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [friendIds, incoming, outgoing, meId]);
 
-  function Row({ pid, children }: { pid: string; children: React.ReactNode }) {
+  function Row({ pid, note, children }: { pid: string; note?: string | null; children: React.ReactNode }) {
     const p = profiles[pid];
     if (!p) return null;
     return (
-      <li className="flex items-center gap-3 rounded-xl px-2.5 py-2">
+      <li className="rounded-xl px-2.5 py-2">
+        <div className="flex items-center gap-3">
         <button onClick={() => onOpenProfile(pid)} className="rounded-full focus:outline-none">
           <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
         </button>
@@ -61,6 +62,12 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
           <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
         </button>
         <div className="flex shrink-0 items-center gap-1">{children}</div>
+        </div>
+        {note && (
+          <div className="ms-11 mt-1 rounded-xl bg-muted px-3 py-1.5 text-xs text-muted-foreground">
+            {note}
+          </div>
+        )}
       </li>
     );
   }
@@ -81,7 +88,7 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
           <div className="px-2 pt-2 text-[11px] text-muted-foreground">{t("incomingRequests")}</div>
           <ul>
             {incoming.map((r) => (
-              <Row key={r.id} pid={r.requester_id}>
+              <Row key={r.id} pid={r.requester_id} note={r.request_message ?? null}>
                 <Button size="icon" className="h-8 w-8 rounded-full" onClick={() => void acceptRequest(r.id)}
                   aria-label={t("accept")}>
                   <Check className="h-4 w-4" />
@@ -101,7 +108,7 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
           <div className="px-2 pt-3 text-[11px] text-muted-foreground">{t("sentRequests")}</div>
           <ul>
             {outgoing.map((r) => (
-              <Row key={r.id} pid={r.addressee_id}>
+              <Row key={r.id} pid={r.addressee_id} note={r.request_message ?? null}>
                 <Button size="sm" variant="ghost" className="h-8 rounded-full"
                   onClick={() => void removeFriendship(r.id)}>
                   {t("cancelRequest")}

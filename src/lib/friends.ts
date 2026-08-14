@@ -9,6 +9,7 @@ export interface FriendshipRow {
   status: string;
   created_at: string;
   responded_at: string | null;
+  request_message?: string | null;
 }
 
 export type FriendStatus = "none" | "friends" | "outgoing" | "incoming";
@@ -84,11 +85,16 @@ export function useFriends(meId: string | null) {
     [rows, meId],
   );
 
-  const sendRequest = useCallback(async (pid: string) => {
+  const sendRequest = useCallback(async (pid: string, message?: string) => {
     if (!meId) return;
     const { error } = await supabase
       .from("friendships")
-      .insert({ requester_id: meId, addressee_id: pid, status: "pending" });
+      .insert({
+        requester_id: meId,
+        addressee_id: pid,
+        status: "pending",
+        request_message: message?.trim() ? message.trim().slice(0, 200) : null,
+      });
     if (error) { toast.error(error.message); return; }
     await refresh();
   }, [meId, refresh]);

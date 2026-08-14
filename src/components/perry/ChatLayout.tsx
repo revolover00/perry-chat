@@ -32,6 +32,8 @@ import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
+import { SettingsPanel } from "./SettingsPanel";
+import { FriendRequestDialog } from "./FriendRequestDialog";
 import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer } from "./StoryViewer";
@@ -165,6 +167,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
   const [seenStoryOwners, setSeenStoryOwners] = useState<Set<string>>(() => new Set());
+  const [closeStoryOwners, setCloseStoryOwners] = useState<Set<string>>(() => new Set());
   const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
   const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
   const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
@@ -173,7 +176,8 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests">("chats");
+  const [sidebarTab, setSidebarTab] = useState<"chats" | "requests" | "settings">("chats");
+  const [requestTarget, setRequestTarget] = useState<Profile | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -262,7 +266,7 @@ export function ChatLayout({ userId }: { userId: string }) {
     async function refresh() {
       const nowIso = new Date().toISOString();
       const { data: ss } = await supabase
-        .from("stories").select("id, profile_id").gt("expires_at", nowIso);
+        .from("stories").select("id, profile_id, audience").gt("expires_at", nowIso);
       if (!mounted || !ss) return;
       const byOwner = new Map<string, string[]>();
       ss.forEach((s: any) => {
@@ -270,6 +274,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         byOwner.get(s.profile_id)!.push(s.id);
       });
       setStoryOwners(new Set(byOwner.keys()));
+      setCloseStoryOwners(
+        new Set(ss.filter((s: any) => s.audience === "close").map((s: any) => s.profile_id)),
+      );
       const { data: vs } = await supabase
         .from("story_views").select("story_id").eq("viewer_id", meId);
       const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
@@ -298,6 +305,19 @@ export function ChatLayout({ userId }: { userId: string }) {
   function openPeerProfile(pid: string) {
     if (pid === me?.id) { setProfileOpen(true); return; }
     setPeerProfileId(pid);
+  }
+
+  /** Opens a chat by profile id, fetching the profile when it isn't cached yet. */
+  async function openChatById(pid: string) {
+    if (!pid || pid === me?.id) return;
+    let peer = peers[pid] ?? null;
+    if (!peer) {
+      const { data } = await supabase.from("profiles").select("*").eq("id", pid).maybeSingle();
+      if (!data) return;
+      peer = data as Profile;
+    }
+    setSidebarTab("chats");
+    await openChat(peer);
   }
 
   // Notifications permission
@@ -928,7 +948,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         />
 
         <div className="flex gap-2 px-3 pb-2">
-          {(["chats", "requests"] as const).map((tab) => (
+          {(["chats", "requests", "settings"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setSidebarTab(tab)}
@@ -937,7 +957,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
               )}
             >
-              {tab === "chats" ? t("chats") : t("requests")}
+              {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
               {tab === "requests" && friends.incoming.length > 0 && (
                 <span className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
                   {friends.incoming.length}
@@ -948,17 +968,34 @@ export function ChatLayout({ userId }: { userId: string }) {
         </div>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          {sidebarTab === "requests" ? (
+          {sidebarTab === "settings" ? (
+            <SettingsPanel
+              me={me as any}
+              peers={peers as any}
+              friends={friends}
+              onEditProfile={() => setProfileOpen(true)}
+              onOpenCallLog={() => setCallLogOpen(true)}
+              onOpenProfile={(pid) => setPeerProfileId(pid)}
+              onSignOut={signOut}
+            />
+          ) : sidebarTab === "requests" ? (
             <FriendsPanel
               meId={me.id}
               friends={friends}
-              onOpenChat={(pid) => { const p = peers[pid]; if (p) { setSidebarTab("chats"); openChat(p); } }}
+              onOpenChat={(pid) => void openChatById(pid)}
               onOpenProfile={(pid) => setPeerProfileId(pid)}
               t={t}
             />
           ) : search.trim() ? (
-            <SearchList results={searchResults} onPick={openChat} onAvatar={openPeerProfile}
-              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+            <SearchList
+              results={searchResults}
+              onPick={(p) => {
+                // Non-friends get the friend-request flow instead of a chat.
+                if (friends.statusWith(p.id) === "friends") void openChat(p);
+                else setRequestTarget(p);
+              }}
+              onAvatar={openPeerProfile}
+              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
               t={t} isProfileOnline={isProfileOnline} />
           ) : (
             <>
@@ -996,7 +1033,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </div>
               )}
               <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
-                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners}
+                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
                 lang={lang} t={t} isProfileOnline={isProfileOnline} />
             </>
           )}
@@ -1330,15 +1367,16 @@ export function ChatLayout({ userId }: { userId: string }) {
       <UserProfileSheet
         open={!!peerProfileId}
         onOpenChange={(o) => !o && setPeerProfileId(null)}
+        closeStory={peerProfileId ? closeStoryOwners.has(peerProfileId) : false}
         profileId={peerProfileId}
         meProfileId={me.id}
         friends={friends}
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
-          const peer = peers[peerProfileId];
-          if (peer) await openChat(peer);
+          const pid = peerProfileId;
           setPeerProfileId(null);
+          await openChatById(pid);
         }}
         onCall={(kind) => {
           if (!peerProfileId) return;
@@ -1362,6 +1400,17 @@ export function ChatLayout({ userId }: { userId: string }) {
         }}
         t={t}
         lang={lang}
+      />
+      <FriendRequestDialog
+        open={!!requestTarget}
+        profile={requestTarget as any}
+        onOpenChange={(o) => !o && setRequestTarget(null)}
+        onSend={async (msg) => {
+          if (!requestTarget) return;
+          await friends.sendRequest(requestTarget.id, msg);
+          toast.success(t("requestSent"));
+        }}
+        t={t}
       />
       <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
         <AlertDialogContent>
@@ -1696,10 +1745,10 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, lang, t, isProfileOnline }: {
+function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
   lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
   if (rows.length === 0) {
@@ -1733,6 +1782,7 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
               <StoryRing
                 hasStory={storyOwners.has(peer.id)}
                 seen={seenStoryOwners.has(peer.id)}
+                close={closeStoryOwners?.has(peer.id)}
                 onClick={() => storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id)}
               >
                 <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
@@ -1759,10 +1809,10 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
   );
 }
 
-function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t, isProfileOnline }: {
+function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, t, isProfileOnline }: {
   results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>;
+  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -1775,6 +1825,7 @@ function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, t
             <StoryRing
               hasStory={storyOwners.has(p.id)}
               seen={seenStoryOwners.has(p.id)}
+              close={closeStoryOwners?.has(p.id)}
               size="sm"
               onClick={() => onAvatar(p.id)}
             >
