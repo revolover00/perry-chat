@@ -32,6 +32,8 @@ import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
+import { SettingsPanel } from "./SettingsPanel";
+import { FriendRequestDialog } from "./FriendRequestDialog";
 import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer } from "./StoryViewer";
@@ -1371,9 +1373,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
         onMessage={async () => {
           if (!peerProfileId) return;
-          const peer = peers[peerProfileId];
-          if (peer) await openChat(peer);
+          const pid = peerProfileId;
           setPeerProfileId(null);
+          await openChatById(pid);
         }}
         onCall={(kind) => {
           if (!peerProfileId) return;
