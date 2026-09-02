@@ -186,7 +186,7 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
               <button
                 data-story-item
                 onClick={() => onOpen(pid, storyOrder)}
-                aria-label={`${t("openStoryOf")} ${peer.full_name} — ${seen ? t("seen") : t("new")}`}
+                aria-label={`${t("openStoryOf")} ${peer.full_name} — ${seen ? t("seenLabel") : t("newLabel")}`}
                 className={cn(
                   "flex w-16 shrink-0 flex-col items-center gap-1 rounded-xl focus:outline-none",
                   "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
