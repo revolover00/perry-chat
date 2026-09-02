@@ -191,7 +191,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => { activeRef.current = active; }, [active]);
   useEffect(() => { meRef.current = me; }, [me]);
 
-  const friends = useFriends(me?.id ?? null);
+  const friends = useFriends(me?.id ?? null, t);
 
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
@@ -954,12 +954,18 @@ export function ChatLayout({ userId }: { userId: string }) {
               onClick={() => setSidebarTab(tab)}
               className={cn(
                 "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
-                sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:text-foreground",
               )}
             >
               {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
               {tab === "requests" && friends.incoming.length > 0 && (
-                <span className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] text-destructive-foreground">
+                <span
+                  role="status"
+                  aria-live="polite"
+                  aria-label={`${friends.incoming.length} ${t("friendRequests")}`}
+                  className="ms-1 rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground"
+                >
                   {friends.incoming.length}
                 </span>
               )}
@@ -1408,7 +1414,6 @@ export function ChatLayout({ userId }: { userId: string }) {
         onSend={async (msg) => {
           if (!requestTarget) return;
           await friends.sendRequest(requestTarget.id, msg);
-          toast.success(t("requestSent"));
         }}
         t={t}
       />
