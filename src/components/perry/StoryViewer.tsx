@@ -425,6 +425,7 @@ export function StoryViewer({
                 {current.media_type === "image" && current.media_url && (
                   <SecureImg
                     key={current.id}
+                    cached
                     url={current.media_url}
                     alt={current.caption || ""}
                     onLoad={() => setMediaReady(true)}
@@ -434,6 +435,7 @@ export function StoryViewer({
                 {current.media_type === "video" && current.media_url && (
                   <SecureVideo
                     key={current.id}
+                    cached
                     ref={videoRef as any}
                     url={current.media_url}
                     autoPlay

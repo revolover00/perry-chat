@@ -14,7 +14,10 @@ export interface FriendshipRow {
 
 export type FriendStatus = "none" | "friends" | "outgoing" | "incoming";
 
-export function useFriends(meId: string | null) {
+type Translate = (k: any) => string;
+const fallbackT: Translate = (k) => String(k);
+
+export function useFriends(meId: string | null, t: Translate = fallbackT) {
   const [rows, setRows] = useState<FriendshipRow[]>([]);
   const [closeFriends, setCloseFriends] = useState<Set<string>>(() => new Set());
   const [loaded, setLoaded] = useState(false);
@@ -85,8 +88,9 @@ export function useFriends(meId: string | null) {
     [rows, meId],
   );
 
-  const sendRequest = useCallback(async (pid: string, message?: string) => {
-    if (!meId) return;
+  /** Sends a request; surfaces a retry action when the network/DB call fails. */
+  const sendRequest: (pid: string, message?: string) => Promise<boolean> = useCallback(async (pid: string, message?: string): Promise<boolean> => {
+    if (!meId) return false;
     const { error } = await supabase
       .from("friendships")
       .insert({
@@ -95,24 +99,48 @@ export function useFriends(meId: string | null) {
         status: "pending",
         request_message: message?.trim() ? message.trim().slice(0, 200) : null,
       });
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(t("requestFailed"), {
+        description: error.message,
+        action: { label: t("retry"), onClick: () => void sendRequest(pid, message) },
+      });
+      return false;
+    }
+    toast.success(t("requestSent"));
     await refresh();
-  }, [meId, refresh]);
+    return true;
+  }, [meId, refresh, t]);
 
-  const acceptRequest = useCallback(async (id: string) => {
+  const acceptRequest: (id: string) => Promise<boolean> = useCallback(async (id: string): Promise<boolean> => {
     const { error } = await supabase
       .from("friendships")
       .update({ status: "accepted", responded_at: new Date().toISOString() })
       .eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(t("requestFailed"), {
+        description: error.message,
+        action: { label: t("retry"), onClick: () => void acceptRequest(id) },
+      });
+      return false;
+    }
+    toast.success(t("requestAccepted"));
     await refresh();
-  }, [refresh]);
+    return true;
+  }, [refresh, t]);
 
-  const removeFriendship = useCallback(async (id: string) => {
+  const removeFriendship: (id: string, notice?: string) => Promise<boolean> = useCallback(async (id: string, notice?: string): Promise<boolean> => {
     const { error } = await supabase.from("friendships").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(t("requestFailed"), {
+        description: error.message,
+        action: { label: t("retry"), onClick: () => void removeFriendship(id, notice) },
+      });
+      return false;
+    }
+    if (notice) toast.success(notice);
     await refresh();
-  }, [refresh]);
+    return true;
+  }, [refresh, t]);
 
   const removeFriendByProfile = useCallback(async (pid: string) => {
     const row = rowWith(pid);
