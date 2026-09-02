@@ -122,47 +122,87 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
   );
   void closeFriendOwners;
 
+  // Roving arrow-key navigation across the story rail.
+  function onRailKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>("button[data-story-item]"),
+    );
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (idx < 0) return;
+    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+    const forward = rtl ? e.key === "ArrowLeft" : e.key === "ArrowRight";
+    const next = items[idx + (forward ? 1 : -1)];
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
+  }
+
   return (
-    <div className="scrollbar-thin overflow-x-auto border-b border-border px-3 py-3">
-      <div className="flex items-end gap-3">
+    <div
+      className="scrollbar-thin overflow-x-auto border-b border-border px-3 py-3"
+      role="group"
+      aria-label={t("storiesLabel")}
+      onKeyDown={onRailKeyDown}
+    >
+      <ul className="flex list-none items-end gap-3 p-0">
         {/* My story / add */}
-        <button
-          onClick={() => (mineList.length > 0 ? onOpen(me.id, storyOrder) : onAdd())}
-          className="flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none"
-        >
-          <div className="relative">
-            <StoryRing hasStory={mineList.length > 0} seen={mineList.length > 0 && isAllSeen(mineList)} size="sm">
-              <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
-            </StoryRing>
-            <span
-              onClick={(e) => { e.stopPropagation(); onAdd(); }}
-              role="button"
-              className="absolute -bottom-0.5 -end-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"
-            >
-              <Plus className="h-3 w-3" />
-            </span>
-          </div>
-          <div className="w-full truncate text-center text-[11px]">{t("yourStory")}</div>
-        </button>
+        <li>
+          <button
+            data-story-item
+            onClick={() => (mineList.length > 0 ? onOpen(me.id, storyOrder) : onAdd())}
+            aria-label={
+              mineList.length > 0
+                ? `${t("yourStory")} — ${mineList.length}`
+                : t("addStory")
+            }
+            className="flex w-16 shrink-0 flex-col items-center gap-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <div className="relative">
+              <StoryRing hasStory={mineList.length > 0} seen={mineList.length > 0 && isAllSeen(mineList)} size="sm">
+                <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
+              </StoryRing>
+              <span
+                onClick={(e) => { e.stopPropagation(); onAdd(); }}
+                role="presentation"
+                aria-hidden="true"
+                className="absolute -bottom-0.5 -end-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"
+              >
+                <Plus className="h-3 w-3" />
+              </span>
+            </div>
+            <div className="w-full truncate text-center text-[11px] text-foreground/80">{t("yourStory")}</div>
+          </button>
+        </li>
 
         {otherIds.map((pid) => {
           const list = grouped.get(pid)!;
           const peer = allPeers[pid];
           if (!peer) return null;
+          const seen = isAllSeen(list);
           return (
-            <button
-              key={pid}
-              onClick={() => onOpen(pid, storyOrder)}
-              className={cn("flex w-16 shrink-0 flex-col items-center gap-1 focus:outline-none")}
-            >
-              <StoryRing hasStory seen={isAllSeen(list)} close={closeOwners.has(pid)} size="sm">
-                <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="sm" />
-              </StoryRing>
-              <div className="w-full truncate text-center text-[11px]">{peer.full_name.split(" ")[0]}</div>
-            </button>
+            <li key={pid}>
+              <button
+                data-story-item
+                onClick={() => onOpen(pid, storyOrder)}
+                aria-label={`${t("openStoryOf")} ${peer.full_name} — ${seen ? t("seen") : t("new")}`}
+                className={cn(
+                  "flex w-16 shrink-0 flex-col items-center gap-1 rounded-xl focus:outline-none",
+                  "focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                )}
+              >
+                <StoryRing hasStory seen={seen} close={closeOwners.has(pid)} size="sm">
+                  <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="sm" />
+                </StoryRing>
+                <div className="w-full truncate text-center text-[11px] text-foreground/80">
+                  {peer.full_name.split(" ")[0]}
+                </div>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
