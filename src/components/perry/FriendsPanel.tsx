@@ -54,17 +54,19 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
     return (
       <li className="rounded-xl px-2.5 py-2">
         <div className="flex items-center gap-3">
-        <button onClick={() => onOpenProfile(pid)} className="rounded-full focus:outline-none">
+        <button onClick={() => onOpenProfile(pid)} aria-label={`${p.full_name} @${p.username}`}
+          className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
           <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
         </button>
-        <button onClick={() => onOpenProfile(pid)} className="min-w-0 flex-1 text-start">
+        <button onClick={() => onOpenProfile(pid)}
+          className="min-w-0 flex-1 rounded-lg text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div className="truncate text-sm font-semibold">{p.full_name}</div>
           <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
         </button>
         <div className="flex shrink-0 items-center gap-1">{children}</div>
         </div>
         {note && (
-          <div className="ms-11 mt-1 rounded-xl bg-muted px-3 py-1.5 text-xs text-muted-foreground">
+          <div className="ms-11 mt-1 rounded-xl bg-muted px-3 py-1.5 text-xs text-foreground/80">
             {note}
           </div>
         )}
@@ -76,9 +78,12 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
 
   return (
     <div className="px-2 pb-6 pt-2">
-      <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <h2 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {t("friendRequests")}
-      </div>
+      </h2>
+      <p className="sr-only" role="status" aria-live="polite">
+        {`${t("incomingRequests")}: ${incoming.length} — ${t("sentRequests")}: ${outgoing.length}`}
+      </p>
       {!hasRequests && (
         <div className="px-2 py-4 text-sm text-muted-foreground">{t("noRequests")}</div>
       )}
@@ -90,11 +95,12 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
             {incoming.map((r) => (
               <Row key={r.id} pid={r.requester_id} note={r.request_message ?? null}>
                 <Button size="icon" className="h-8 w-8 rounded-full" onClick={() => void acceptRequest(r.id)}
-                  aria-label={t("accept")}>
+                  aria-label={`${t("accept")} — ${profiles[r.requester_id]?.full_name ?? ""}`}>
                   <Check className="h-4 w-4" />
                 </Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full text-destructive"
-                  onClick={() => void removeFriendship(r.id)} aria-label={t("decline")}>
+                  onClick={() => void removeFriendship(r.id, t("requestDeclined"))}
+                  aria-label={`${t("decline")} — ${profiles[r.requester_id]?.full_name ?? ""}`}>
                   <X className="h-4 w-4" />
                 </Button>
               </Row>
@@ -110,7 +116,8 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
             {outgoing.map((r) => (
               <Row key={r.id} pid={r.addressee_id} note={r.request_message ?? null}>
                 <Button size="sm" variant="ghost" className="h-8 rounded-full"
-                  onClick={() => void removeFriendship(r.id)}>
+                  onClick={() => void removeFriendship(r.id, t("requestCanceled"))}
+                  aria-label={`${t("cancelRequest")} — ${profiles[r.addressee_id]?.full_name ?? ""}`}>
                   {t("cancelRequest")}
                 </Button>
               </Row>
@@ -119,9 +126,9 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
         </>
       )}
 
-      <div className="mt-4 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <h2 className="mt-4 px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {t("friends")} ({friendIds.size})
-      </div>
+      </h2>
       {friendIds.size === 0 ? (
         <div className="px-2 py-4 text-sm text-muted-foreground">{t("noFriends")}</div>
       ) : (
