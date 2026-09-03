@@ -53,6 +53,8 @@
     "embla-carousel-react": "^8.6.0",
     "emoji-picker-react": "^4.19.1",
     "input-otp": "^1.4.2",
+    "livekit-client": "^2.22.2",
+    "livekit-server-sdk": "^2.18.0",
     "lucide-react": "^0.575.0",
     "nitro": "3.0.260603-beta",
     "react": "^19.2.0",
