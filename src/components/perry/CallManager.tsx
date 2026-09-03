@@ -6,6 +6,8 @@ import { Phone, PhoneOff, Video, Mic, MicOff, VideoOff } from "lucide-react";
 import { PerryAvatar } from "./Avatar";
 import { toast } from "sonner";
 import { playRingtone } from "@/lib/sounds";
+import { getCallToken } from "@/lib/livekit.functions";
+import { Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 
 interface MiniProfile { id: string; full_name: string; avatar_url: string | null }
 type Kind = "audio" | "video";
@@ -13,7 +15,7 @@ type Kind = "audio" | "video";
 type CallState =
   | { phase: "idle" }
   | { phase: "outgoing"; kind: Kind; peer: MiniProfile }
-  | { phase: "incoming"; kind: Kind; from: MiniProfile; offer: RTCSessionDescriptionInit }
+  | { phase: "incoming"; kind: Kind; from: MiniProfile }
   | { phase: "in-call"; kind: Kind; peer: MiniProfile };
 
 interface Props {
@@ -23,28 +25,23 @@ interface Props {
   t: (k: any) => string;
 }
 
-const ICE: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-  ],
-};
-
 export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   const [state, setState] = useState<CallState>({ phase: "idle" });
   const [muted, setMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
   const [duration, setDuration] = useState(0);
 
-  const pcRef = useRef<RTCPeerConnection | null>(null);
-  const localStreamRef = useRef<MediaStream | null>(null);
+  const roomRef = useRef<Room | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const peerIdRef = useRef<string | null>(null);
-  const pendingIceRef = useRef<RTCIceCandidateInit[]>([]);
   const stopRingRef = useRef<(() => void) | null>(null);
   const callLogIdRef = useRef<string | null>(null);
   const startedAtRef = useRef<number>(0);
+  const phaseRef = useRef<CallState["phase"]>("idle");
+
+  useEffect(() => { phaseRef.current = state.phase; }, [state.phase]);
 
   function stopRing() {
     try { stopRingRef.current?.(); } catch {}
@@ -89,101 +86,75 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     });
   }
 
-  function attachStreams() {
-    if (localVideoRef.current && localStreamRef.current) {
-      localVideoRef.current.srcObject = localStreamRef.current;
+  function attachRemote(track: RemoteTrack) {
+    if (track.kind === Track.Kind.Video && remoteVideoRef.current) {
+      track.attach(remoteVideoRef.current);
+    } else if (track.kind === Track.Kind.Audio && remoteAudioRef.current) {
+      track.attach(remoteAudioRef.current);
     }
+  }
+
+  async function joinRoom(peerId: string, kind: Kind) {
+    const grant = await getCallToken({ data: { peerId, kind } });
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    roomRef.current = room;
+    room
+      .on(RoomEvent.TrackSubscribed, (track) => attachRemote(track))
+      .on(RoomEvent.Disconnected, () => cleanup(false));
+    await room.connect(grant.url, grant.token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    if (kind === "video") await room.localParticipant.setCameraEnabled(true);
+    attachLocalVideo();
+    return room;
+  }
+
+  function attachLocalVideo() {
+    const room = roomRef.current;
+    const el = localVideoRef.current;
+    if (!room || !el) return;
+    const pub = room.localParticipant.getTrackPublication(Track.Source.Camera);
+    pub?.videoTrack?.attach(el);
   }
 
   function cleanup(notifyPeer = false) {
     const pid = peerIdRef.current;
     if (notifyPeer && pid) sendSignal(pid, "hangup");
     stopRing();
-    const phase = state.phase;
+    const phase = phaseRef.current;
     const status: "completed" | "missed" | "declined" | "failed" =
       phase === "in-call" ? "completed"
       : phase === "incoming" ? (notifyPeer ? "declined" : "missed")
       : phase === "outgoing" ? "missed"
       : "completed";
     void finalizeCallLog(status);
-    try { pcRef.current?.close(); } catch {}
-    pcRef.current = null;
-    localStreamRef.current?.getTracks().forEach((tr) => tr.stop());
-    localStreamRef.current = null;
+    try { roomRef.current?.disconnect(); } catch {}
+    roomRef.current = null;
     peerIdRef.current = null;
-    pendingIceRef.current = [];
     setMuted(false); setCamOff(false); setDuration(0);
     setState({ phase: "idle" });
   }
 
-  function createPc(peerId: string) {
-    const pc = new RTCPeerConnection(ICE);
-    pc.onicecandidate = (e) => {
-      if (e.candidate) sendSignal(peerId, "ice", e.candidate.toJSON());
-    };
-    pc.ontrack = (e) => {
-      const stream = e.streams[0];
-      if (remoteVideoRef.current) remoteVideoRef.current.srcObject = stream;
-    };
-    pcRef.current = pc;
-    return pc;
-  }
-
-  async function getMedia(kind: Kind) {
-    // Use relaxed constraints — fixed width/height fails on many devices ("Could not start video source").
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: kind === "video" ? { facingMode: "user" } : false,
-      });
-    } catch (e: any) {
-      // Retry with even simpler constraints
-      if (kind === "video") {
-        try {
-          return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        } catch {}
-        // Last resort: audio-only fallback
-        toast.error("Camera unavailable — switching to voice");
-        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      }
-      throw e;
-    }
-  }
-
-  // Listen on my own channel
+  // Listen on my own signaling channel
   useEffect(() => {
     if (!me) return;
     const ch = supabase.channel(`call:${me.id}`, { config: { broadcast: { self: false } } });
     ch.on("broadcast", { event: "signal" }, async ({ payload }) => {
       const { type, from, data } = payload as any;
-      if (type === "offer") {
+      if (type === "invite") {
+        if (phaseRef.current !== "idle") { sendSignal(from, "hangup"); return; }
         const { data: p } = await supabase.from("profiles")
           .select("id, full_name, avatar_url").eq("id", from).maybeSingle();
         if (!p) return;
         peerIdRef.current = from;
-        // Incoming ringtone + log
         stopRing();
         stopRingRef.current = playRingtone("incoming") ?? null;
         void createCallLog(from, data.kind, false);
-        setState({ phase: "incoming", kind: data.kind, from: p as any, offer: data.sdp });
-      } else if (type === "answer") {
-        if (pcRef.current) {
-          try { await pcRef.current.setRemoteDescription(data); } catch {}
-          for (const c of pendingIceRef.current) {
-            try { await pcRef.current.addIceCandidate(c); } catch {}
-          }
-          pendingIceRef.current = [];
-        }
+        setState({ phase: "incoming", kind: data.kind, from: p as any });
+      } else if (type === "accept") {
         stopRing();
         startedAtRef.current = Date.now();
         setState((s) => s.phase === "outgoing"
           ? { phase: "in-call", kind: s.kind, peer: s.peer } : s);
-      } else if (type === "ice") {
-        if (pcRef.current?.remoteDescription) {
-          try { await pcRef.current.addIceCandidate(data); } catch {}
-        } else {
-          pendingIceRef.current.push(data);
-        }
       } else if (type === "hangup") {
         toast(t("callEnded"));
         cleanup(false);
@@ -201,16 +172,11 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     (async () => {
       try {
         peerIdRef.current = peer.id;
-        const stream = await getMedia(kind);
-        localStreamRef.current = stream;
-        const pc = createPc(peer.id);
-        stream.getTracks().forEach((tr) => pc.addTrack(tr, stream));
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        sendSignal(peer.id, "offer", { kind, sdp: offer });
+        setState({ phase: "outgoing", kind, peer });
+        await joinRoom(peer.id, kind);
+        sendSignal(peer.id, "invite", { kind });
         stopRingRef.current = playRingtone("outgoing") ?? null;
         void createCallLog(peer.id, kind, true);
-        setState({ phase: "outgoing", kind, peer });
       } catch (e: any) {
         toast.error(e?.message || "Could not start call. Check camera/mic permissions.");
         cleanup(false);
@@ -219,8 +185,8 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCall]);
 
-  // Attach local video when phase changes
-  useEffect(() => { attachStreams(); }, [state.phase]);
+  // Re-attach local preview when the layout changes
+  useEffect(() => { attachLocalVideo(); }, [state.phase]);
 
   // Duration timer
   useEffect(() => {
@@ -231,21 +197,14 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
 
   async function acceptCall() {
     if (state.phase !== "incoming") return;
-    const { kind, from, offer } = state;
+    const { kind, from } = state;
     try {
       stopRing();
-      const stream = await getMedia(kind);
-      localStreamRef.current = stream;
-      const pc = createPc(from.id);
-      stream.getTracks().forEach((tr) => pc.addTrack(tr, stream));
-      await pc.setRemoteDescription(offer);
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      sendSignal(from.id, "answer", answer);
-      for (const c of pendingIceRef.current) {
-        try { await pc.addIceCandidate(c); } catch {}
-      }
-      pendingIceRef.current = [];
+      const room = await joinRoom(from.id, kind);
+      room.remoteParticipants.forEach((p) =>
+        p.trackPublications.forEach((pub) => pub.track && attachRemote(pub.track as RemoteTrack)),
+      );
+      sendSignal(from.id, "accept");
       startedAtRef.current = Date.now();
       setState({ phase: "in-call", kind, peer: from });
     } catch (e: any) {
@@ -254,16 +213,17 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     }
   }
 
-  function toggleMute() {
-    const s = localStreamRef.current; if (!s) return;
+  async function toggleMute() {
+    const room = roomRef.current; if (!room) return;
     const next = !muted;
-    s.getAudioTracks().forEach((tr) => (tr.enabled = !next));
+    await room.localParticipant.setMicrophoneEnabled(!next);
     setMuted(next);
   }
-  function toggleCam() {
-    const s = localStreamRef.current; if (!s) return;
+  async function toggleCam() {
+    const room = roomRef.current; if (!room) return;
     const next = !camOff;
-    s.getVideoTracks().forEach((tr) => (tr.enabled = !next));
+    await room.localParticipant.setCameraEnabled(!next);
+    if (!next) attachLocalVideo();
     setCamOff(next);
   }
 
@@ -277,6 +237,8 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
       <DialogContent className="max-w-md overflow-hidden border-0 p-0">
         <div className="flex flex-col items-center gap-4 px-6 py-8 text-primary-foreground"
           style={{ backgroundImage: "var(--gradient-primary)" }}>
+
+          <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
           {state.phase === "incoming" && (
             <>
@@ -337,7 +299,6 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
                 <>
                   <PerryAvatar name={state.peer.full_name} avatarUrl={state.peer.avatar_url} size="lg" />
                   <div className="text-xl font-semibold">{state.peer.full_name}</div>
-                  <video ref={remoteVideoRef} autoPlay playsInline className="hidden" />
                 </>
               )}
               <div className="mt-2 flex items-center gap-3">
