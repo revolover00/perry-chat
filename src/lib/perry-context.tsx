@@ -3,9 +3,22 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 type Theme = "light" | "dark";
 type Lang = "en" | "ar";
 
+export type Skin = "rose" | "telegram" | "emerald" | "violet" | "amber" | "graphite";
+
+export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string, string] }[] = [
+  { id: "rose", en: "Rose", ar: "وردي", colors: ["#F590C9", "#E63986", "#D6185A"] },
+  { id: "telegram", en: "Sky", ar: "سماوي", colors: ["#8FD3F4", "#2AABEE", "#1D74C7"] },
+  { id: "emerald", en: "Emerald", ar: "زمردي", colors: ["#8FE3C4", "#19B589", "#0E7C5E"] },
+  { id: "violet", en: "Violet", ar: "بنفسجي", colors: ["#C4A9FF", "#7C3AED", "#5B21B6"] },
+  { id: "amber", en: "Amber", ar: "عنبري", colors: ["#FFD79A", "#F5A524", "#C77A0F"] },
+  { id: "graphite", en: "Graphite", ar: "رمادي", colors: ["#C9CDD4", "#5A6068", "#22262B"] },
+];
+
 interface PerryCtx {
   theme: Theme;
   toggleTheme: () => void;
+  skin: Skin;
+  setSkin: (s: Skin) => void;
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (key: keyof typeof translations.en) => string;
