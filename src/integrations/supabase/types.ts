@@ -640,6 +640,10 @@ export type Database = {
     Functions: {
       are_friends: { Args: { a: string; b: string }; Returns: boolean }
       can_read_media: { Args: { _path: string }; Returns: boolean }
+      can_view_story: {
+        Args: { _story_id: string; _viewer: string }
+        Returns: boolean
+      }
       current_profile_id: { Args: never; Returns: string }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_close_friend: {
