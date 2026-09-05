@@ -213,15 +213,13 @@ export function AuthScreen() {
 
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-8 text-center">
-          <div
-            className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-3xl text-primary-foreground shadow-[var(--shadow-soft)]"
-            style={{ backgroundImage: "var(--gradient-primary)" }}
-          >
-            <MessageCircle className="h-8 w-8" />
+          <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
+            <img src={perryLogo.url} alt={t("appName")} className="h-full w-full object-contain" />
           </div>
           <h1 className="text-4xl font-bold tracking-tight">{t("appName")}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("tagline")}</p>
         </div>
+
 
         <div className="rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
           <h2 className="text-xl font-semibold">
