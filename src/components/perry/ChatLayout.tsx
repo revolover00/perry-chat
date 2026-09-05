@@ -193,6 +193,13 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   const friends = useFriends(me?.id ?? null, t);
 
+  // Unfriending closes the open conversation right away (history is kept).
+  useEffect(() => {
+    if (!friends.loaded || !active) return;
+    if (!friends.friendIds.has(active.id)) setActive(null);
+  }, [friends.loaded, friends.friendIds, active]);
+
+
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
     syncInFlightRef.current = true;
@@ -639,6 +646,9 @@ export function ChatLayout({ userId }: { userId: string }) {
       if (deletedForMe.has(m.id)) continue;
       const peerId = m.sender_id === me.id ? m.receiver_id : m.sender_id;
       if (blockedPeers.has(peerId)) continue;
+      // Conversations are only listed between current friends. History stays
+      // intact in the database and reappears if the friendship is restored.
+      if (!friends.friendIds.has(peerId)) continue;
       if (!byPeer.has(peerId)) byPeer.set(peerId, []);
       byPeer.get(peerId)!.push(m);
     }
@@ -652,7 +662,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     });
     rows.sort((a, b) => +new Date(b.last.created_at) - +new Date(a.last.created_at));
     return rows;
-  }, [me, messages, peers, deletedForMe, blockedPeers]);
+  }, [me, messages, peers, deletedForMe, blockedPeers, friends.friendIds]);
+
 
   const activeMessages = useMemo(() => {
     if (!me || !active) return [];

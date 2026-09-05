@@ -13,19 +13,46 @@ export interface LiveKitGrant {
   room: string;
 }
 
+interface LkProject {
+  url: string;
+  apiKey: string;
+  apiSecret: string;
+}
+
+/** Up to 5 LiveKit projects — spreads concurrent-participant limits. */
+function projectPool(): LkProject[] {
+  const suffixes = ["", "_2", "_3", "_4", "_5"];
+  const out: LkProject[] = [];
+  for (const s of suffixes) {
+    const url = process.env[`LIVEKIT_URL${s}`];
+    const apiKey = process.env[`LIVEKIT_API_KEY${s}`];
+    const apiSecret = process.env[`LIVEKIT_API_SECRET${s}`];
+    if (url && apiKey && apiSecret) out.push({ url, apiKey, apiSecret });
+  }
+  return out;
+}
+
 /** Deterministic room name for a pair of profiles. */
 function roomFor(a: string, b: string) {
   return `perry-${[a, b].sort().join("_")}`;
+}
+
+/** Stable hash so both peers of a room always land on the same LiveKit project. */
+function hash(s: string) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
 }
 
 export const getCallToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ data, context }): Promise<LiveKitGrant> => {
-    const url = process.env["LIVEKIT_URL"];
-    const apiKey = process.env["LIVEKIT_API_KEY"];
-    const apiSecret = process.env["LIVEKIT_API_SECRET"];
-    if (!url || !apiKey || !apiSecret) throw new Error("Calling is not configured");
+    const pool = projectPool();
+    if (!pool.length) throw new Error("Calling is not configured");
 
     // Resolve caller profile
     const { data: me, error } = await context.supabase
@@ -44,8 +71,10 @@ export const getCallToken = createServerFn({ method: "POST" })
     if (blocked === true || friends !== true) throw new Error("Not allowed");
 
     const room = roomFor(me.id, data.peerId);
+    const project = pool[hash(room) % pool.length]!;
+
     const { AccessToken } = await import("livekit-server-sdk");
-    const at = new AccessToken(apiKey, apiSecret, {
+    const at = new AccessToken(project.apiKey, project.apiSecret, {
       identity: me.id,
       name: me.full_name ?? undefined,
       ttl: 60 * 60,
@@ -58,5 +87,5 @@ export const getCallToken = createServerFn({ method: "POST" })
       canPublishData: true,
     });
 
-    return { url, room, token: await at.toJwt() };
+    return { url: project.url, room, token: await at.toJwt() };
   });
