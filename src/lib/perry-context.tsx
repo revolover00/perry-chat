@@ -228,6 +228,7 @@ const translations = {
     withMessage: "Message",
     storyPrivacy: "Story privacy",
     saved: "Saved",
+    colorTheme: "Color theme",
   },
   ar: {
     appName: "بيري",
@@ -425,6 +426,7 @@ const translations = {
     withMessage: "رسالة",
     storyPrivacy: "خصوصية الاستوري",
     saved: "تم الحفظ",
+    colorTheme: "لون الثيم",
   },
 } as const;
 
