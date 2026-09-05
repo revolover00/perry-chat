@@ -19,7 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "./ThemeToggle";
-import { MessageCircle, Loader2, ShieldCheck, Copy } from "lucide-react";
+import { Loader2, ShieldCheck, Copy } from "lucide-react";
+import perryLogo from "@/assets/perry-logo.jpeg.asset.json";
 import { toast } from "sonner";
 
 export function AuthScreen() {
