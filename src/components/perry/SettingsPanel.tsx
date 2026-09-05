@@ -108,7 +108,26 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
             ))}
           </div>
         </Row>
+        <Row icon={<Palette className="h-4 w-4" />} label={t("colorTheme")}>
+          <div className="flex flex-wrap justify-end gap-1.5">
+            {SKINS.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setSkin(s.id)}
+                title={lang === "ar" ? s.ar : s.en}
+                aria-label={lang === "ar" ? s.ar : s.en}
+                aria-pressed={skin === s.id}
+                className={cn(
+                  "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
+                  skin === s.id ? "border-foreground" : "border-transparent",
+                )}
+                style={{ backgroundImage: `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]} 55%, ${s.colors[2]})` }}
+              />
+            ))}
+          </div>
+        </Row>
       </Section>
+
 
       <Section title={t("privacy")}>
         <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("whoCanAddMe")}>
