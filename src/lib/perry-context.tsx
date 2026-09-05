@@ -439,6 +439,16 @@ export function PerryProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined") return "en";
     return (localStorage.getItem("perry-lang") as Lang) || "en";
   });
+  const [skin, setSkinState] = useState<Skin>(() => {
+    if (typeof window === "undefined") return "violet";
+    const saved = localStorage.getItem("perry-skin") as Skin | null;
+    return saved && SKINS.some((s) => s.id === saved) ? saved : "violet";
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset["skin"] = skin;
+    localStorage.setItem("perry-skin", skin);
+  }, [skin]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -457,12 +467,14 @@ export function PerryProvider({ children }: { children: ReactNode }) {
     () => ({
       theme,
       toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+      skin,
+      setSkin: setSkinState,
       lang,
       setLang: setLangState,
       t: (k) => translations[lang][k],
       dir: lang === "ar" ? "rtl" : "ltr",
     }),
-    [theme, lang],
+    [theme, skin, lang],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
