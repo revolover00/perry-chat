@@ -193,6 +193,13 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   const friends = useFriends(me?.id ?? null, t);
 
+  // Unfriending closes the open conversation right away (history is kept).
+  useEffect(() => {
+    if (!friends.loaded || !active) return;
+    if (!friends.friendIds.has(active.id)) setActive(null);
+  }, [friends.loaded, friends.friendIds, active]);
+
+
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
     syncInFlightRef.current = true;
