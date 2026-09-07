@@ -3,8 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePerry, SKINS } from "@/lib/perry-context";
 import { Button } from "@/components/ui/button";
 import { PerryAvatar } from "./Avatar";
+import { ChatThemePicker } from "./ChatThemePicker";
 import type { UseFriends } from "@/lib/friends";
-import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck, Palette } from "lucide-react";
+import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck, Palette, Wallpaper } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +59,7 @@ function Row({ icon, label, children, onClick }: {
 }
 
 export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog, onOpenProfile, onSignOut }: Props) {
-  const { t, lang, setLang, theme, toggleTheme, skin, setSkin } = usePerry();
+  const { t, lang, setLang, theme, toggleTheme, skin, setSkin, chatTheme, setChatTheme } = usePerry();
   const [allowAdd, setAllowAdd] = useState(me.allow_group_add ?? "friends");
 
   async function updateAllowAdd(value: string) {
