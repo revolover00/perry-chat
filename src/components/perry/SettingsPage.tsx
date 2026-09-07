@@ -17,7 +17,7 @@ interface Lite {
 }
 
 export function SettingsPage() {
-  const { t, dir } = usePerry();
+  const { t, dir, lang } = usePerry();
   const navigate = useNavigate();
   const [me, setMe] = useState<Lite | null>(null);
   const [peers, setPeers] = useState<Record<string, Lite>>({});
