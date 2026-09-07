@@ -71,21 +71,42 @@ export const getCallToken = createServerFn({ method: "POST" })
     if (blocked === true || friends !== true) throw new Error("Not allowed");
 
     const room = roomFor(me.id, data.peerId);
-    const project = pool[hash(room) % pool.length]!;
 
-    const { AccessToken } = await import("livekit-server-sdk");
-    const at = new AccessToken(project.apiKey, project.apiSecret, {
-      identity: me.id,
-      name: me.full_name ?? undefined,
-      ttl: 60 * 60,
-    });
-    at.addGrant({
-      room,
-      roomJoin: true,
-      canPublish: true,
-      canSubscribe: true,
-      canPublishData: true,
-    });
+    const { AccessToken, RoomServiceClient } = await import("livekit-server-sdk");
 
-    return { url: project.url, room, token: await at.toJwt() };
+    // Try projects in a deterministic order (identical for both peers), skipping
+    // any whose credentials are rejected so one bad project never breaks a call.
+    const start = hash(room) % pool.length;
+    let lastError = "no healthy project";
+    for (let i = 0; i < pool.length; i++) {
+      const project = pool[(start + i) % pool.length]!;
+      try {
+        const svc = new RoomServiceClient(
+          project.url.replace(/^ws/, "http"),
+          project.apiKey,
+          project.apiSecret,
+        );
+        await svc.listRooms([room]);
+      } catch (e) {
+        lastError = e instanceof Error ? e.message : String(e);
+        continue;
+      }
+
+      const at = new AccessToken(project.apiKey, project.apiSecret, {
+        identity: me.id,
+        name: me.full_name ?? undefined,
+        ttl: 60 * 60,
+      });
+      at.addGrant({
+        room,
+        roomJoin: true,
+        canPublish: true,
+        canSubscribe: true,
+        canPublishData: true,
+      });
+
+      return { url: project.url, room, token: await at.toJwt() };
+    }
+
+    throw new Error(`Calling is not available: ${lastError}`);
   });
