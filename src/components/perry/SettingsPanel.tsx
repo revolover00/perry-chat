@@ -126,7 +126,21 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
             ))}
           </div>
         </Row>
+        <div className="border-t border-border px-3 py-3">
+          <div className="mb-2 flex items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
+              <Wallpaper className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium">{t("chatTheme")}</div>
+              <div className="truncate text-xs text-muted-foreground">{t("defaultWallpaper")}</div>
+            </div>
+          </div>
+          <ChatThemePicker value={chatTheme} onChange={(c) => c && setChatTheme(c)} />
+        </div>
       </Section>
+
+
 
 
       <Section title={t("privacy")}>
