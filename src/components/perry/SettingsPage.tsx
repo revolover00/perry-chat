@@ -89,7 +89,7 @@ export function SettingsPage() {
         />
       </div>
 
-      <CallLogSheet open={callLogOpen} onOpenChange={setCallLogOpen} meId={me.id} peers={peers as any} t={t as any} />
+      <CallLogSheet open={callLogOpen} onOpenChange={setCallLogOpen} me={me as any} lang={lang} t={t as any} />
     </div>
   );
 }
