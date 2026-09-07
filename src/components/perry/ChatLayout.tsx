@@ -1112,6 +1112,9 @@ export function ChatLayout({ userId }: { userId: string }) {
                   <DropdownMenuItem onClick={() => openPeerProfile(active.id)}>
                     <User className="h-4 w-4" /> {t("viewProfile")}
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setWallpaperFor(active.id)}>
+                    <Wallpaper className="h-4 w-4" /> {t("chatThemeForThisChat")}
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
                     <Eraser className="h-4 w-4" /> {t("deleteConversation")}

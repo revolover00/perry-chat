@@ -14,6 +14,86 @@ export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string,
   { id: "graphite", en: "Graphite", ar: "رمادي", colors: ["#C9CDD4", "#5A6068", "#22262B"] },
 ];
 
+export type ChatTheme = "dots" | "plain" | "aurora" | "sunset" | "forest" | "night" | "paper";
+
+/** Wallpapers for the messages area. Values are CSS background layers. */
+export const CHAT_THEMES: {
+  id: ChatTheme;
+  en: string;
+  ar: string;
+  swatch: string;
+  style: { backgroundImage: string; backgroundSize?: string };
+}[] = [
+  {
+    id: "dots",
+    en: "Dots",
+    ar: "نقاط",
+    swatch: "radial-gradient(currentColor 1px, transparent 1px) 0 0/6px 6px",
+    style: {
+      backgroundImage:
+        "radial-gradient(color-mix(in oklab, var(--muted-foreground) 8%, transparent) 1px, transparent 1px)",
+      backgroundSize: "22px 22px",
+    },
+  },
+  { id: "plain", en: "Plain", ar: "سادة", swatch: "linear-gradient(135deg,#e5e7eb,#9ca3af)", style: { backgroundImage: "none" } },
+  {
+    id: "aurora",
+    en: "Aurora",
+    ar: "شفق",
+    swatch: "linear-gradient(135deg,#a78bfa,#22d3ee)",
+    style: {
+      backgroundImage:
+        "radial-gradient(60% 50% at 20% 0%, color-mix(in oklab, var(--primary) 22%, transparent), transparent), radial-gradient(50% 40% at 100% 100%, color-mix(in oklab, #22d3ee 20%, transparent), transparent)",
+    },
+  },
+  {
+    id: "sunset",
+    en: "Sunset",
+    ar: "غروب",
+    swatch: "linear-gradient(135deg,#fb7185,#f59e0b)",
+    style: {
+      backgroundImage:
+        "linear-gradient(160deg, color-mix(in oklab, #fb7185 18%, transparent), transparent 55%), linear-gradient(20deg, color-mix(in oklab, #f59e0b 20%, transparent), transparent 60%)",
+    },
+  },
+  {
+    id: "forest",
+    en: "Forest",
+    ar: "غابة",
+    swatch: "linear-gradient(135deg,#34d399,#065f46)",
+    style: {
+      backgroundImage:
+        "linear-gradient(180deg, color-mix(in oklab, #34d399 14%, transparent), transparent 60%), radial-gradient(color-mix(in oklab, #065f46 18%, transparent) 1px, transparent 1px)",
+      backgroundSize: "auto, 26px 26px",
+    },
+  },
+  {
+    id: "night",
+    en: "Night",
+    ar: "ليل",
+    swatch: "linear-gradient(135deg,#1e293b,#0f172a)",
+    style: {
+      backgroundImage:
+        "radial-gradient(color-mix(in oklab, #94a3b8 14%, transparent) 1px, transparent 1px), linear-gradient(180deg, color-mix(in oklab, #0f172a 30%, transparent), transparent)",
+      backgroundSize: "30px 30px, auto",
+    },
+  },
+  {
+    id: "paper",
+    en: "Paper",
+    ar: "ورق",
+    swatch: "repeating-linear-gradient(45deg,#f5f5f4 0 4px,#e7e5e4 4px 8px)",
+    style: {
+      backgroundImage:
+        "repeating-linear-gradient(45deg, color-mix(in oklab, var(--muted-foreground) 5%, transparent) 0 6px, transparent 6px 12px)",
+    },
+  },
+];
+
+export function chatThemeStyle(id: ChatTheme) {
+  return (CHAT_THEMES.find((c) => c.id === id) ?? CHAT_THEMES[0]!).style;
+}
+
 interface PerryCtx {
   theme: Theme;
   toggleTheme: () => void;
@@ -23,6 +103,12 @@ interface PerryCtx {
   setLang: (l: Lang) => void;
   t: (key: keyof typeof translations.en) => string;
   dir: "ltr" | "rtl";
+  /** Default wallpaper for every chat. */
+  chatTheme: ChatTheme;
+  setChatTheme: (c: ChatTheme) => void;
+  /** Per-conversation override (peer or group id). */
+  chatThemeFor: (conversationId: string | null | undefined) => ChatTheme;
+  setChatThemeFor: (conversationId: string, c: ChatTheme | null) => void;
 }
 
 const translations = {
@@ -229,6 +315,16 @@ const translations = {
     storyPrivacy: "Story privacy",
     saved: "Saved",
     colorTheme: "Color theme",
+    chatTheme: "Chat wallpaper",
+    chatThemeForThisChat: "Wallpaper for this chat",
+    defaultWallpaper: "Default for all chats",
+    useDefault: "Use default",
+    openSettings: "Open full settings",
+    back: "Back",
+    notifications: "Notifications",
+    enableNotifications: "Enable notifications",
+    about: "About",
+    version: "Version",
   },
   ar: {
     appName: "بيري",
@@ -427,6 +523,16 @@ const translations = {
     storyPrivacy: "خصوصية الاستوري",
     saved: "تم الحفظ",
     colorTheme: "لون الثيم",
+    chatTheme: "خلفية الشات",
+    chatThemeForThisChat: "خلفية هذه المحادثة",
+    defaultWallpaper: "الافتراضية لكل المحادثات",
+    useDefault: "استخدام الافتراضية",
+    openSettings: "فتح صفحة الإعدادات",
+    back: "رجوع",
+    notifications: "الإشعارات",
+    enableNotifications: "تفعيل الإشعارات",
+    about: "حول",
+    version: "الإصدار",
   },
 } as const;
 
@@ -446,11 +552,32 @@ export function PerryProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem("perry-skin") as Skin | null;
     return saved && SKINS.some((s) => s.id === saved) ? saved : "violet";
   });
+  const [chatTheme, setChatThemeState] = useState<ChatTheme>(() => {
+    if (typeof window === "undefined") return "dots";
+    const saved = localStorage.getItem("perry-chat-theme") as ChatTheme | null;
+    return saved && CHAT_THEMES.some((c) => c.id === saved) ? saved : "dots";
+  });
+  const [chatThemeMap, setChatThemeMap] = useState<Record<string, ChatTheme>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(localStorage.getItem("perry-chat-theme-map") || "{}") as Record<string, ChatTheme>;
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     document.documentElement.dataset["skin"] = skin;
     localStorage.setItem("perry-skin", skin);
   }, [skin]);
+
+  useEffect(() => {
+    localStorage.setItem("perry-chat-theme", chatTheme);
+  }, [chatTheme]);
+
+  useEffect(() => {
+    localStorage.setItem("perry-chat-theme-map", JSON.stringify(chatThemeMap));
+  }, [chatThemeMap]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -475,8 +602,18 @@ export function PerryProvider({ children }: { children: ReactNode }) {
       setLang: setLangState,
       t: (k) => translations[lang][k],
       dir: lang === "ar" ? "rtl" : "ltr",
+      chatTheme,
+      setChatTheme: setChatThemeState,
+      chatThemeFor: (id) => (id && chatThemeMap[id]) || chatTheme,
+      setChatThemeFor: (id, c) =>
+        setChatThemeMap((prev) => {
+          const next = { ...prev };
+          if (c) next[id] = c;
+          else delete next[id];
+          return next;
+        }),
     }),
-    [theme, skin, lang],
+    [theme, skin, lang, chatTheme, chatThemeMap],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
