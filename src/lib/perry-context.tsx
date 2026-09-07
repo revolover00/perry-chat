@@ -552,11 +552,32 @@ export function PerryProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem("perry-skin") as Skin | null;
     return saved && SKINS.some((s) => s.id === saved) ? saved : "violet";
   });
+  const [chatTheme, setChatThemeState] = useState<ChatTheme>(() => {
+    if (typeof window === "undefined") return "dots";
+    const saved = localStorage.getItem("perry-chat-theme") as ChatTheme | null;
+    return saved && CHAT_THEMES.some((c) => c.id === saved) ? saved : "dots";
+  });
+  const [chatThemeMap, setChatThemeMap] = useState<Record<string, ChatTheme>>(() => {
+    if (typeof window === "undefined") return {};
+    try {
+      return JSON.parse(localStorage.getItem("perry-chat-theme-map") || "{}") as Record<string, ChatTheme>;
+    } catch {
+      return {};
+    }
+  });
 
   useEffect(() => {
     document.documentElement.dataset["skin"] = skin;
     localStorage.setItem("perry-skin", skin);
   }, [skin]);
+
+  useEffect(() => {
+    localStorage.setItem("perry-chat-theme", chatTheme);
+  }, [chatTheme]);
+
+  useEffect(() => {
+    localStorage.setItem("perry-chat-theme-map", JSON.stringify(chatThemeMap));
+  }, [chatThemeMap]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -581,8 +602,18 @@ export function PerryProvider({ children }: { children: ReactNode }) {
       setLang: setLangState,
       t: (k) => translations[lang][k],
       dir: lang === "ar" ? "rtl" : "ltr",
+      chatTheme,
+      setChatTheme: setChatThemeState,
+      chatThemeFor: (id) => (id && chatThemeMap[id]) || chatTheme,
+      setChatThemeFor: (id, c) =>
+        setChatThemeMap((prev) => {
+          const next = { ...prev };
+          if (c) next[id] = c;
+          else delete next[id];
+          return next;
+        }),
     }),
-    [theme, skin, lang],
+    [theme, skin, lang, chatTheme, chatThemeMap],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
