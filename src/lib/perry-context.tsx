@@ -523,6 +523,16 @@ const translations = {
     storyPrivacy: "خصوصية الاستوري",
     saved: "تم الحفظ",
     colorTheme: "لون الثيم",
+    chatTheme: "خلفية الشات",
+    chatThemeForThisChat: "خلفية هذه المحادثة",
+    defaultWallpaper: "الافتراضية لكل المحادثات",
+    useDefault: "استخدام الافتراضية",
+    openSettings: "فتح صفحة الإعدادات",
+    back: "رجوع",
+    notifications: "الإشعارات",
+    enableNotifications: "تفعيل الإشعارات",
+    about: "حول",
+    version: "الإصدار",
   },
 } as const;
 
