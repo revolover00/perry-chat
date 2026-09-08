@@ -17,8 +17,13 @@ const sizes = {
 };
 
 export function PerryAvatar({ name, online, size = "md", className, avatarUrl }: Props) {
-  const hue = avatarHue(name);
-  const bg = `linear-gradient(135deg, oklch(0.7 0.14 ${hue}), oklch(0.55 0.18 ${(hue + 40) % 360}))`;
+  // Fallback avatars derive from the active skin's primary colour so they
+  // always match the selected theme; the name only shifts the hue slightly.
+  const shift = (avatarHue(name) % 40) - 20;
+  const bg =
+    `linear-gradient(135deg, oklch(from var(--primary) calc(l + 0.08) c calc(h + ${shift})), ` +
+    `oklch(from var(--primary) calc(l - 0.06) c calc(h + ${shift + 24})))`;
+
   return (
     <div className={cn("relative shrink-0", className)}>
       <div
