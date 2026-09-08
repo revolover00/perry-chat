@@ -25,7 +25,7 @@ import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { uploadToBucket, UploadRejected, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
 import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
-import { usePerry } from "@/lib/perry-context";
+import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 
 const STICKERS = [
   "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
@@ -104,7 +104,7 @@ function DateDivider({ label }: { label: string }) {
 }
 
 export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSettings }: Props) {
-  const { theme } = usePerry();
+  const { theme, chatThemeFor } = usePerry();
   const [group, setGroup] = useState<Group | null>(null);
   const [members, setMembers] = useState<Record<string, Profile>>({});
   const [isAdmin, setIsAdmin] = useState(false);
@@ -388,11 +388,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       <div
         ref={scrollRef}
         className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
-        style={{
-          backgroundImage:
-            "radial-gradient(color-mix(in oklab, var(--muted-foreground) 8%, transparent) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
+        style={chatThemeStyle(chatThemeFor(groupId))}
       >
         {visibleMessages.length === 0 ? (
           <div className="mt-12 text-center text-sm text-muted-foreground">{t("typeGroupMessage")}</div>

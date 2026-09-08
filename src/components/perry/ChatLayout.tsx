@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { usePerry } from "@/lib/perry-context";
+import { usePerry, chatThemeStyle } from "@/lib/perry-context";
+import { ChatThemePicker } from "./ChatThemePicker";
+import { Link } from "@tanstack/react-router";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
@@ -21,7 +23,7 @@ import {
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
   PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
-  UsersRound,
+  UsersRound, Wallpaper, Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -142,7 +144,8 @@ function DateDivider({ label }: { label: string }) {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
-  const { t, lang, theme } = usePerry();
+  const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
+  const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -986,15 +989,26 @@ export function ChatLayout({ userId }: { userId: string }) {
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
           {sidebarTab === "settings" ? (
-            <SettingsPanel
-              me={me as any}
-              peers={peers as any}
-              friends={friends}
-              onEditProfile={() => setProfileOpen(true)}
-              onOpenCallLog={() => setCallLogOpen(true)}
-              onOpenProfile={(pid) => setPeerProfileId(pid)}
-              onSignOut={signOut}
-            />
+            <>
+              <div className="px-2 pt-3">
+                <Link
+                  to="/settings"
+                  className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
+                >
+                  <SettingsIcon className="h-4 w-4 text-primary" />
+                  {t("openSettings")}
+                </Link>
+              </div>
+              <SettingsPanel
+                me={me as any}
+                peers={peers as any}
+                friends={friends}
+                onEditProfile={() => setProfileOpen(true)}
+                onOpenCallLog={() => setCallLogOpen(true)}
+                onOpenProfile={(pid) => setPeerProfileId(pid)}
+                onSignOut={signOut}
+              />
+            </>
           ) : sidebarTab === "requests" ? (
             <FriendsPanel
               meId={me.id}
@@ -1139,11 +1153,7 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div
               ref={scrollRef}
               className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
-              style={{
-                backgroundImage:
-                  "radial-gradient(color-mix(in oklab, var(--muted-foreground) 8%, transparent) 1px, transparent 1px)",
-                backgroundSize: "22px 22px",
-              }}
+              style={chatThemeStyle(chatThemeFor(active.id))}
             >
               {loadingChat ? (
                 <div className="flex justify-center pt-8">
@@ -1356,6 +1366,21 @@ export function ChatLayout({ userId }: { userId: string }) {
         t={t}
         onCall={(peer, kind) => setPendingCall({ peer: peer as Profile, kind })}
       />
+      <Dialog open={!!wallpaperFor} onOpenChange={(o) => !o && setWallpaperFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("chatThemeForThisChat")}</DialogTitle>
+          </DialogHeader>
+          {wallpaperFor && (
+            <ChatThemePicker
+              allowDefault
+              value={chatThemeFor(wallpaperFor)}
+              onChange={(c) => setChatThemeFor(wallpaperFor, c)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <ProfileDialog
         open={profileOpen}
         onOpenChange={setProfileOpen}
