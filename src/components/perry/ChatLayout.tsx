@@ -1355,6 +1355,21 @@ export function ChatLayout({ userId }: { userId: string }) {
         t={t}
         onCall={(peer, kind) => setPendingCall({ peer: peer as Profile, kind })}
       />
+      <Dialog open={!!wallpaperFor} onOpenChange={(o) => !o && setWallpaperFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("chatThemeForThisChat")}</DialogTitle>
+          </DialogHeader>
+          {wallpaperFor && (
+            <ChatThemePicker
+              allowDefault
+              value={chatThemeFor(wallpaperFor)}
+              onChange={(c) => setChatThemeFor(wallpaperFor, c)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
       <ProfileDialog
         open={profileOpen}
         onOpenChange={setProfileOpen}
