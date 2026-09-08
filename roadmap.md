@@ -1,0 +1,14 @@
+# Perry Connect — Phase 1 roadmap
+
+- [ ] 1. Routing: `/chat`, `/chat/$conversationId`, `/profile/$userId`, `/calls/$callId`, `/search`, `/settings`
+- [x] 2. 12 full theme skins (light+dark full token sets) + skin-derived avatar fallback
+- [ ] 3. Dedicated `/search` page (move sidebar search logic)
+- [ ] 4. Auth screen redesign (glass 3D tilt card, animated border, password toggle)
+- [ ] 5. Full-screen profile page (banner upload, stats, tabs)
+- [ ] 6. Full-screen call page (Discord-style grid + control pill)
+- [ ] 7. Pin messages (max 3) for 1:1 + groups
+- [ ] 8. Privacy settings (last-seen, read receipts, request policy, blocked list)
+- [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
+- [ ] 10. Account settings (username change 30d, password change, soft delete, data export)
+- [ ] 11. In-conversation search, pinned conversations, favorites tab
+- [ ] 12. Typing indicator + live translation
