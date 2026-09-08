@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { usePerry } from "@/lib/perry-context";
+import { usePerry, chatThemeStyle } from "@/lib/perry-context";
+import { ChatThemePicker } from "./ChatThemePicker";
+import { Link } from "@tanstack/react-router";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
@@ -21,7 +23,7 @@ import {
   MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
   Plus, Film, Music, FileText, Download,
   PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
-  UsersRound,
+  UsersRound, Wallpaper, Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -142,7 +144,8 @@ function DateDivider({ label }: { label: string }) {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
-  const { t, lang, theme } = usePerry();
+  const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
+  const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
@@ -1139,11 +1142,7 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div
               ref={scrollRef}
               className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
-              style={{
-                backgroundImage:
-                  "radial-gradient(color-mix(in oklab, var(--muted-foreground) 8%, transparent) 1px, transparent 1px)",
-                backgroundSize: "22px 22px",
-              }}
+              style={chatThemeStyle(chatThemeFor(active.id))}
             >
               {loadingChat ? (
                 <div className="flex justify-center pt-8">
