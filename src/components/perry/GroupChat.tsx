@@ -388,11 +388,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       <div
         ref={scrollRef}
         className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
-        style={{
-          backgroundImage:
-            "radial-gradient(color-mix(in oklab, var(--muted-foreground) 8%, transparent) 1px, transparent 1px)",
-          backgroundSize: "22px 22px",
-        }}
+        style={chatThemeStyle(chatThemeFor(group.id))}
       >
         {visibleMessages.length === 0 ? (
           <div className="mt-12 text-center text-sm text-muted-foreground">{t("typeGroupMessage")}</div>
