@@ -3,7 +3,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 type Theme = "light" | "dark";
 type Lang = "en" | "ar";
 
-export type Skin = "rose" | "telegram" | "emerald" | "violet" | "amber" | "graphite";
+export type Skin =
+  | "rose" | "telegram" | "emerald" | "violet" | "amber" | "graphite"
+  | "teal" | "coral" | "indigo" | "lime" | "ruby" | "magenta";
 
 export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string, string] }[] = [
   { id: "rose", en: "Rose", ar: "وردي", colors: ["#F590C9", "#E63986", "#D6185A"] },
@@ -12,7 +14,14 @@ export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string,
   { id: "violet", en: "Violet", ar: "بنفسجي", colors: ["#C4A9FF", "#7C3AED", "#5B21B6"] },
   { id: "amber", en: "Amber", ar: "عنبري", colors: ["#FFD79A", "#F5A524", "#C77A0F"] },
   { id: "graphite", en: "Graphite", ar: "رمادي", colors: ["#C9CDD4", "#5A6068", "#22262B"] },
+  { id: "teal", en: "Teal", ar: "فيروزي", colors: ["#9BE7E4", "#14B8B0", "#0B7A75"] },
+  { id: "coral", en: "Coral", ar: "مرجاني", colors: ["#FFC4A8", "#FB7B4B", "#D2521F"] },
+  { id: "indigo", en: "Indigo", ar: "نيلي", colors: ["#B3B9FF", "#5B5BE6", "#3A32A8"] },
+  { id: "lime", en: "Lime", ar: "ليموني", colors: ["#DDF59A", "#A3D830", "#6E9412"] },
+  { id: "ruby", en: "Ruby", ar: "ياقوتي", colors: ["#FFB3B3", "#E0323C", "#98131E"] },
+  { id: "magenta", en: "Magenta", ar: "فوشيا", colors: ["#FFB0EE", "#E23FC0", "#9E1585"] },
 ];
+
 
 export type ChatTheme = "dots" | "plain" | "aurora" | "sunset" | "forest" | "night" | "paper";
 
