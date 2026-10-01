@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 import { ChatThemePicker } from "./ChatThemePicker";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
@@ -143,7 +143,8 @@ function DateDivider({ label }: { label: string }) {
   );
 }
 
-export function ChatLayout({ userId, initialConversationId }: { userId: string; initialConversationId?: string }) {
+export function ChatLayout({ userId }: { userId: string }) {
+  const initialConversationId = (useParams({ strict: false }) as { conversationId?: string }).conversationId;
   const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
