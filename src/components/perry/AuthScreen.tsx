@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "./ThemeToggle";
-import { Loader2, ShieldCheck, Copy } from "lucide-react";
+import { Loader2, ShieldCheck, Copy, Eye, EyeOff } from "lucide-react";
 import perryLogo from "@/assets/perry-logo.jpeg.asset.json";
 import { toast } from "sonner";
 
@@ -31,6 +31,7 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [recoveryInput, setRecoveryInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPw, setShowPw] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
 
   const canLogin = useServerFn(checkLoginAllowed);
@@ -222,7 +223,8 @@ export function AuthScreen() {
         </div>
 
 
-        <div className="rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)] sm:p-8">
+        <div className="rounded-3xl bg-gradient-to-br from-primary/60 via-border to-primary/30 p-px shadow-[var(--shadow-soft)]">
+        <div className="rounded-3xl bg-card/80 p-6 backdrop-blur-xl sm:p-8">
           <h2 className="text-xl font-semibold">
             {mode === "signin"
               ? t("welcomeBack")
@@ -259,14 +261,25 @@ export function AuthScreen() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">{t("password")}</Label>
+              <div className="relative">
               <Input
                 id="password"
-                type="password"
+                type={showPw ? "text" : "password"}
+                className="pe-10"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                aria-label={showPw ? (ar ? "إخفاء كلمة السر" : "Hide password") : ar ? "إظهار كلمة السر" : "Show password"}
+                className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground hover:text-foreground"
+              >
+                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+              </div>
               {mode !== "signin" && (
                 <p className="text-[11px] text-muted-foreground">
                   {ar
@@ -342,6 +355,7 @@ export function AuthScreen() {
                   : "Forgot password? Use a recovery code"}
             </button>
           </p>
+        </div>
         </div>
       </div>
     </div>

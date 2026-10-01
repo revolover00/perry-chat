@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 import { ChatThemePicker } from "./ChatThemePicker";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
@@ -144,6 +144,7 @@ function DateDivider({ label }: { label: string }) {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
+  const initialConversationId = (useParams({ strict: false }) as { conversationId?: string }).conversationId;
   const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
@@ -201,6 +202,27 @@ export function ChatLayout({ userId }: { userId: string }) {
     if (!friends.loaded || !active) return;
     if (!friends.friendIds.has(active.id)) setActive(null);
   }, [friends.loaded, friends.friendIds, active]);
+
+  // URL <-> open conversation sync (/chat, /chat/$conversationId, g:<id> for groups)
+  const navigate = useNavigate();
+  const initialOpenedRef = useRef(false);
+  useEffect(() => {
+    if (initialOpenedRef.current || !me || !initialConversationId) return;
+    initialOpenedRef.current = true;
+    if (initialConversationId.startsWith("g:")) setActiveGroupId(initialConversationId.slice(2));
+    else void openChatById(initialConversationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, initialConversationId]);
+  useEffect(() => {
+    if (!me) return;
+    if (initialConversationId && !initialOpenedRef.current) return;
+    initialOpenedRef.current = true;
+    const target = activeGroupId ? `g:${activeGroupId}` : active?.id ?? null;
+    if (target === (initialConversationId ?? null)) return;
+    if (target) void navigate({ to: "/chat/$conversationId", params: { conversationId: target }, replace: true });
+    else void navigate({ to: "/chat", replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, active?.id, activeGroupId]);
 
 
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
