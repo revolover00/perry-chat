@@ -30,7 +30,7 @@ export function SettingsPage() {
     (async () => {
       const { data: sess } = await supabase.auth.getSession();
       if (!sess.session) {
-        void navigate({ to: "/" });
+        void navigate({ to: "/chat" });
         return;
       }
       const { data: profile } = await supabase
@@ -65,7 +65,7 @@ export function SettingsPage() {
     <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col bg-background text-foreground">
       <header className="flex items-center gap-3 border-b border-border px-3 py-3">
         <Link
-          to="/"
+          to="/chat"
           aria-label={t("back")}
           className="grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-accent"
         >
@@ -79,12 +79,12 @@ export function SettingsPage() {
           me={me}
           peers={peers}
           friends={friends}
-          onEditProfile={() => void navigate({ to: "/" })}
+          onEditProfile={() => void navigate({ to: "/chat" })}
           onOpenCallLog={() => setCallLogOpen(true)}
-          onOpenProfile={() => void navigate({ to: "/" })}
+          onOpenProfile={() => void navigate({ to: "/chat" })}
           onSignOut={async () => {
             await supabase.auth.signOut();
-            void navigate({ to: "/" });
+            void navigate({ to: "/chat" });
           }}
         />
       </div>
