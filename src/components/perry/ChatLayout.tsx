@@ -963,6 +963,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         </div>
 
         <div className="px-3 py-3">
+          <Link to="/search" className="mb-2 flex items-center justify-center gap-2 rounded-full border border-border bg-card py-1.5 text-xs font-medium text-primary hover:bg-accent">
+            <Search className="h-3.5 w-3.5" />{lang === "ar" ? "اكتشف أشخاص جدد" : "Find new people"}
+          </Link>
           <div className="relative">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
