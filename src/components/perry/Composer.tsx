@@ -49,7 +49,8 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       <Input
         ref={inputRef}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => { setValue(e.target.value); onTyping?.(e.target.value.length > 0); }}
+        onBlur={() => onTyping?.(false)}
         placeholder={placeholder}
         className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
       />
