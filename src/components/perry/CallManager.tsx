@@ -232,96 +232,93 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   const mm = String(Math.floor(duration / 60)).padStart(2, "0");
   const ss = String(duration % 60).padStart(2, "0");
 
+  const person = state.phase === "incoming" ? state.from : state.peer;
+  const isVideo = state.kind === "video";
+  const pillBtn = "h-12 w-12 rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25";
+  const endBtn = "h-14 w-14 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90";
+
   return (
-    <Dialog open onOpenChange={(o) => !o && cleanup(true)}>
-      <DialogContent className="max-w-md overflow-hidden border-0 p-0">
-        <div className="flex flex-col items-center gap-4 px-6 py-8 text-primary-foreground"
-          style={{ backgroundImage: "var(--gradient-primary)" }}>
+    <div role="dialog" aria-modal="true"
+      className="fixed inset-0 z-[100] flex flex-col text-white animate-in fade-in duration-300"
+      style={{ backgroundImage: "radial-gradient(circle at 50% 30%, color-mix(in oklch, var(--primary) 55%, black), oklch(0.12 0.02 270))" }}>
+      <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
-          <audio ref={remoteAudioRef} autoPlay className="hidden" />
+      <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        <div className="min-w-0">
+          <div className="truncate text-base font-semibold">{person.full_name}</div>
+          <div className="text-xs opacity-75">
+            {isVideo ? t("videoCall") : t("voiceCall")}
+            {state.phase === "in-call" ? ` · ${mm}:${ss}` : ` · ${t("calling")}…`}
+          </div>
+        </div>
+        {state.phase === "in-call" && (
+          <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[oklch(0.75_0.18_145)]" /> LIVE
+          </span>
+        )}
+      </header>
 
+      <main className="relative flex flex-1 items-center justify-center p-4">
+        {state.phase === "in-call" && isVideo ? (
+          <div className="grid h-full w-full max-w-6xl gap-3 md:grid-cols-2">
+            <div className="relative overflow-hidden rounded-3xl bg-black/60 ring-1 ring-white/10">
+              <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-cover" />
+              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">{person.full_name}</span>
+            </div>
+            <div className="relative hidden overflow-hidden rounded-3xl bg-black/60 ring-1 ring-white/10 md:block">
+              <video ref={localVideoRef} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" />
+              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">{t("you") || "You"}</span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-5">
+            <div className={state.phase === "in-call" ? "" : "rounded-full ring-4 ring-white/20 animate-pulse"}>
+              <div className="scale-[2.2] p-6"><PerryAvatar name={person.full_name} avatarUrl={person.avatar_url} size="lg" /></div>
+            </div>
+            <div className="mt-8 text-2xl font-semibold">{person.full_name}</div>
+            {state.phase === "outgoing" && isVideo && (
+              <video ref={localVideoRef} autoPlay playsInline muted
+                className="w-48 -scale-x-100 rounded-2xl bg-black/40" />
+            )}
+          </div>
+        )}
+      </main>
+
+      <footer className="flex justify-center px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="flex items-center gap-3 rounded-full bg-black/40 px-4 py-3 ring-1 ring-white/10 backdrop-blur-xl">
           {state.phase === "incoming" && (
             <>
-              <div className="text-xs uppercase tracking-widest opacity-80">
-                {state.kind === "video" ? t("videoCall") : t("voiceCall")}
-              </div>
-              <PerryAvatar name={state.from.full_name} avatarUrl={state.from.avatar_url} size="lg" />
-              <div className="text-xl font-semibold">{state.from.full_name}</div>
-              <div className="text-sm opacity-80">{t("calling")}…</div>
-              <div className="mt-2 flex gap-4">
-                <Button size="icon" onClick={() => cleanup(true)}
-                  className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
-                  aria-label={t("endCall")}>
-                  <PhoneOff className="h-6 w-6" />
-                </Button>
-                <Button size="icon" onClick={acceptCall}
-                  className="h-14 w-14 rounded-full bg-green-500 text-white hover:bg-green-600"
-                  aria-label={t("voiceCall")}>
-                  <Phone className="h-6 w-6" />
-                </Button>
-              </div>
+              <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
+                <PhoneOff className="h-6 w-6" />
+              </Button>
+              <Button size="icon" onClick={acceptCall} aria-label={t("voiceCall")}
+                className="h-14 w-14 rounded-full bg-[oklch(0.65_0.18_145)] text-white hover:bg-[oklch(0.6_0.18_145)]">
+                <Phone className="h-6 w-6" />
+              </Button>
             </>
           )}
-
           {state.phase === "outgoing" && (
+            <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
+              <PhoneOff className="h-6 w-6" />
+            </Button>
+          )}
+          {state.phase === "in-call" && (
             <>
-              <div className="text-xs uppercase tracking-widest opacity-80">
-                {state.kind === "video" ? t("videoCall") : t("voiceCall")}
-              </div>
-              <PerryAvatar name={state.peer.full_name} avatarUrl={state.peer.avatar_url} size="lg" />
-              <div className="text-xl font-semibold">{state.peer.full_name}</div>
-              <div className="text-sm opacity-80">{t("calling")}…</div>
-              {state.kind === "video" && (
-                <video ref={localVideoRef} autoPlay playsInline muted
-                  className="w-40 rounded-lg bg-black/30" />
+              <Button size="icon" onClick={toggleMute} className={pillBtn} aria-pressed={muted}>
+                {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              </Button>
+              {isVideo && (
+                <Button size="icon" onClick={toggleCam} className={pillBtn} aria-pressed={camOff}>
+                  {camOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
+                </Button>
               )}
-              <Button size="icon" onClick={() => cleanup(true)}
-                className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
-                aria-label={t("endCall")}>
+              <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
                 <PhoneOff className="h-6 w-6" />
               </Button>
             </>
           )}
-
-          {state.phase === "in-call" && (
-            <>
-              <div className="text-xs uppercase tracking-widest opacity-80">
-                {state.kind === "video" ? t("videoCall") : t("voiceCall")} · {mm}:{ss}
-              </div>
-              {state.kind === "video" ? (
-                <div className="relative w-full">
-                  <video ref={remoteVideoRef} autoPlay playsInline
-                    className="aspect-video w-full rounded-lg bg-black" />
-                  <video ref={localVideoRef} autoPlay playsInline muted
-                    className="absolute bottom-2 end-2 w-24 rounded-lg border-2 border-white/40 bg-black" />
-                </div>
-              ) : (
-                <>
-                  <PerryAvatar name={state.peer.full_name} avatarUrl={state.peer.avatar_url} size="lg" />
-                  <div className="text-xl font-semibold">{state.peer.full_name}</div>
-                </>
-              )}
-              <div className="mt-2 flex items-center gap-3">
-                <Button size="icon" variant="secondary" onClick={toggleMute}
-                  className="h-12 w-12 rounded-full">
-                  {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                </Button>
-                {state.kind === "video" && (
-                  <Button size="icon" variant="secondary" onClick={toggleCam}
-                    className="h-12 w-12 rounded-full">
-                    {camOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
-                  </Button>
-                )}
-                <Button size="icon" onClick={() => cleanup(true)}
-                  className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
-                  aria-label={t("endCall")}>
-                  <PhoneOff className="h-6 w-6" />
-                </Button>
-              </div>
-            </>
-          )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </footer>
+    </div>
   );
 }
