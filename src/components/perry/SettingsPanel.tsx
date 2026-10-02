@@ -4,6 +4,7 @@ import { usePerry, SKINS } from "@/lib/perry-context";
 import { Button } from "@/components/ui/button";
 import { PerryAvatar } from "./Avatar";
 import { ChatThemePicker } from "./ChatThemePicker";
+import { AccountExtras } from "./AccountExtras";
 import type { UseFriends } from "@/lib/friends";
 import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck, Palette, Wallpaper } from "lucide-react";
 import { toast } from "sonner";
@@ -189,6 +190,8 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
           </ul>
         )}
       </Section>
+
+      <AccountExtras me={me} peers={peers} />
 
       <Section title={t("account")}>
         <Row icon={<PhoneCall className="h-4 w-4" />} label={t("callHistory")} onClick={onOpenCallLog} />
