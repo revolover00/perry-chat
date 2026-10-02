@@ -32,6 +32,7 @@ import { VoicePlayer } from "./VoicePlayer";
 import { SecureImg, SecureVideo, SecureFileLink } from "./SecureMedia";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
+import { useTyping } from "@/lib/typing";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
 import { SettingsPanel } from "./SettingsPanel";
@@ -196,6 +197,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => { meRef.current = me; }, [me]);
 
   const friends = useFriends(me?.id ?? null, t);
+  const typing = useTyping(me?.id, active?.id);
 
   // Unfriending closes the open conversation right away (history is kept).
   useEffect(() => {
@@ -1128,7 +1130,9 @@ export function ChatLayout({ userId }: { userId: string }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{active.full_name}</div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {activeOnline
+                  {typing.peerTyping
+                    ? <span className="font-medium text-primary animate-pulse">{lang === "ar" ? "يكتب الآن…" : "typing…"}</span>
+                    : activeOnline
                     ? t("online")
                     : `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`}
                 </div>
@@ -1365,6 +1369,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                     editing={!!editingId}
                     onSend={handleComposerSend}
                     onStartRecord={startRecording}
+                    onTyping={typing.notify}
                   />
                 </div>
               )}
