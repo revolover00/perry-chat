@@ -11,4 +11,4 @@
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
 - [ ] 10. Account settings (username change 30d, password change, soft delete, data export)
 - [ ] 11. In-conversation search, pinned conversations, favorites tab
-- [ ] 12. Typing indicator + live translation
+- [~] 12. (typing done; translation pending) Typing indicator + live translation

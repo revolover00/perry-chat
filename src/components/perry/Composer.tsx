@@ -17,10 +17,11 @@ interface Props {
   editing: boolean;
   onSend: (text: string) => void;
   onStartRecord: () => void;
+  onTyping?: (on: boolean) => void;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { placeholder, sendLabel, micLabel, editing, onSend, onStartRecord },
+  { placeholder, sendLabel, micLabel, editing, onSend, onStartRecord, onTyping },
   ref,
 ) {
   const [value, setValue] = useState("");
@@ -38,6 +39,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     if (!editing && !value.trim()) return;
     onSend(value);
     setValue("");
+    onTyping?.(false);
   }
 
   const hasText = value.trim().length > 0 || editing;
@@ -47,7 +49,8 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       <Input
         ref={inputRef}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => { setValue(e.target.value); onTyping?.(e.target.value.length > 0); }}
+        onBlur={() => onTyping?.(false)}
         placeholder={placeholder}
         className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
       />
