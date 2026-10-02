@@ -7,8 +7,8 @@
 - [~] 5. (basic page done; banner upload/tabs pending) Full-screen profile page (banner upload, stats, tabs)
 - [x] 6. Full-screen call page (Discord-style grid + control pill)
 - [ ] 7. Pin messages (max 3) for 1:1 + groups
-- [ ] 8. Privacy settings (last-seen, read receipts, request policy, blocked list)
+- [~] 8. (blocked list done) Privacy settings (last-seen, read receipts, request policy, blocked list)
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
-- [ ] 10. Account settings (username change 30d, password change, soft delete, data export)
+- [~] 10. (password change + data export done) Account settings (username change 30d, password change, soft delete, data export)
 - [ ] 11. In-conversation search, pinned conversations, favorites tab
 - [~] 12. (typing done; translation pending) Typing indicator + live translation
