@@ -5,7 +5,7 @@
 - [x] 3. Dedicated `/search` page (move sidebar search logic)
 - [x] 4. Auth screen redesign (glass 3D tilt card, animated border, password toggle)
 - [~] 5. (basic page done; banner upload/tabs pending) Full-screen profile page (banner upload, stats, tabs)
-- [ ] 6. Full-screen call page (Discord-style grid + control pill)
+- [x] 6. Full-screen call page (Discord-style grid + control pill)
 - [ ] 7. Pin messages (max 3) for 1:1 + groups
 - [ ] 8. Privacy settings (last-seen, read receipts, request policy, blocked list)
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
