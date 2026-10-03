@@ -10,5 +10,5 @@
 - [~] 8. (blocked list done) Privacy settings (last-seen, read receipts, request policy, blocked list)
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
 - [~] 10. (password change + data export done) Account settings (username change 30d, password change, soft delete, data export)
-- [ ] 11. In-conversation search, pinned conversations, favorites tab
+- [~] 11. (pinned + favorites + unread filter done; in-chat search pending) In-conversation search, pinned conversations, favorites tab
 - [~] 12. (typing done; translation pending) Typing indicator + live translation
