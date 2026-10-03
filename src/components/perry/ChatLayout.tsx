@@ -709,6 +709,36 @@ export function ChatLayout({ userId }: { userId: string }) {
     );
   }, [messages, me, active, deletedForMe, chatQuery]);
 
+  // Pinned messages (max 3 per 1:1 conversation, enforced server-side)
+  const [pinIds, setPinIds] = useState<string[]>([]);
+  const pairKey = me && active ? [me.id, active.id].sort().join(":") : null;
+  const loadPins = useCallback(async () => {
+    if (!pairKey) { setPinIds([]); return; }
+    const { data } = await supabase.from("message_pins").select("message_id").eq("pair_key", pairKey).order("created_at");
+    setPinIds((data ?? []).map((r) => r.message_id));
+  }, [pairKey]);
+  useEffect(() => {
+    void loadPins();
+    if (!pairKey) return;
+    const ch = supabase.channel(`pins-${pairKey}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "message_pins" }, () => void loadPins())
+      .subscribe();
+    return () => { void supabase.removeChannel(ch); };
+  }, [pairKey, loadPins]);
+  async function togglePinMsg(id: string) {
+    const ar = lang === "ar";
+    if (pinIds.includes(id)) {
+      const { error } = await supabase.from("message_pins").delete().eq("message_id", id);
+      if (error) { toast.error(ar ? "تعذّر إلغاء التثبيت" : "Couldn't unpin"); return; }
+    } else {
+      if (pinIds.length >= 3) { toast.error(ar ? "يمكنك تثبيت 3 رسائل كحد أقصى" : "You can pin up to 3 messages"); return; }
+      const { error } = await supabase.from("message_pins").insert({ message_id: id, pair_key: "", pinned_by: me!.id });
+      if (error) { toast.error(error.message.includes("pin_limit") ? (ar ? "يمكنك تثبيت 3 رسائل كحد أقصى" : "You can pin up to 3 messages") : (ar ? "تعذّر التثبيت" : "Couldn't pin")); return; }
+    }
+    void loadPins();
+  }
+  const pinnedMsgs = pinIds.map((id) => messages.find((m) => m.id === id)).filter(Boolean) as Message[];
+
   const reactionsByMessage = useMemo(() => {
     const map = new Map<string, Reaction[]>();
     for (const r of reactions) {
@@ -1220,13 +1250,30 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </div>
               ) : (
                 <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+                  {pinnedMsgs.length > 0 && !chatQuery.trim() && (
+                    <div className="sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur">
+                      {pinnedMsgs.map((pm) => (
+                        <div key={pm.id} className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-accent">
+                          <PinIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                          <button className="min-w-0 flex-1 truncate text-start text-xs"
+                            onClick={() => document.getElementById(`msg-${pm.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
+                            {pm.message_type === "text" ? pm.content : `[${pm.message_type}]`}
+                          </button>
+                          <button onClick={() => void togglePinMsg(pm.id)} aria-label={lang === "ar" ? "إلغاء التثبيت" : "Unpin"}
+                            className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-muted">
+                            <CloseIcon className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {activeMessages.map((m, i) => {
                     const mine = m.sender_id === me.id;
                     const prev = activeMessages[i - 1];
                     const groupStart = !prev || prev.sender_id !== m.sender_id;
                     const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
                     return (
-                      <div key={m.id} className="contents">
+                      <div key={m.id} id={`msg-${m.id}`} className="flex flex-col gap-1.5">
                         {showDayDivider && (
                           <DateDivider label={getDayLabel(m.created_at, lang)} />
                         )}
@@ -1244,6 +1291,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                           onReact={(emoji) => toggleReaction(m.id, emoji)}
                           onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
                           onReply={() => setReplyingTo(m)}
+                          pinned={pinIds.includes(m.id)}
+                          onTogglePin={() => void togglePinMsg(m.id)}
                           onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                         />
                       </div>
@@ -1581,7 +1630,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 }
 
 function MessageBubble({
-  msg, mine, groupStart, lang, t, meId, peerName, myName, allMessages, reactions, onReact, onEdit, onDelete, onReply,
+  msg, mine, groupStart, lang, t, meId, peerName, myName, allMessages, reactions, onReact, onEdit, onDelete, onReply, pinned, onTogglePin,
 }: {
   msg: Message; mine: boolean; groupStart: boolean; lang: "en" | "ar";
   t: (k: any) => string; meId: string; reactions: Reaction[];
@@ -1589,6 +1638,7 @@ function MessageBubble({
   onReact: (emoji: string) => void;
   onEdit: () => void;
   onReply: () => void;
+  pinned?: boolean; onTogglePin?: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -1660,6 +1710,9 @@ function MessageBubble({
             onEdit={onEdit}
             onDelete={onDelete}
             t={t}
+            lang={lang}
+            pinned={pinned}
+            onTogglePin={msg.deleted_for_everyone ? undefined : onTogglePin}
           />
         </div>
         {repliedMsg && (
@@ -1779,11 +1832,12 @@ function MetaRow({ mine, msg, lang, t, seenTooltip }: {
 }
 
 function MessageMenu({
-  mine, canEdit, canCopy, onCopy, onReact, onReply, onEdit, onDelete, t,
+  mine, canEdit, canCopy, onCopy, onReact, onReply, onEdit, onDelete, t, pinned, onTogglePin, lang,
 }: {
   mine: boolean; canEdit: boolean; canCopy: boolean; onCopy: () => void;
   onReact: (emoji: string) => void;
   onReply: () => void; onEdit: () => void;
+  pinned?: boolean; onTogglePin?: () => void; lang?: "en" | "ar";
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
 }) {
@@ -1819,6 +1873,12 @@ function MessageMenu({
         <DropdownMenuItem onClick={onReply}>
           <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
         </DropdownMenuItem>
+        {onTogglePin && (
+          <DropdownMenuItem onClick={onTogglePin}>
+            <PinIcon className="h-4 w-4" />{" "}
+            {lang === "ar" ? (pinned ? "إلغاء التثبيت" : "تثبيت الرسالة") : (pinned ? "Unpin" : "Pin message")}
+          </DropdownMenuItem>
+        )}
         {canCopy && (
           <DropdownMenuItem onClick={onCopy}>
             <Copy className="h-4 w-4" /> {t("copyText")}
