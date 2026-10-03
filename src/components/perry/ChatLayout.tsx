@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pin as PinIcon, Star as StarIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 import { ChatThemePicker } from "./ChatThemePicker";
@@ -1819,24 +1820,63 @@ function MessageMenu({
   );
 }
 
-function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, lang, t, isProfileOnline }: {
+function useStoredSet(key: string) {
+  const [set, setSet] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    try { setSet(new Set(JSON.parse(localStorage.getItem(key) || "[]"))); } catch { /* ignore */ }
+  }, [key]);
+  const toggle = (id: string) => setSet((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    try { localStorage.setItem(key, JSON.stringify([...next])); } catch { /* ignore */ }
+    return next;
+  });
+  return [set, toggle] as const;
+}
+
+function ChatList({ rows: allRows, active, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, lang, t, isProfileOnline }: {
   rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
   onAvatar: (pid: string) => void;
   storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
   lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
 }) {
+  const [pinned, togglePin] = useStoredSet("perry:pinnedChats");
+  const [favs, toggleFav] = useStoredSet("perry:favoriteChats");
+  const [filter, setFilter] = useState<"all" | "unread" | "favs">("all");
+  const ar = lang === "ar";
+  const rows = allRows
+    .filter((r) => filter === "all" || (filter === "unread" ? r.unread > 0 : favs.has(r.peer.id)))
+    .sort((a, b) => Number(pinned.has(b.peer.id)) - Number(pinned.has(a.peer.id)));
+  const chips = (
+    <div className="flex gap-1.5 px-3 pb-2 pt-1">
+      {([["all", ar ? "الكل" : "All"], ["unread", ar ? "غير مقروءة" : "Unread"], ["favs", ar ? "المفضلة" : "Favorites"]] as const).map(([k, label]) => (
+        <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}
+          className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+            filter === k ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground hover:text-foreground")}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
   if (rows.length === 0) {
     return (
-      <div className="px-6 py-16 text-center">
-        <MessageCircle className="mx-auto h-10 w-10 text-muted-foreground/40" />
-        <div className="mt-4 text-sm font-medium">{t("noChats")}</div>
-        <div className="mt-1 text-xs text-muted-foreground">{t("noChatsHint")}</div>
-      </div>
+      <>
+        {allRows.length > 0 && chips}
+        <div className="px-6 py-16 text-center">
+          <MessageCircle className="mx-auto h-10 w-10 text-muted-foreground/40" />
+          <div className="mt-4 text-sm font-medium">{allRows.length > 0 ? (ar ? "لا توجد محادثات هنا" : "Nothing here") : t("noChats")}</div>
+          {allRows.length === 0 && <div className="mt-1 text-xs text-muted-foreground">{t("noChatsHint")}</div>}
+        </div>
+      </>
     );
   }
   return (
+    <>
+    {chips}
     <ul className="px-2 pb-4">
       {rows.map(({ peer, last, unread }) => {
+        const isPinned = pinned.has(peer.id);
+        const isFav = favs.has(peer.id);
         const preview = last.message_type === "image" ? "📷"
           : last.message_type === "voice" ? "🎙️"
           : last.message_type === "video" ? "🎬"
@@ -1863,7 +1903,11 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
               </StoryRing>
               <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
                 <div className="flex items-baseline justify-between gap-2">
-                  <div className="truncate text-sm font-semibold">{peer.full_name}</div>
+                  <div className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold">
+                    <span className="truncate">{peer.full_name}</span>
+                    {isPinned && <PinIcon className="h-3 w-3 shrink-0 text-primary" />}
+                    {isFav && <StarIcon className="h-3 w-3 shrink-0 fill-primary text-primary" />}
+                  </div>
                   <div className="shrink-0 text-[11px] text-muted-foreground">{formatTime(last.created_at, lang)}</div>
                 </div>
                 <div className="flex items-center justify-between gap-2">
@@ -1875,11 +1919,22 @@ function ChatList({ rows, active, onPick, onAvatar, storyOwners, seenStoryOwners
                   )}
                 </div>
               </button>
+              <div className="flex shrink-0 flex-col gap-0.5">
+                <button onClick={() => togglePin(peer.id)} aria-label={ar ? (isPinned ? "إلغاء التثبيت" : "تثبيت") : (isPinned ? "Unpin" : "Pin")}
+                  className={cn("grid h-6 w-6 place-items-center rounded-full hover:bg-muted", isPinned ? "text-primary" : "text-muted-foreground/60")}>
+                  <PinIcon className="h-3.5 w-3.5" />
+                </button>
+                <button onClick={() => toggleFav(peer.id)} aria-label={ar ? "المفضلة" : "Favorite"}
+                  className={cn("grid h-6 w-6 place-items-center rounded-full hover:bg-muted", isFav ? "text-primary" : "text-muted-foreground/60")}>
+                  <StarIcon className={cn("h-3.5 w-3.5", isFav && "fill-primary")} />
+                </button>
+              </div>
             </div>
           </li>
         );
       })}
     </ul>
+    </>
   );
 }
 
