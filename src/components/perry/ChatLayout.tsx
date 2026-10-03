@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pin as PinIcon, Star as StarIcon } from "lucide-react";
+import { Pin as PinIcon, Star as StarIcon, X as CloseIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 import { ChatThemePicker } from "./ChatThemePicker";
@@ -693,15 +693,21 @@ export function ChatLayout({ userId }: { userId: string }) {
   }, [me, messages, peers, deletedForMe, blockedPeers, friends.friendIds]);
 
 
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatQuery, setChatQuery] = useState("");
+  useEffect(() => { setChatSearchOpen(false); setChatQuery(""); }, [active?.id]);
+
   const activeMessages = useMemo(() => {
     if (!me || !active) return [];
+    const q = chatQuery.trim().toLowerCase();
     return messages.filter(
       (m) =>
         !deletedForMe.has(m.id) &&
         ((m.sender_id === me.id && m.receiver_id === active.id) ||
-         (m.sender_id === active.id && m.receiver_id === me.id)),
+         (m.sender_id === active.id && m.receiver_id === me.id)) &&
+        (!q || (m.message_type === "text" && !m.deleted_for_everyone && m.content.toLowerCase().includes(q))),
     );
-  }, [messages, me, active, deletedForMe]);
+  }, [messages, me, active, deletedForMe, chatQuery]);
 
   const reactionsByMessage = useMemo(() => {
     const map = new Map<string, Reaction[]>();
@@ -1139,6 +1145,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </div>
               </div>
               <Button variant="ghost" size="icon" className="rounded-full"
+                onClick={() => setChatSearchOpen((v) => !v)} aria-label={lang === "ar" ? "بحث في المحادثة" : "Search in chat"}>
+                <Search className="h-4 w-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="rounded-full"
                 onClick={() => active && setPendingCall({ peer: active, kind: "audio" })} aria-label={t("voiceCall")}>
                 <Phone className="h-4 w-4" />
               </Button>
@@ -1173,6 +1183,21 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
+            {chatSearchOpen && (
+              <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-2">
+                <Search className="h-4 w-4 text-muted-foreground" />
+                <Input autoFocus value={chatQuery} onChange={(e) => setChatQuery(e.target.value)}
+                  placeholder={lang === "ar" ? "ابحث في هذه المحادثة…" : "Search this chat…"}
+                  className="h-8 border-0 bg-muted" />
+                {chatQuery.trim() && (
+                  <span className="shrink-0 text-xs text-muted-foreground">{activeMessages.length}</span>
+                )}
+                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"
+                  onClick={() => { setChatSearchOpen(false); setChatQuery(""); }} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
+                  <CloseIcon className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
             {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) && (
               <div className="flex items-center justify-center gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
                 <Ban className="h-3.5 w-3.5" /> {t("cannotMessage")}
