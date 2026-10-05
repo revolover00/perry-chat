@@ -5,6 +5,7 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
 
 // Inside preview sandbox: nitro preset is forced to cloudflare-module (preview/publish on .example.app).
 // Outside preview (e.g. Vercel CI building the cloned repo): nitro runs with the `vercel` preset below,
@@ -15,5 +16,8 @@ export default defineConfig({
   },
   nitro: {
     preset: "vercel",
+  },
+  vite: {
+    plugins: [mcpPlugin()],
   },
 });
