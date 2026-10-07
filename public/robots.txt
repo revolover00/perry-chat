@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://perry-chat.vercel.app/sitemap.xml
