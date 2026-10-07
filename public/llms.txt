@@ -1,0 +1,9 @@
+# Perry Chat
+
+> Perry is a private, bilingual (Arabic & English) chat app with friends, stories, groups, and voice/video calls.
+
+Perry supports right-to-left Arabic and English, dark and light modes, 12 color themes, 24-hour stories, GIFs, voice notes, and media sharing. Messaging is limited to accepted friends.
+
+## Pages
+
+- [Chat](/chat): Sign in or create an account and start chatting.
