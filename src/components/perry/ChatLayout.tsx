@@ -1744,7 +1744,7 @@ function MessageBubble({
             <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
               <SecureImg
                 url={msg.media_url}
-                alt={msg.content || "gif"}
+                alt={msg.content || "Animated GIF in chat"}
                 loading="lazy"
                 className="block h-auto w-[220px] max-w-full object-cover"
               />

@@ -218,7 +218,7 @@ export function AuthScreen() {
           <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
             <img src={perryLogo.url} alt={t("appName")} className="h-full w-full object-contain" />
           </div>
-          <h1 className="text-4xl font-bold tracking-tight">{t("appName")}</h1>
+          <h1 className="text-4xl font-bold tracking-tight">{t("appName")}<span className="sr-only"> — Fast, private bilingual chat</span></h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("tagline")}</p>
         </div>
 
