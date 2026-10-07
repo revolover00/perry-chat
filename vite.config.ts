@@ -16,8 +16,11 @@ export default defineConfig({
   },
   nitro: {
     preset: "vercel",
+    rollupConfig: { external: ["cloudflare:workers"] },
   },
   vite: {
     plugins: [mcpPlugin()],
+    // mcp-js lazily imports "cloudflare:workers" inside a try/catch; on Vercel it must stay unresolved.
+    build: { rollupOptions: { external: ["cloudflare:workers"] } },
   },
 });
