@@ -206,27 +206,29 @@ export function ChatLayout({ userId }: { userId: string }) {
     if (!friends.friendIds.has(active.id)) setActive(null);
   }, [friends.loaded, friends.friendIds, active]);
 
-  // URL <-> open conversation sync (/chat, /chat/$conversationId, g:<id> for groups)
+  // The URL is authoritative; selection never writes back from an effect.
   const navigate = useNavigate();
-  const initialOpenedRef = useRef(false);
-  useEffect(() => {
-    if (initialOpenedRef.current || !me || !initialConversationId) return;
-    initialOpenedRef.current = true;
-    if (initialConversationId.startsWith("g:")) setActiveGroupId(initialConversationId.slice(2));
-    else void openChatById(initialConversationId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, initialConversationId]);
   useEffect(() => {
     if (!me) return;
-    if (initialConversationId && !initialOpenedRef.current) return;
-    initialOpenedRef.current = true;
-    const target = activeGroupId ? `g:${activeGroupId}` : active?.id ?? null;
-    if (target === (initialConversationId ?? null)) return;
-    if (target) void navigate({ to: "/chat/$conversationId", params: { conversationId: target }, replace: true });
-    else void navigate({ to: "/chat", replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me, active?.id, activeGroupId]);
-
+    let cancelled = false;
+    setActive(null);
+    setActiveGroupId(null);
+    if (!initialConversationId) return;
+    if (initialConversationId.startsWith("g:")) {
+      setActiveGroupId(initialConversationId.slice(2));
+      return;
+    }
+    setLoadingChat(true);
+    void supabase.from("profiles").select("*").eq("id", initialConversationId).maybeSingle().then(({ data }) => {
+      if (cancelled) return;
+      if (data) {
+        setActive(data as Profile);
+        setPeers((prev) => ({ ...prev, [data.id]: data as Profile }));
+      }
+      setLoadingChat(false);
+    });
+    return () => { cancelled = true; };
+  }, [me?.id, initialConversationId]);
 
   const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
     if (syncInFlightRef.current) return;
@@ -338,21 +340,13 @@ export function ChatLayout({ userId }: { userId: string }) {
   }
 
   function openPeerProfile(pid: string) {
-    if (pid === me?.id) { setProfileOpen(true); return; }
-    setPeerProfileId(pid);
+    void navigate({ to: "/profile/$userId", params: { userId: pid } });
   }
 
-  /** Opens a chat by profile id, fetching the profile when it isn't cached yet. */
   async function openChatById(pid: string) {
     if (!pid || pid === me?.id) return;
-    let peer = peers[pid] ?? null;
-    if (!peer) {
-      const { data } = await supabase.from("profiles").select("*").eq("id", pid).maybeSingle();
-      if (!data) return;
-      peer = data as Profile;
-    }
     setSidebarTab("chats");
-    await openChat(peer);
+    void navigate({ to: "/chat/$conversationId", params: { conversationId: pid } });
   }
 
   // Notifications permission
@@ -765,26 +759,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   }, [active?.id, activeMessages, me?.id]);
 
   async function openChat(peer: Profile) {
-    setActive(peer);
-    setActiveGroupId(null);
     setSearch("");
     setSearchResults([]);
-    setLoadingChat(true);
-    setPeers((p) => ({ ...p, [peer.id]: peer }));
-    if (me) {
-      const now = new Date().toISOString();
-      await supabase.from("messages")
-        .update({ is_read: true, read_at: now })
-        .eq("sender_id", peer.id).eq("receiver_id", me.id).eq("is_read", false);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.sender_id === peer.id && m.receiver_id === me.id && !m.is_read
-            ? { ...m, is_read: true, read_at: now }
-            : m,
-        ),
-      );
-    }
-    setLoadingChat(false);
+    await navigate({ to: "/chat/$conversationId", params: { conversationId: peer.id } });
   }
 
   async function sendMessage(opts: {
@@ -976,13 +953,13 @@ export function ChatLayout({ userId }: { userId: string }) {
       <aside
         className={cn(
           "flex h-full w-full flex-col border-e border-border bg-[var(--sidebar)] md:w-[360px] md:shrink-0",
-          active && "hidden md:flex",
+          (active || activeGroupId) && "hidden md:flex",
         )}
       >
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <button onClick={() => setProfileOpen(true)} className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+          <Link to="/profile/$userId" params={{ userId: me.id }} className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
             <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
-          </button>
+          </Link>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{me.full_name}</div>
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
@@ -1029,7 +1006,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           {(["chats", "requests", "settings"] as const).map((tab) => (
             <button
               key={tab}
-              onClick={() => setSidebarTab(tab)}
+              onClick={() => tab === "settings" ? void navigate({ to: "/settings" }) : setSidebarTab(tab)}
               className={cn(
                 "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -1052,33 +1029,12 @@ export function ChatLayout({ userId }: { userId: string }) {
         </div>
 
         <div className="scrollbar-thin flex-1 overflow-y-auto">
-          {sidebarTab === "settings" ? (
-            <>
-              <div className="px-2 pt-3">
-                <Link
-                  to="/settings"
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
-                >
-                  <SettingsIcon className="h-4 w-4 text-primary" />
-                  {t("openSettings")}
-                </Link>
-              </div>
-              <SettingsPanel
-                me={me as any}
-                peers={peers as any}
-                friends={friends}
-                onEditProfile={() => setProfileOpen(true)}
-                onOpenCallLog={() => setCallLogOpen(true)}
-                onOpenProfile={(pid) => setPeerProfileId(pid)}
-                onSignOut={signOut}
-              />
-            </>
-          ) : sidebarTab === "requests" ? (
+          {sidebarTab === "requests" ? (
             <FriendsPanel
               meId={me.id}
               friends={friends}
               onOpenChat={(pid) => void openChatById(pid)}
-              onOpenProfile={(pid) => setPeerProfileId(pid)}
+              onOpenProfile={openPeerProfile}
               t={t}
             />
           ) : search.trim() ? (
@@ -1103,7 +1059,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                     {groups.map((g) => (
                       <li key={g.id}>
                         <button
-                          onClick={() => { setActive(null); setActiveGroupId(g.id); }}
+                          onClick={() => void navigate({ to: "/chat/$conversationId", params: { conversationId: `g:${g.id}` } })}
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                             activeGroupId === g.id && "bg-accent",
@@ -1143,17 +1099,17 @@ export function ChatLayout({ userId }: { userId: string }) {
           authUserId={userId}
           lang={lang}
           t={t}
-          onBack={() => setActiveGroupId(null)}
+          onBack={() => void navigate({ to: "/chat" })}
           onOpenSettings={() => setGroupSettingsId(activeGroupId)}
         />
       ) : (
-      <main className={cn("flex h-full flex-1 flex-col", !active && "hidden md:flex")}>
+      <main className={cn("flex h-full flex-1 flex-col", !(active || activeGroupId) && "hidden md:flex")}>
         {active ? (
           <>
             {/* Header */}
             <div className="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
               <Button variant="ghost" size="icon" className="md:hidden rounded-full"
-                onClick={() => setActive(null)} aria-label="Back">
+                onClick={() => void navigate({ to: "/chat" })} aria-label={t("back")}>
                 <ArrowLeft className="h-4 w-4 rtl-flip" />
               </Button>
               <StoryRing
@@ -1611,7 +1567,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         open={groupCreateOpen}
         onOpenChange={setGroupCreateOpen}
         meProfileId={me.id}
-        onCreated={(gid) => { setActive(null); setActiveGroupId(gid); }}
+        onCreated={(gid) => void navigate({ to: "/chat/$conversationId", params: { conversationId: `g:${gid}` } })}
         t={t}
       />
       <GroupSettingsSheet
