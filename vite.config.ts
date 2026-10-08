@@ -16,7 +16,6 @@ export default defineConfig({
   },
   nitro: {
     preset: "vercel",
-    rollupConfig: { external: ["cloudflare:workers"] },
   },
   vite: {
     plugins: [mcpPlugin()],
