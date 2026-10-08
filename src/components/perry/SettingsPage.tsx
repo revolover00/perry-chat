@@ -79,9 +79,9 @@ export function SettingsPage() {
           me={me}
           peers={peers}
           friends={friends}
-          onEditProfile={() => void navigate({ to: "/chat" })}
+          onEditProfile={() => void navigate({ to: "/profile/$userId", params: { userId: me.id } })}
           onOpenCallLog={() => setCallLogOpen(true)}
-          onOpenProfile={() => void navigate({ to: "/chat" })}
+          onOpenProfile={(pid) => void navigate({ to: "/profile/$userId", params: { userId: pid } })}
           onSignOut={async () => {
             await supabase.auth.signOut();
             void navigate({ to: "/chat" });
