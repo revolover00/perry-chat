@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ChatRouteImport } from './routes/chat'
+import { Route as Googlee121b36d3a974ce8DothtmlRouteImport } from './routes/googlee121b36d3a974ce8[.]html'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -30,6 +31,12 @@ const ChatRoute = ChatRouteImport.update({
   path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Googlee121b36d3a974ce8DothtmlRoute =
+  Googlee121b36d3a974ce8DothtmlRouteImport.update({
+    id: '/googlee121b36d3a974ce8.html',
+    path: '/googlee121b36d3a974ce8.html',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
@@ -75,6 +82,7 @@ const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/chat': typeof ChatRouteWithChildren
+  '/googlee121b36d3a974ce8.html': typeof Googlee121b36d3a974ce8DothtmlRoute
   '/mcp': typeof McpRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -86,6 +94,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/googlee121b36d3a974ce8.html': typeof Googlee121b36d3a974ce8DothtmlRoute
   '/mcp': typeof McpRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -99,6 +108,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/chat': typeof ChatRouteWithChildren
+  '/googlee121b36d3a974ce8.html': typeof Googlee121b36d3a974ce8DothtmlRoute
   '/mcp': typeof McpRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/chat'
+    | '/googlee121b36d3a974ce8.html'
     | '/mcp'
     | '/search'
     | '/settings'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/googlee121b36d3a974ce8.html'
     | '/mcp'
     | '/search'
     | '/settings'
@@ -136,6 +148,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/chat'
+    | '/googlee121b36d3a974ce8.html'
     | '/mcp'
     | '/search'
     | '/settings'
@@ -149,6 +162,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ChatRoute: typeof ChatRouteWithChildren
+  Googlee121b36d3a974ce8DothtmlRoute: typeof Googlee121b36d3a974ce8DothtmlRoute
   McpRoute: typeof McpRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
@@ -171,6 +185,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/googlee121b36d3a974ce8.html': {
+      id: '/googlee121b36d3a974ce8.html'
+      path: '/googlee121b36d3a974ce8.html'
+      fullPath: '/googlee121b36d3a974ce8.html'
+      preLoaderRoute: typeof Googlee121b36d3a974ce8DothtmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mcp': {
@@ -247,6 +268,7 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ChatRoute: ChatRouteWithChildren,
+  Googlee121b36d3a974ce8DothtmlRoute: Googlee121b36d3a974ce8DothtmlRoute,
   McpRoute: McpRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
