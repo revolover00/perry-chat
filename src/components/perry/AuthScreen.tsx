@@ -1,3 +1,4 @@
+import { motion, useMotionValue, useTransform, useReducedMotion } from "framer-motion";
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ThemeToggle } from "./ThemeToggle";
-import { Loader2, ShieldCheck, Copy, Eye, EyeOff } from "lucide-react";
+import { Loader2, ShieldCheck, Copy, Eye, EyeOff, UserRound, LockKeyhole, KeyRound, AtSign } from "lucide-react";
 import perryLogo from "@/assets/perry-logo.jpeg.asset.json";
 import { toast } from "sonner";
 
@@ -40,6 +41,11 @@ export function AuthScreen() {
   const doRecover = useServerFn(resetWithRecoveryCode);
 
   const ar = lang === "ar";
+  const reducedMotion = useReducedMotion();
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const rotateY = useTransform(pointerX, [-0.5, 0.5], [-5, 5]);
+  const rotateX = useTransform(pointerY, [-0.5, 0.5], [5, -5]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -200,31 +206,30 @@ export function AuthScreen() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
-      {/* Ambient glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-40"
-        style={{
-          background:
-            "radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--primary) 30%, transparent), transparent 60%)",
-        }}
-      />
       <div className="absolute end-4 top-4 z-10">
         <ThemeToggle />
       </div>
 
-      <div className="relative z-10 w-full max-w-md">
+      <div className="relative z-10 w-full max-w-md auth-perspective">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
+          <motion.div initial={reducedMotion ? false : { opacity: 0, y: -18, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 18 }} className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
             <img src={perryLogo.url} alt={t("appName")} className="h-full w-full object-contain" />
-          </div>
+          </motion.div>
           <h1 className="text-4xl font-bold tracking-tight">{t("appName")}<span className="sr-only"> — Fast, private bilingual chat</span></h1>
           <p className="mt-2 text-sm text-muted-foreground">{t("tagline")}</p>
         </div>
 
 
-        <div className="rounded-3xl bg-gradient-to-br from-primary/60 via-border to-primary/30 p-px shadow-[var(--shadow-soft)]">
-        <div className="rounded-3xl bg-card/80 p-6 backdrop-blur-xl sm:p-8">
+        <motion.div className="auth-glass relative rounded-3xl border border-border bg-card/80 p-6 backdrop-blur-xl sm:p-8"
+          style={{ rotateX: reducedMotion ? 0 : rotateX, rotateY: reducedMotion ? 0 : rotateY }}
+          onPointerMove={(event) => {
+            if (event.pointerType !== "mouse" || reducedMotion) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            pointerX.set((event.clientX - rect.left) / rect.width - 0.5);
+            pointerY.set((event.clientY - rect.top) / rect.height - 0.5);
+          }}
+          onPointerLeave={() => { pointerX.set(0); pointerY.set(0); }}>
+          <span className="auth-beam" aria-hidden="true" />
           <h2 className="text-xl font-semibold">
             {mode === "signin"
               ? t("welcomeBack")
@@ -239,25 +244,33 @@ export function AuthScreen() {
             {mode === "signup" && (
               <div className="space-y-1.5">
                 <Label htmlFor="fullName">{t("fullName")}</Label>
+                <div className="relative">
+                <UserRound aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="fullName"
+                  className="auth-input ps-10"
                   autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   required
                 />
               </div>
+              </div>
             )}
             <div className="space-y-1.5">
               <Label htmlFor="username">{t("username")}</Label>
-              <Input
+              <div className="relative">
+                <AtSign aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
                 id="username"
+                  className="auth-input ps-10"
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="layla"
                 required
               />
+              </div>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">{t("password")}</Label>
@@ -265,7 +278,7 @@ export function AuthScreen() {
               <Input
                 id="password"
                 type={showPw ? "text" : "password"}
-                className="pe-10"
+                className="auth-input ps-10 pe-10"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -275,10 +288,10 @@ export function AuthScreen() {
                 type="button"
                 onClick={() => setShowPw((v) => !v)}
                 aria-label={showPw ? (ar ? "إخفاء كلمة السر" : "Hide password") : ar ? "إظهار كلمة السر" : "Show password"}
-                className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground hover:text-foreground"
+                className="absolute inset-y-0 end-0 h-full w-10 text-muted-foreground hover:text-foreground"
               >
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+              </Button>
               </div>
               {mode !== "signin" && (
                 <p className="text-[11px] text-muted-foreground">
@@ -292,14 +305,17 @@ export function AuthScreen() {
             {mode === "recover" && (
               <div className="space-y-1.5">
                 <Label htmlFor="code">{ar ? "كود الاسترجاع" : "Recovery code"}</Label>
+                <div className="relative">
+                <KeyRound aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="code"
                   value={recoveryInput}
                   onChange={(e) => setRecoveryInput(e.target.value)}
                   placeholder="ABC-123"
-                  className="font-mono tracking-widest"
+                  className="auth-input ps-10 font-mono"
                   required
                 />
+              </div>
               </div>
             )}
 
@@ -314,7 +330,7 @@ export function AuthScreen() {
             <Button
               type="submit"
               disabled={loading}
-              className="h-11 w-full rounded-xl text-base font-medium shadow-[var(--shadow-soft)]"
+              className="auth-submit h-11 w-full rounded-xl text-base font-medium shadow-[var(--shadow-soft)]"
               style={{ backgroundImage: "var(--gradient-primary)" }}
             >
               {loading ? (
@@ -331,17 +347,17 @@ export function AuthScreen() {
 
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {mode === "signup" ? t("haveAccount") : t("noAccount")}{" "}
-            <button
+            <Button variant="link"
               type="button"
               onClick={() => setMode((m) => (m === "signup" ? "signin" : "signup"))}
               className="font-medium text-primary hover:underline"
             >
               {mode === "signup" ? t("signIn") : t("signUp")}
-            </button>
+            </Button>
           </p>
 
           <p className="mt-2 text-center text-sm">
-            <button
+            <Button variant="link"
               type="button"
               onClick={() => setMode((m) => (m === "recover" ? "signin" : "recover"))}
               className="text-xs text-muted-foreground hover:underline"
@@ -353,10 +369,9 @@ export function AuthScreen() {
                 : ar
                   ? "نسيت كلمة السر؟ استخدم كود استرجاع"
                   : "Forgot password? Use a recovery code"}
-            </button>
+            </Button>
           </p>
-        </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
