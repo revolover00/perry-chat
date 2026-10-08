@@ -1028,3 +1028,16 @@ html.dark[data-skin="magenta"] {
   --sidebar-ring: oklch(0.68 0.21 330);
   --gradient-primary: linear-gradient(135deg, oklch(0.6000000000000001 0.21 316), oklch(0.78 0.168 348));
 }
+
+/* Skin-aware authentication surfaces and motion. */
+.auth-perspective { perspective: 1100px; }
+.auth-glass { isolation: isolate; box-shadow: var(--shadow-soft), 0 20px 70px color-mix(in oklch, var(--primary) 12%, transparent); }
+.auth-beam { position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; background: conic-gradient(from var(--auth-angle), transparent 72%, var(--primary) 88%, var(--primary-glow) 95%, transparent); mask: linear-gradient(var(--foreground) 0 0) content-box, linear-gradient(var(--foreground) 0 0); mask-composite: exclude; animation: auth-orbit 5s linear infinite; }
+@property --auth-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes auth-orbit { to { --auth-angle: 360deg; } }
+.auth-input { background: color-mix(in oklch, var(--background) 65%, transparent); transition: box-shadow 180ms, border-color 180ms; }
+.auth-input:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklch, var(--primary) 18%, transparent), 0 0 22px color-mix(in oklch, var(--primary) 12%, transparent); }
+.auth-submit { position: relative; overflow: hidden; }
+.auth-submit::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, color-mix(in oklch, var(--primary-foreground) 25%, transparent) 50%, transparent 70%); transform: translateX(-120%); animation: auth-shimmer 4s ease-in-out infinite; }
+@keyframes auth-shimmer { 60%, 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .auth-beam, .auth-submit::after { animation: none; } .auth-input { transition: none; } }

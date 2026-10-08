@@ -6,6 +6,8 @@ import { useFriends } from "@/lib/friends";
 import { useMe, type MeLite } from "@/lib/use-me";
 import { PerryAvatar } from "./Avatar";
 import { FriendButton } from "./FriendButton";
+import { ProfileEditor } from "./ProfileEditor";
+import { SpotifyCard } from "./SpotifyCard";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, Loader2, MessageCircle, Users } from "lucide-react";
 
@@ -13,11 +15,12 @@ export function ProfilePage({ userId }: { userId: string }) {
   const { t, dir, lang } = usePerry();
   const me = useMe();
   const friends = useFriends(me?.id ?? null, t as any);
+  const [editing, setEditing] = useState(false);
   const [p, setP] = useState<MeLite | null | undefined>(undefined);
   const ar = lang === "ar";
 
   useEffect(() => {
-    void supabase.from("profiles").select("id, full_name, username, avatar_url, bio")
+    void supabase.from("profiles").select("*")
       .eq("id", userId).maybeSingle().then(({ data }) => setP((data as MeLite) ?? null));
   }, [userId]);
 
@@ -56,7 +59,7 @@ export function ProfilePage({ userId }: { userId: string }) {
         )}
         <div className="mt-5 flex flex-wrap gap-2">
           {isMe ? (
-            <Button asChild className="rounded-full"><Link to="/settings">{t("settings")}</Link></Button>
+            <><Button onClick={() => setEditing((v) => !v)}>{t("editProfile")}</Button><Button asChild variant="outline"><Link to="/settings">{t("settings")}</Link></Button></>
           ) : (
             <>
               <FriendButton friends={friends} pid={p.id} t={t as any} size="default" />
@@ -71,6 +74,16 @@ export function ProfilePage({ userId }: { userId: string }) {
           )}
         </div>
       </div>
+      {isMe && editing && <OwnProfileEditor profile={p} onUpdated={setP} onClose={() => setEditing(false)} />}
+      {"spotify_track_url" in p && typeof p.spotify_track_url === "string" && <div className="px-5 py-6"><SpotifyCard url={p.spotify_track_url} /></div>}
     </div>
   );
+}
+
+function OwnProfileEditor({ profile, onUpdated, onClose }: { profile: MeLite; onUpdated: (p: MeLite) => void; onClose: () => void }) {
+  const { t } = usePerry();
+  const [authId, setAuthId] = useState<string | null>(null);
+  useEffect(() => { void supabase.auth.getSession().then(({ data }) => setAuthId(data.session?.user.id ?? null)); }, []);
+  if (!authId) return null;
+  return <ProfileEditor open onOpenChange={(open) => !open && onClose()} me={profile} userId={authId} onUpdated={onUpdated} t={t} />;
 }
