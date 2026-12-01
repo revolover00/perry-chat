@@ -284,8 +284,10 @@ export function AuthScreen() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowPw((v) => !v)}
                 aria-label={showPw ? (ar ? "إخفاء كلمة السر" : "Hide password") : ar ? "إظهار كلمة السر" : "Show password"}
                 className="absolute inset-y-0 end-0 h-full w-10 text-muted-foreground hover:text-foreground"
