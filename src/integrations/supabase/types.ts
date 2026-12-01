@@ -455,6 +455,7 @@ export type Database = {
           id: string
           is_online: boolean
           last_seen: string
+          preferred_language: string
           spotify_track_artist: string | null
           spotify_track_image: string | null
           spotify_track_title: string | null
@@ -471,6 +472,7 @@ export type Database = {
           id?: string
           is_online?: boolean
           last_seen?: string
+          preferred_language?: string
           spotify_track_artist?: string | null
           spotify_track_image?: string | null
           spotify_track_title?: string | null
@@ -487,6 +489,7 @@ export type Database = {
           id?: string
           is_online?: boolean
           last_seen?: string
+          preferred_language?: string
           spotify_track_artist?: string | null
           spotify_track_image?: string | null
           spotify_track_title?: string | null
