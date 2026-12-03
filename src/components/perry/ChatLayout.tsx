@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 import { ChatThemePicker } from "./ChatThemePicker";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
@@ -51,6 +52,7 @@ import { playMessageSound, primeAudio } from "@/lib/sounds";
 import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
 import { uploadErrorMessage, sanitizeText, genericError, fullNameSchema, bioSchema, isSpotifyUrl } from "@/lib/security";
 import { fetchSpotifyMeta } from "@/lib/spotify";
+import { translateChatDraft } from "@/lib/translation.functions";
 
 const STICKERS = [
   "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
@@ -71,6 +73,7 @@ interface Profile {
   is_online: boolean;
   last_seen: string;
   auth_user_id: string | null;
+  preferred_language: string;
 }
 
 interface Message {
@@ -148,6 +151,7 @@ function DateDivider({ label }: { label: string }) {
 export function ChatLayout({ userId }: { userId: string }) {
   const initialConversationId = (useParams({ strict: false }) as { conversationId?: string }).conversationId;
   const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
+  const translateDraft = useServerFn(translateChatDraft);
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -836,6 +840,25 @@ export function ChatLayout({ userId }: { userId: string }) {
     }
   }
 
+  async function handleTranslateDraft(text: string): Promise<string | null> {
+    if (!active) return null;
+    try {
+      const result = await translateDraft({ data: { text, recipientProfileId: active.id } });
+      if (result.ok) return result.text;
+
+      const message = result.code === "rate_limited"
+        ? lang === "ar" ? "طلبات ترجمة كثيرة؛ جرّب بعد قليل." : "Too many translation requests. Try again shortly."
+        : result.code === "payment_required"
+          ? lang === "ar" ? "الترجمة غير متاحة حاليًا؛ حاول لاحقًا." : "Translation is unavailable right now. Try again later."
+          : lang === "ar" ? "تعذرت الترجمة. النص الأصلي لم يتغير." : "Couldn't translate. Your original text is unchanged.";
+      toast.error(message);
+      return null;
+    } catch {
+      toast.error(lang === "ar" ? "تعذرت الترجمة. النص الأصلي لم يتغير." : "Couldn't translate. Your original text is unchanged.");
+      return null;
+    }
+  }
+
   async function toggleReaction(messageId: string, emoji: string) {
     if (!me) return;
     const existing = reactions.find((r) => r.message_id === messageId && r.profile_id === me.id && r.emoji === emoji);
@@ -1397,10 +1420,14 @@ export function ChatLayout({ userId }: { userId: string }) {
                     placeholder={editingId ? t("edit") : t("typeMessage")}
                     sendLabel={t("send")}
                     micLabel={t("recordVoice")}
+                    translateLabel={lang === "ar"
+                      ? active.preferred_language === "ar" ? "ترجمة للعربية" : "ترجمة للإنجليزية"
+                      : active.preferred_language === "ar" ? "Translate to Arabic" : "Translate to English"}
                     editing={!!editingId}
                     onSend={handleComposerSend}
                     onStartRecord={startRecording}
                     onTyping={typing.notify}
+                    onTranslate={handleTranslateDraft}
                   />
                 </div>
               )}

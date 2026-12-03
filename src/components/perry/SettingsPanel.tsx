@@ -17,6 +17,7 @@ interface Lite {
   avatar_url: string | null;
   bio?: string | null;
   allow_group_add?: string;
+  preferred_language?: string;
 }
 
 interface Props {
@@ -62,11 +63,31 @@ function Row({ icon, label, children, onClick }: {
 export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog, onOpenProfile, onSignOut }: Props) {
   const { t, lang, setLang, theme, toggleTheme, skin, setSkin, chatTheme, setChatTheme } = usePerry();
   const [allowAdd, setAllowAdd] = useState(me.allow_group_add ?? "friends");
+  const [translationLanguage, setTranslationLanguage] = useState<"en" | "ar">(
+    me.preferred_language === "ar" ? "ar" : "en",
+  );
+  const [savingTranslationLanguage, setSavingTranslationLanguage] = useState(false);
 
   async function updateAllowAdd(value: string) {
     setAllowAdd(value);
     const { error } = await supabase.from("profiles").update({ allow_group_add: value } as any).eq("id", me.id);
     if (error) { toast.error(error.message); return; }
+    toast.success(t("saved"));
+  }
+
+  async function updateTranslationLanguage(value: "en" | "ar") {
+    if (value === translationLanguage || savingTranslationLanguage) return;
+    setSavingTranslationLanguage(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ preferred_language: value })
+      .eq("id", me.id);
+    setSavingTranslationLanguage(false);
+    if (error) {
+      toast.error(lang === "ar" ? "تعذر حفظ اللغة المفضلة." : "Couldn't save the preferred language.");
+      return;
+    }
+    setTranslationLanguage(value);
     toast.success(t("saved"));
   }
 
@@ -107,6 +128,24 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
               >
                 {l === "ar" ? "العربية" : "English"}
               </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={<Languages className="h-4 w-4" />} label={lang === "ar" ? "لغة الترجمة" : "Translation language"}>
+          <div className="flex gap-1">
+            {(["en", "ar"] as const).map((value) => (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={translationLanguage === value ? "default" : "ghost"}
+                disabled={savingTranslationLanguage}
+                aria-pressed={translationLanguage === value}
+                onClick={() => void updateTranslationLanguage(value)}
+                className="h-8 px-3 text-xs"
+              >
+                {value === "ar" ? "العربية" : "English"}
+              </Button>
             ))}
           </div>
         </Row>
