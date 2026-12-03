@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { translationLanguageName, translationRequestSchema } from "./translation.schema";
+import { translationLanguageName, translationRequestSchema } from "../src/lib/translation.schema";
 
 describe("recipient language translation", () => {
   test("uses the recipient's Arabic preference", () => {

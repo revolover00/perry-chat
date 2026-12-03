@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Mic } from "lucide-react";
+import { Send, Mic, Languages, Loader2 } from "lucide-react";
 
 export interface ComposerHandle {
   appendText: (s: string) => void;
@@ -18,13 +18,16 @@ interface Props {
   onSend: (text: string) => void;
   onStartRecord: () => void;
   onTyping?: (on: boolean) => void;
+  onTranslate?: (text: string) => Promise<string | null>;
+  translateLabel?: string;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { placeholder, sendLabel, micLabel, editing, onSend, onStartRecord, onTyping },
+  { placeholder, sendLabel, micLabel, editing, onSend, onStartRecord, onTyping, onTranslate, translateLabel },
   ref,
 ) {
   const [value, setValue] = useState("");
+  const [translating, setTranslating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useImperativeHandle(ref, () => ({
@@ -54,6 +57,34 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         placeholder={placeholder}
         className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
       />
+      {onTranslate && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 shrink-0 rounded-full"
+          aria-label={translateLabel ?? "Translate"}
+          aria-busy={translating}
+          title={translateLabel ?? "Translate"}
+          disabled={!value.trim() || translating}
+          onClick={async () => {
+            if (!value.trim() || !onTranslate) return;
+            setTranslating(true);
+            try {
+              const translated = await onTranslate(value);
+              if (translated) {
+                setValue(translated);
+                onTyping?.(true);
+                inputRef.current?.focus();
+              }
+            } finally {
+              setTranslating(false);
+            }
+          }}
+        >
+          {translating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
+        </Button>
+      )}
       {hasText ? (
         <Button type="submit" size="icon"
           className="h-11 w-11 shrink-0 rounded-full shadow-[var(--shadow-soft)]"

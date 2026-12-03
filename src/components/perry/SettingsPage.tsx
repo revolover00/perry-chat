@@ -14,6 +14,7 @@ interface Lite {
   avatar_url: string | null;
   bio?: string | null;
   allow_group_add?: string;
+  preferred_language?: string;
 }
 
 export function SettingsPage() {
@@ -35,7 +36,7 @@ export function SettingsPage() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url, bio, allow_group_add")
+        .select("id, full_name, username, avatar_url, bio, allow_group_add, preferred_language")
         .eq("auth_user_id", sess.session.user.id)
         .maybeSingle();
       const { data: all } = await supabase
