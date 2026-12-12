@@ -1,12 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-
-const MAX_FAILED = 5;
-const WINDOW_MINUTES = 15;
-
-const identifierSchema = z.object({
-  identifier: z.string().trim().toLowerCase().min(3).max(64),
-});
 
 async function sha256(value: string) {
   const bytes = new TextEncoder().encode(value);
@@ -23,54 +17,23 @@ function makeCode() {
   return `${raw.slice(0, 3)}-${raw.slice(3)}`;
 }
 
-/** Returns whether a sign-in attempt is currently allowed for this username. */
-export const checkLoginAllowed = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => identifierSchema.parse(data))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
-    const { count } = await supabaseAdmin
-      .from("auth_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("identifier", data.identifier)
-      .eq("success", false)
-      .gt("created_at", since);
-    return { allowed: (count ?? 0) < MAX_FAILED, retryInMinutes: WINDOW_MINUTES };
-  });
-
-/** Records the outcome of a sign-in attempt. */
-export const recordLoginAttempt = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) =>
-    identifierSchema.extend({ success: z.boolean() }).parse(data),
-  )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    if (data.success) {
-      await supabaseAdmin.from("auth_attempts").delete().eq("identifier", data.identifier);
-      return { ok: true };
-    }
-    await supabaseAdmin
-      .from("auth_attempts")
-      .insert({ identifier: data.identifier, success: false });
-    return { ok: true };
-  });
-
-/** Issues 10 one-time recovery codes for the signed-in user (shown once). */
+/** Issues one-time recovery codes only for the authenticated account. */
 export const issueRecoveryCodes = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => z.object({ authUserId: z.string().uuid() }).parse(data))
-  .handler(async ({ data }) => {
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({}).parse(data))
+  .handler(async ({ context }) => {
+    const authUserId = context.userId;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Only issue when the account has none yet — prevents anonymous rotation abuse.
     const { count } = await supabaseAdmin
       .from("recovery_codes")
       .select("id", { count: "exact", head: true })
-      .eq("auth_user_id", data.authUserId);
+      .eq("auth_user_id", authUserId);
     if ((count ?? 0) > 0) return { codes: [] as string[] };
 
     const codes = Array.from({ length: 10 }, makeCode);
     const rows = await Promise.all(
       codes.map(async (c) => ({
-        auth_user_id: data.authUserId,
+        auth_user_id: authUserId,
         code_hash: await sha256(c),
       })),
     );
@@ -105,10 +68,11 @@ export const resetWithRecoveryCode = createServerFn({ method: "POST" })
     const hash = await sha256(data.code);
     const { data: row } = await supabaseAdmin
       .from("recovery_codes")
-      .select("id")
+      .update({ used_at: new Date().toISOString() })
       .eq("auth_user_id", authUserId)
       .eq("code_hash", hash)
       .is("used_at", null)
+      .select("id")
       .maybeSingle();
     if (!row) return { ok: false };
 
@@ -117,9 +81,5 @@ export const resetWithRecoveryCode = createServerFn({ method: "POST" })
     });
     if (error) return { ok: false };
 
-    await supabaseAdmin
-      .from("recovery_codes")
-      .update({ used_at: new Date().toISOString() })
-      .eq("id", row.id);
     return { ok: true };
   });

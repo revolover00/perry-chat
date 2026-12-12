@@ -21,6 +21,7 @@ export type Database = {
           identifier: string
           success: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -42,6 +43,7 @@ export type Database = {
           created_at: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -67,6 +69,7 @@ export type Database = {
           started_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           callee_id: string
           caller_id: string
@@ -96,6 +99,7 @@ export type Database = {
           id: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           friend_id: string
@@ -135,6 +139,7 @@ export type Database = {
           responded_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           addressee_id: string
           created_at?: string
@@ -178,6 +183,7 @@ export type Database = {
           profile_id: string
           role: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           id?: string
@@ -210,6 +216,7 @@ export type Database = {
           message_id: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -239,6 +246,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -284,6 +292,7 @@ export type Database = {
           who_can_add: string
           who_can_send: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -313,6 +322,7 @@ export type Database = {
           pair_key: string
           pinned_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           message_id: string
@@ -343,6 +353,7 @@ export type Database = {
           message_id: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -390,6 +401,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -462,6 +474,7 @@ export type Database = {
           spotify_track_url: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           allow_group_add?: string
           auth_user_id?: string | null
@@ -506,6 +519,7 @@ export type Database = {
           id: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           auth_user_id: string
           code_hash: string
@@ -535,6 +549,7 @@ export type Database = {
           profile_id: string
           text_content: string | null
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           bg_color?: string | null
@@ -576,6 +591,7 @@ export type Database = {
           profile_id: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -613,6 +629,7 @@ export type Database = {
           profile_id: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji?: string
@@ -636,6 +653,7 @@ export type Database = {
           viewed_at: string
           viewer_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           story_id: string
@@ -676,7 +694,7 @@ export type Database = {
         Args: { _story_id: string; _viewer: string }
         Returns: boolean
       }
-      current_profile_id: { Args: never; Returns: string }
+      current_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       is_blocked_between: { Args: { a: string; b: string }; Returns: boolean }
       is_close_friend: {
         Args: { _owner: string; _viewer: string }

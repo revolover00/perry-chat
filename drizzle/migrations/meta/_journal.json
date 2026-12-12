@@ -15,6 +15,13 @@
       "when": 1796098397385,
       "tag": "0001_profile_preferred_language",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797096946318,
+      "tag": "0002_selected_security_access_guards",
+      "breakpoints": true
     }
   ]
 }

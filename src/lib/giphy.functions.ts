@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
 const inputSchema = z.object({
@@ -51,6 +52,7 @@ function mapItems(json: any): GifItem[] {
 }
 
 export const searchGifs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => inputSchema.parse(data))
   .handler(async ({ data }): Promise<GifItem[]> => {
     const pool = keyPool();
