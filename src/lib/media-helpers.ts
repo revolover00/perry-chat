@@ -33,8 +33,7 @@ export async function uploadToBucket(
 
 /* ---------- signed url resolution (private bucket) ---------- */
 
-const SIGN_TTL_SECONDS = 60 * 60;
-const SIGN_STORE_KEY = "perry-signed-urls-v1";
+const SIGN_TTL_SECONDS = 60;
 const signedCache = new Map<string, { url: string; expires: number }>();
 
 /** Local (device) cache lifetime for story/chat media blobs. */
@@ -42,32 +41,6 @@ export const MEDIA_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MEDIA_CACHE_NAME = "perry-media-cache-v1";
 const CACHED_AT_HEADER = "x-perry-cached-at";
 const objectUrlCache = new Map<string, { url: string; expires: number }>();
-
-/* Signed URLs survive reloads through localStorage, so a returning user
-   skips a round-trip per media item. */
-function loadSignedStore() {
-  if (typeof window === "undefined" || signedCache.size) return;
-  try {
-    const raw = JSON.parse(localStorage.getItem(SIGN_STORE_KEY) || "{}") as Record<
-      string,
-      { url: string; expires: number }
-    >;
-    Object.entries(raw).forEach(([k, v]) => {
-      if (v?.expires > Date.now() + 60_000) signedCache.set(k, v);
-    });
-  } catch {
-    /* ignore */
-  }
-}
-
-function persistSignedStore() {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(SIGN_STORE_KEY, JSON.stringify(Object.fromEntries(signedCache)));
-  } catch {
-    /* quota — cache stays in memory only */
-  }
-}
 
 /** Extracts the bucket-relative path from any stored media reference. */
 function bucketPathOf(stored: string): string | null {
@@ -86,20 +59,21 @@ function bucketPathOf(stored: string): string | null {
  * Bucket files get a short-lived signed URL; external URLs (Giphy, Spotify art)
  * are returned only when they use a safe protocol.
  */
-export async function resolveMediaUrl(stored: string | null | undefined): Promise<string | null> {
+export async function resolveMediaUrl(
+  stored: string | null | undefined,
+  forceRefresh = false,
+): Promise<string | null> {
   if (!stored) return null;
-  loadSignedStore();
   const path = bucketPathOf(stored);
   if (!path) {
     return /^https?:\/\//i.test(stored) ? stored : null;
   }
   const cached = signedCache.get(path);
-  if (cached && cached.expires > Date.now() + 60_000) return cached.url;
+  if (!forceRefresh && cached && cached.expires > Date.now() + 5_000) return cached.url;
 
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, SIGN_TTL_SECONDS);
   if (error || !data?.signedUrl) return null;
   signedCache.set(path, { url: data.signedUrl, expires: Date.now() + SIGN_TTL_SECONDS * 1000 });
-  persistSignedStore();
   return data.signedUrl;
 }
 
@@ -114,11 +88,25 @@ export async function getCachedMediaUrl(
 ): Promise<string | null> {
   if (!stored) return null;
   const key = bucketPathOf(stored) ?? stored;
+  const signed = await resolveMediaUrl(stored, true);
+  if (!signed) {
+    const objectHit = objectUrlCache.get(key);
+    if (objectHit) URL.revokeObjectURL(objectHit.url);
+    objectUrlCache.delete(key);
+    if (typeof window !== "undefined" && typeof caches !== "undefined") {
+      try {
+        const cache = await caches.open(MEDIA_CACHE_NAME);
+        await cache.delete(new Request(`https://perry.local/media/${encodeURIComponent(key)}`));
+      } catch {
+        /* ignore */
+      }
+    }
+    return null;
+  }
+
   const hit = objectUrlCache.get(key);
   if (hit && hit.expires > Date.now()) return hit.url;
 
-  const signed = await resolveMediaUrl(stored);
-  if (!signed) return null;
   if (typeof window === "undefined" || typeof caches === "undefined") return signed;
 
   try {

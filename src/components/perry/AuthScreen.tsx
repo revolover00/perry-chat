@@ -11,8 +11,6 @@ import {
   genericError,
 } from "@/lib/security";
 import {
-  checkLoginAllowed,
-  recordLoginAttempt,
   issueRecoveryCodes,
   resetWithRecoveryCode,
 } from "@/lib/account.functions";
@@ -35,8 +33,6 @@ export function AuthScreen() {
   const [showPw, setShowPw] = useState(false);
   const [codes, setCodes] = useState<string[] | null>(null);
 
-  const canLogin = useServerFn(checkLoginAllowed);
-  const logAttempt = useServerFn(recordLoginAttempt);
   const mintCodes = useServerFn(issueRecoveryCodes);
   const doRecover = useServerFn(resetWithRecoveryCode);
 
@@ -111,43 +107,19 @@ export function AuthScreen() {
             .update({ auth_user_id: data.user.id, full_name: parsedName.data })
             .eq("id", existing.id);
         }
-        if (data.user) {
+        if (data.session) {
           try {
-            const res = await mintCodes({ data: { authUserId: data.user.id } });
+            const res = await mintCodes({ data: {} });
             if (res.codes.length) setCodes(res.codes);
           } catch {
             /* recovery codes unavailable — account still created */
           }
         }
       } else {
-        // Fail-open: if the rate-limit service is unavailable (e.g. missing
-        // server env vars on a custom host), don't block sign-in.
-        let gate: { allowed: boolean; retryInMinutes: number } = {
-          allowed: true,
-          retryInMinutes: 15,
-        };
-        try {
-          gate = await canLogin({ data: { identifier: u } });
-        } catch {
-          gate = { allowed: true, retryInMinutes: 15 };
-        }
-        if (!gate.allowed) {
-          toast.error(
-            ar
-              ? `تم قفل الحساب مؤقتًا، جرّب بعد ${gate.retryInMinutes} دقيقة`
-              : `Too many attempts. Try again in ${gate.retryInMinutes} minutes.`,
-          );
-          return;
-        }
         const { error } = await supabase.auth.signInWithPassword({
           email: usernameToEmail(u),
           password,
         });
-        try {
-          await logAttempt({ data: { identifier: u, success: !error } });
-        } catch {
-          /* non-critical telemetry */
-        }
         if (error) {
           toast.error(t("invalidCreds"));
           return;

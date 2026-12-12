@@ -4,3 +4,4 @@
 - Conversation route params are authoritative; selection navigates explicitly and effects only read the URL. Why: preserves refresh and browser history without feedback loops.
 - Keep profile editing in a reusable page form. Why: the profile URL must expose existing editing behavior without requiring a chat dialog.
 - Run message translation through authenticated server functions, resolve the recipient language from their profile, and keep AI Gateway calls server-side. Why: clients must not control recipient preferences or access model credentials.
+- Derive privileged operation targets from the authenticated session and bind privacy-sensitive database checks to the current profile. Why: caller-supplied identifiers must not grant access to another person's account or relationships.
