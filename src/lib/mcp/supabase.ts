@@ -60,6 +60,10 @@ export function supabaseForUser(ctx: ToolContext) {
 
 export async function myProfileId(ctx: ToolContext) {
   const sb = supabaseForUser(ctx);
-  const { data } = await sb.from("profiles").select("id").eq("auth_user_id", ctx.getUserId()!).maybeSingle();
+  const { data } = await sb
+    .from("profiles")
+    .select("id")
+    .eq("auth_user_id", ctx.getUserId()!)
+    .maybeSingle();
   return { sb, meId: (data?.id as string | undefined) ?? null };
 }

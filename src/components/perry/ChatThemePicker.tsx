@@ -20,7 +20,9 @@ export function ChatThemePicker({ value, onChange, allowDefault }: Props) {
           aria-pressed={value === null}
           className={cn(
             "rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-colors",
-            value === null ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-accent",
+            value === null
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border text-muted-foreground hover:bg-accent",
           )}
         >
           {t("useDefault")}

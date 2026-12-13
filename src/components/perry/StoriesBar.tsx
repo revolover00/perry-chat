@@ -69,7 +69,9 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
       // Fetch unknown profiles
       if (mounted && data) {
         const known = new Set([me.id, ...Object.keys(peers)]);
-        const missing = Array.from(new Set((data as StoryRow[]).map((s) => s.profile_id))).filter((id) => !known.has(id));
+        const missing = Array.from(new Set((data as StoryRow[]).map((s) => s.profile_id))).filter(
+          (id) => !known.has(id),
+        );
         if (missing.length) {
           const { data: profs } = await supabase
             .from("profiles")
@@ -87,10 +89,16 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
     const ch = supabase
       .channel("stories-bar")
       .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => void load())
-      .on("postgres_changes", { event: "*", schema: "public", table: "story_views", filter: `viewer_id=eq.${me.id}` },
-        () => void load())
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "story_views", filter: `viewer_id=eq.${me.id}` },
+        () => void load(),
+      )
       .subscribe();
-    return () => { mounted = false; supabase.removeChannel(ch); };
+    return () => {
+      mounted = false;
+      supabase.removeChannel(ch);
+    };
   }, [me.id]);
 
   // Group by profile, ordered by latest activity, but always show "me" first
@@ -153,18 +161,23 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
             data-story-item
             onClick={() => (mineList.length > 0 ? onOpen(me.id, storyOrder) : onAdd())}
             aria-label={
-              mineList.length > 0
-                ? `${t("yourStory")} — ${mineList.length}`
-                : t("addStory")
+              mineList.length > 0 ? `${t("yourStory")} — ${mineList.length}` : t("addStory")
             }
             className="flex w-16 shrink-0 flex-col items-center gap-1 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <div className="relative">
-              <StoryRing hasStory={mineList.length > 0} seen={mineList.length > 0 && isAllSeen(mineList)} size="sm">
+              <StoryRing
+                hasStory={mineList.length > 0}
+                seen={mineList.length > 0 && isAllSeen(mineList)}
+                size="sm"
+              >
                 <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
               </StoryRing>
               <span
-                onClick={(e) => { e.stopPropagation(); onAdd(); }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAdd();
+                }}
                 role="presentation"
                 aria-hidden="true"
                 className="absolute -bottom-0.5 -end-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-card bg-primary text-primary-foreground"
@@ -172,7 +185,9 @@ export function StoriesBar({ me, peers, closeFriendOwners, onAdd, onOpen, t }: P
                 <Plus className="h-3 w-3" />
               </span>
             </div>
-            <div className="w-full truncate text-center text-[11px] text-foreground/80">{t("yourStory")}</div>
+            <div className="w-full truncate text-center text-[11px] text-foreground/80">
+              {t("yourStory")}
+            </div>
           </button>
         </li>
 

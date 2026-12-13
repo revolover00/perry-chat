@@ -37,7 +37,10 @@ export function VoicePlayer({ src: storedSrc, mine }: { src: string; mine: boole
     if (!a) return;
     const onTime = () => setCur(a.currentTime);
     const onLoaded = () => setDur(a.duration || 0);
-    const onEnd = () => { setPlaying(false); setCur(0); };
+    const onEnd = () => {
+      setPlaying(false);
+      setCur(0);
+    };
     a.addEventListener("timeupdate", onTime);
     a.addEventListener("loadedmetadata", onLoaded);
     a.addEventListener("durationchange", onLoaded);
@@ -53,8 +56,13 @@ export function VoicePlayer({ src: storedSrc, mine }: { src: string; mine: boole
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
-    if (playing) { a.pause(); setPlaying(false); }
-    else { void a.play(); setPlaying(true); }
+    if (playing) {
+      a.pause();
+      setPlaying(false);
+    } else {
+      void a.play();
+      setPlaying(true);
+    }
   };
 
   const progress = dur > 0 ? cur / dur : 0;
@@ -78,7 +86,7 @@ export function VoicePlayer({ src: storedSrc, mine }: { src: string; mine: boole
           "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors",
           mine
             ? "bg-[var(--bubble-sent-foreground)]/15 text-[var(--bubble-sent-foreground)] hover:bg-[var(--bubble-sent-foreground)]/25"
-            : "bg-primary text-primary-foreground hover:bg-primary/90"
+            : "bg-primary text-primary-foreground hover:bg-primary/90",
         )}
         aria-label={playing ? "Pause" : "Play"}
       >
@@ -101,16 +109,22 @@ export function VoicePlayer({ src: storedSrc, mine }: { src: string; mine: boole
               className={cn(
                 "w-[2.5px] rounded-full transition-colors",
                 i <= activeIdx
-                  ? (mine ? "bg-[var(--bubble-sent-foreground)]" : "bg-primary")
-                  : (mine ? "bg-[var(--bubble-sent-foreground)]/35" : "bg-foreground/25")
+                  ? mine
+                    ? "bg-[var(--bubble-sent-foreground)]"
+                    : "bg-primary"
+                  : mine
+                    ? "bg-[var(--bubble-sent-foreground)]/35"
+                    : "bg-foreground/25",
               )}
             />
           ))}
         </div>
-        <div className={cn(
-          "flex items-center gap-1 text-[11px] tabular-nums",
-          mine ? "text-[var(--bubble-sent-foreground)]/80" : "text-muted-foreground"
-        )}>
+        <div
+          className={cn(
+            "flex items-center gap-1 text-[11px] tabular-nums",
+            mine ? "text-[var(--bubble-sent-foreground)]/80" : "text-muted-foreground",
+          )}
+        >
           <Mic className="h-3 w-3 opacity-70" />
           <span>{fmt(playing || cur > 0 ? cur : dur)}</span>
         </div>

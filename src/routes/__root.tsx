@@ -76,14 +76,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Perry — Fast, private bilingual chat" },
-      { name: "description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
+      {
+        name: "description",
+        content:
+          "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design.",
+      },
       { name: "author", content: "Perry" },
       { property: "og:title", content: "Perry — Fast, private bilingual chat" },
-      { property: "og:description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
+      {
+        property: "og:description",
+        content:
+          "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Perry — Fast, private bilingual chat" },
-      { name: "twitter:description", content: "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design." },
+      {
+        name: "twitter:description",
+        content:
+          "Perry is a Telegram-inspired chat app with full Arabic & English support, dark mode, and a premium minimalist design.",
+      },
       { property: "og:site_name", content: "Perry Chat" },
       { name: "application-name", content: "Perry Chat" },
     ],

@@ -44,23 +44,50 @@ interface Props {
   lang: "en" | "ar";
 }
 
-export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories, onMessage, onCall, meProfileId, onDeleteConversation, onBlockChange, closeStory, friends, t, lang }: Props) {
+export function UserProfileSheet({
+  open,
+  onOpenChange,
+  profileId,
+  onOpenStories,
+  onMessage,
+  onCall,
+  meProfileId,
+  onDeleteConversation,
+  onBlockChange,
+  closeStory,
+  friends,
+  t,
+  lang,
+}: Props) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!open || !profileId) { setProfile(null); setStories([]); setBlocked(false); return; }
+    if (!open || !profileId) {
+      setProfile(null);
+      setStories([]);
+      setBlocked(false);
+      return;
+    }
     let mounted = true;
     (async () => {
       const [{ data: p }, { data: s }, { data: b }] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", profileId).maybeSingle(),
-        supabase.from("stories").select("*").eq("profile_id", profileId)
+        supabase
+          .from("stories")
+          .select("*")
+          .eq("profile_id", profileId)
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: true }),
         meProfileId
-          ? supabase.from("blocked_users").select("id").eq("blocker_id", meProfileId).eq("blocked_id", profileId).maybeSingle()
+          ? supabase
+              .from("blocked_users")
+              .select("id")
+              .eq("blocker_id", meProfileId)
+              .eq("blocked_id", profileId)
+              .maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
       if (!mounted) return;
@@ -68,26 +95,38 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
       setStories((s as StoryRow[]) || []);
       setBlocked(!!b);
     })();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [open, profileId, meProfileId]);
 
   async function toggleBlock() {
     if (!meProfileId || !profileId || busy) return;
     setBusy(true);
     if (blocked) {
-      const { error } = await supabase.from("blocked_users").delete()
-        .eq("blocker_id", meProfileId).eq("blocked_id", profileId);
+      const { error } = await supabase
+        .from("blocked_users")
+        .delete()
+        .eq("blocker_id", meProfileId)
+        .eq("blocked_id", profileId);
       setBusy(false);
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       setBlocked(false);
       onBlockChange?.(false);
       toast.success("✓");
     } else {
       const { error } = await supabase.from("blocked_users").insert({
-        blocker_id: meProfileId, blocked_id: profileId,
+        blocker_id: meProfileId,
+        blocked_id: profileId,
       });
       setBusy(false);
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       setBlocked(true);
       onBlockChange?.(true);
       toast.success("✓");
@@ -126,12 +165,16 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
             <div className="text-sm text-muted-foreground">@{profile.username}</div>
             {(isMe || isFriend) && (
               <div className="mt-0.5 text-xs text-muted-foreground">
-                {profile.is_online ? t("online") : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
+                {profile.is_online
+                  ? t("online")
+                  : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
               </div>
             )}
           </div>
           {profile.bio && (
-            <p className="max-w-sm whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-center text-sm">{profile.bio}</p>
+            <p className="max-w-sm whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-center text-sm">
+              {profile.bio}
+            </p>
           )}
 
           {!isMe && meProfileId && (
@@ -139,10 +182,17 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
               <FriendButton friends={friends} pid={profile.id} t={t} />
               {isFriend && (
                 <Button
-                  variant="secondary" size="sm" className="rounded-full"
+                  variant="secondary"
+                  size="sm"
+                  className="rounded-full"
                   onClick={() => void friends.toggleCloseFriend(profile.id)}
                 >
-                  <Star className={cn("h-4 w-4", isClose && "fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]")} />
+                  <Star
+                    className={cn(
+                      "h-4 w-4",
+                      isClose && "fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]",
+                    )}
+                  />
                   {isClose ? t("removeCloseFriend") : t("addCloseFriend")}
                 </Button>
               )}
@@ -157,10 +207,20 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
             )}
             {onCall && isFriend && (
               <>
-                <Button variant="secondary" size="icon" className="rounded-full" onClick={() => onCall("audio")}>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="rounded-full"
+                  onClick={() => onCall("audio")}
+                >
                   <Phone className="h-4 w-4" />
                 </Button>
-                <Button variant="secondary" size="icon" className="rounded-full" onClick={() => onCall("video")}>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="rounded-full"
+                  onClick={() => onCall("video")}
+                >
                   <Video className="h-4 w-4" />
                 </Button>
               </>
@@ -172,7 +232,9 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
 
           {profile.spotify_track_url && (
             <div className="mt-2 w-full max-w-sm">
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("nowPlaying")}</div>
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("nowPlaying")}
+              </div>
               <SpotifyCard
                 url={profile.spotify_track_url}
                 title={profile.spotify_track_title}
@@ -185,11 +247,20 @@ export function UserProfileSheet({ open, onOpenChange, profileId, onOpenStories,
           {meProfileId && meProfileId !== profile.id && (
             <div className="mt-4 flex w-full max-w-sm flex-col gap-2 border-t border-border pt-4">
               {onDeleteConversation && (
-                <Button variant="ghost" className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onDeleteConversation}>
+                <Button
+                  variant="ghost"
+                  className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={onDeleteConversation}
+                >
                   <Trash2 className="h-4 w-4" /> {t("deleteConversation")}
                 </Button>
               )}
-              <Button variant="ghost" className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={busy} onClick={toggleBlock}>
+              <Button
+                variant="ghost"
+                className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={busy}
+                onClick={toggleBlock}
+              >
                 <Ban className="h-4 w-4" /> {blocked ? t("unblockUser") : t("blockUser")}
               </Button>
             </div>

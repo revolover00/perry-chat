@@ -40,17 +40,20 @@
 </div>
 
 **Frontend:**
+
 - React 19 with TypeScript
 - TanStack Start framework
 - Radix UI for accessible components
 - TailwindCSS for styling
 
 **Backend & Real-time:**
+
 - Supabase PostgreSQL database
 - Real-time subscriptions for instant messaging
 - Row Level Security (RLS) for data protection
 
 **Utilities:**
+
 - Emoji picker library for rich expressions
 - Responsive design system
 - Performance-optimized rendering
@@ -60,30 +63,35 @@
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - Node.js 18 or higher
 - npm or yarn package manager
 
 ### Installation
 
 1. **Clone the repository:**
+
    ```bash
    git clone https://github.com/revolover00/perry-chat.git
    cd perry-chat
    ```
 
 2. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 3. **Configure environment variables:**
    Create a `.env.local` file in the root directory:
+
    ```env
    VITE_SUPABASE_URL=your_supabase_project_url
    VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 
 4. **Start the development server:**
+
    ```bash
    npm run dev
    ```
@@ -122,15 +130,15 @@ ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 
 -- Allow users to read all messages
-CREATE POLICY "Allow read messages" 
-ON messages FOR SELECT 
-TO authenticated 
+CREATE POLICY "Allow read messages"
+ON messages FOR SELECT
+TO authenticated
 USING (true);
 
 -- Allow users to insert their own messages
-CREATE POLICY "Allow insert own messages" 
-ON messages FOR INSERT 
-TO authenticated 
+CREATE POLICY "Allow insert own messages"
+ON messages FOR INSERT
+TO authenticated
 WITH CHECK (user_id = auth.uid());
 ```
 
@@ -163,16 +171,19 @@ src/
 ## 💻 Development
 
 ### Build for production:
+
 ```bash
 npm run build
 ```
 
 ### Run tests:
+
 ```bash
 npm run test
 ```
 
 ### Lint code:
+
 ```bash
 npm run lint
 ```
