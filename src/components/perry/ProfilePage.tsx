@@ -24,6 +24,7 @@ export function ProfilePage({ userId }: { userId: string }) {
       .from("profiles")
       .select("*")
       .eq("id", userId)
+      .is("deleted_at", null)
       .maybeSingle()
       .then(({ data }) => setP((data as MeLite) ?? null));
   }, [userId]);
