@@ -9,10 +9,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Image as ImageIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-export interface EditableProfile { id: string; full_name: string; username: string; avatar_url: string | null; bio?: string | null; }
-export function ProfileEditor({ open, onOpenChange, me, userId, onUpdated, t }: {
-  open: boolean; onOpenChange: (b: boolean) => void;
-  me: EditableProfile; userId: string; onUpdated: (p: EditableProfile) => void; t: (k: any) => string;
+export interface EditableProfile {
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+  bio?: string | null;
+}
+export function ProfileEditor({
+  open,
+  onOpenChange,
+  me,
+  userId,
+  onUpdated,
+  t,
+}: {
+  open: boolean;
+  onOpenChange: (b: boolean) => void;
+  me: EditableProfile;
+  userId: string;
+  onUpdated: (p: EditableProfile) => void;
+  t: (k: any) => string;
 }) {
   const [name, setName] = useState(me.full_name);
   const [bio, setBio] = useState<string>((me as any).bio || "");
@@ -33,8 +50,12 @@ export function ProfileEditor({ open, onOpenChange, me, userId, onUpdated, t }: 
     try {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
       const { url } = await uploadToBucket(userId, file, ext, "avatar", "image");
-      const { data, error } = await supabase.from("profiles")
-        .update({ avatar_url: url }).eq("id", me.id).select().single();
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ avatar_url: url })
+        .eq("id", me.id)
+        .select()
+        .single();
       if (error) throw error;
       onUpdated(data as EditableProfile);
       toast.success("✓");
@@ -78,50 +99,73 @@ export function ProfileEditor({ open, onOpenChange, me, userId, onUpdated, t }: 
         updates.spotify_track_image = meta.image;
       }
     }
-    const { data, error } = await supabase.from("profiles")
-      .update(updates).eq("id", me.id).select().single();
+    const { data, error } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", me.id)
+      .select()
+      .single();
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     onUpdated(data as EditableProfile);
     onOpenChange(false);
   }
 
   return (
     <section className="px-5 py-6">
-        <h2 className="text-lg font-semibold">{t("editProfile")}</h2>
-        <div className="flex flex-col items-center gap-4 py-2">
-          <button type="button" onClick={() => fileRef.current?.click()}
-            className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
-            <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="lg" />
-            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/70 text-foreground opacity-0 transition-opacity group-hover:opacity-100">
-              <ImageIcon className="h-6 w-6" />
-            </div>
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" hidden
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickAvatar(f); e.target.value = ""; }} />
-          <div className="w-full">
-            <label className="mb-1 block text-xs text-muted-foreground">{t("fullName")}</label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+      <h2 className="text-lg font-semibold">{t("editProfile")}</h2>
+      <div className="flex flex-col items-center gap-4 py-2">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="lg" />
+          <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/70 text-foreground opacity-0 transition-opacity group-hover:opacity-100">
+            <ImageIcon className="h-6 w-6" />
           </div>
-          <div className="w-full">
-            <label className="mb-1 block text-xs text-muted-foreground">{t("bio")}</label>
-            <Input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
-          </div>
-          <div className="w-full">
-            <label className="mb-1 block text-xs text-muted-foreground">{t("spotifyLink")}</label>
-            <Input value={spotify} onChange={(e) => setSpotify(e.target.value)}
-              placeholder="https://open.spotify.com/track/..." />
-            <p className="mt-1 text-[11px] text-muted-foreground">{t("spotifyHint")}</p>
-          </div>
-          <div className="w-full text-xs text-muted-foreground">@{me.username}</div>
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void pickAvatar(f);
+            e.target.value = "";
+          }}
+        />
+        <div className="w-full">
+          <label className="mb-1 block text-xs text-muted-foreground">{t("fullName")}</label>
+          <Input value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
-          <Button onClick={save} disabled={saving}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t("save")}
-          </Button>
+        <div className="w-full">
+          <label className="mb-1 block text-xs text-muted-foreground">{t("bio")}</label>
+          <Input value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} />
         </div>
+        <div className="w-full">
+          <label className="mb-1 block text-xs text-muted-foreground">{t("spotifyLink")}</label>
+          <Input
+            value={spotify}
+            onChange={(e) => setSpotify(e.target.value)}
+            placeholder="https://open.spotify.com/track/..."
+          />
+          <p className="mt-1 text-[11px] text-muted-foreground">{t("spotifyHint")}</p>
+        </div>
+        <div className="w-full text-xs text-muted-foreground">@{me.username}</div>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          {t("cancel")}
+        </Button>
+        <Button onClick={save} disabled={saving}>
+          {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t("save")}
+        </Button>
+      </div>
     </section>
   );
 }
-

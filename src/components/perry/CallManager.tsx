@@ -8,7 +8,11 @@ import { playRingtone } from "@/lib/sounds";
 import { getCallToken } from "@/lib/livekit.functions";
 import { Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 
-interface MiniProfile { id: string; full_name: string; avatar_url: string | null }
+interface MiniProfile {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+}
 type Kind = "audio" | "video";
 
 type CallState =
@@ -40,22 +44,30 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   const startedAtRef = useRef<number>(0);
   const phaseRef = useRef<CallState["phase"]>("idle");
 
-  useEffect(() => { phaseRef.current = state.phase; }, [state.phase]);
+  useEffect(() => {
+    phaseRef.current = state.phase;
+  }, [state.phase]);
 
   function stopRing() {
-    try { stopRingRef.current?.(); } catch {}
+    try {
+      stopRingRef.current?.();
+    } catch {}
     stopRingRef.current = null;
   }
 
   async function createCallLog(peerId: string, kind: Kind, asCaller: boolean) {
     if (!me) return;
-    const { data } = await supabase.from("call_logs").insert({
-      caller_id: asCaller ? me.id : peerId,
-      callee_id: asCaller ? peerId : me.id,
-      kind,
-      status: "ringing",
-      duration_seconds: 0,
-    }).select("id").maybeSingle();
+    const { data } = await supabase
+      .from("call_logs")
+      .insert({
+        caller_id: asCaller ? me.id : peerId,
+        callee_id: asCaller ? peerId : me.id,
+        kind,
+        status: "ringing",
+        duration_seconds: 0,
+      })
+      .select("id")
+      .maybeSingle();
     callLogIdRef.current = (data as any)?.id ?? null;
   }
 
@@ -65,11 +77,14 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     const dur = startedAtRef.current
       ? Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000))
       : 0;
-    await supabase.from("call_logs").update({
-      status,
-      duration_seconds: dur,
-      ended_at: new Date().toISOString(),
-    }).eq("id", id);
+    await supabase
+      .from("call_logs")
+      .update({
+        status,
+        duration_seconds: dur,
+        ended_at: new Date().toISOString(),
+      })
+      .eq("id", id);
     callLogIdRef.current = null;
     startedAtRef.current = 0;
   }
@@ -79,8 +94,15 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     const ch = supabase.channel(`call:${toId}`);
     ch.subscribe((status) => {
       if (status === "SUBSCRIBED") {
-        ch.send({ type: "broadcast", event: "signal", payload: { type, from: me.id, data } })
-          .finally(() => { try { supabase.removeChannel(ch); } catch {} });
+        ch.send({
+          type: "broadcast",
+          event: "signal",
+          payload: { type, from: me.id, data },
+        }).finally(() => {
+          try {
+            supabase.removeChannel(ch);
+          } catch {}
+        });
       }
     });
   }
@@ -121,15 +143,24 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     stopRing();
     const phase = phaseRef.current;
     const status: "completed" | "missed" | "declined" | "failed" =
-      phase === "in-call" ? "completed"
-      : phase === "incoming" ? (notifyPeer ? "declined" : "missed")
-      : phase === "outgoing" ? "missed"
-      : "completed";
+      phase === "in-call"
+        ? "completed"
+        : phase === "incoming"
+          ? notifyPeer
+            ? "declined"
+            : "missed"
+          : phase === "outgoing"
+            ? "missed"
+            : "completed";
     void finalizeCallLog(status);
-    try { roomRef.current?.disconnect(); } catch {}
+    try {
+      roomRef.current?.disconnect();
+    } catch {}
     roomRef.current = null;
     peerIdRef.current = null;
-    setMuted(false); setCamOff(false); setDuration(0);
+    setMuted(false);
+    setCamOff(false);
+    setDuration(0);
     setState({ phase: "idle" });
   }
 
@@ -140,9 +171,15 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     ch.on("broadcast", { event: "signal" }, async ({ payload }) => {
       const { type, from, data } = payload as any;
       if (type === "invite") {
-        if (phaseRef.current !== "idle") { sendSignal(from, "hangup"); return; }
-        const { data: p } = await supabase.from("profiles")
-          .select("id, full_name, avatar_url").eq("id", from).maybeSingle();
+        if (phaseRef.current !== "idle") {
+          sendSignal(from, "hangup");
+          return;
+        }
+        const { data: p } = await supabase
+          .from("profiles")
+          .select("id, full_name, avatar_url")
+          .eq("id", from)
+          .maybeSingle();
         if (!p) return;
         peerIdRef.current = from;
         stopRing();
@@ -152,14 +189,19 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
       } else if (type === "accept") {
         stopRing();
         startedAtRef.current = Date.now();
-        setState((s) => s.phase === "outgoing"
-          ? { phase: "in-call", kind: s.kind, peer: s.peer } : s);
+        setState((s) =>
+          s.phase === "outgoing" ? { phase: "in-call", kind: s.kind, peer: s.peer } : s,
+        );
       } else if (type === "hangup") {
         toast(t("callEnded"));
         cleanup(false);
       }
     }).subscribe();
-    return () => { try { supabase.removeChannel(ch); } catch {} };
+    return () => {
+      try {
+        supabase.removeChannel(ch);
+      } catch {}
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);
 
@@ -185,7 +227,9 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   }, [pendingCall]);
 
   // Re-attach local preview when the layout changes
-  useEffect(() => { attachLocalVideo(); }, [state.phase]);
+  useEffect(() => {
+    attachLocalVideo();
+  }, [state.phase]);
 
   // Duration timer
   useEffect(() => {
@@ -213,13 +257,15 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   }
 
   async function toggleMute() {
-    const room = roomRef.current; if (!room) return;
+    const room = roomRef.current;
+    if (!room) return;
     const next = !muted;
     await room.localParticipant.setMicrophoneEnabled(!next);
     setMuted(next);
   }
   async function toggleCam() {
-    const room = roomRef.current; if (!room) return;
+    const room = roomRef.current;
+    if (!room) return;
     const next = !camOff;
     await room.localParticipant.setCameraEnabled(!next);
     if (!next) attachLocalVideo();
@@ -234,12 +280,19 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   const person = state.phase === "incoming" ? state.from : state.peer;
   const isVideo = state.kind === "video";
   const pillBtn = "h-12 w-12 rounded-full bg-white/15 text-white backdrop-blur hover:bg-white/25";
-  const endBtn = "h-14 w-14 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90";
+  const endBtn =
+    "h-14 w-14 rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90";
 
   return (
-    <div role="dialog" aria-modal="true"
+    <div
+      role="dialog"
+      aria-modal="true"
       className="fixed inset-0 z-[100] flex flex-col text-white animate-in fade-in duration-300"
-      style={{ backgroundImage: "radial-gradient(circle at 50% 30%, color-mix(in oklch, var(--primary) 55%, black), oklch(0.12 0.02 270))" }}>
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 50% 30%, color-mix(in oklch, var(--primary) 55%, black), oklch(0.12 0.02 270))",
+      }}
+    >
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
       <header className="flex items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
@@ -261,23 +314,49 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         {state.phase === "in-call" && isVideo ? (
           <div className="grid h-full w-full max-w-6xl gap-3 md:grid-cols-2">
             <div className="relative overflow-hidden rounded-3xl bg-black/60 ring-1 ring-white/10">
-              <video ref={remoteVideoRef} autoPlay playsInline className="h-full w-full object-cover" />
-              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">{person.full_name}</span>
+              <video
+                ref={remoteVideoRef}
+                autoPlay
+                playsInline
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">
+                {person.full_name}
+              </span>
             </div>
             <div className="relative hidden overflow-hidden rounded-3xl bg-black/60 ring-1 ring-white/10 md:block">
-              <video ref={localVideoRef} autoPlay playsInline muted className="h-full w-full -scale-x-100 object-cover" />
-              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">{t("you") || "You"}</span>
+              <video
+                ref={localVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full -scale-x-100 object-cover"
+              />
+              <span className="absolute bottom-3 start-3 rounded-full bg-black/50 px-3 py-1 text-xs">
+                {t("you") || "You"}
+              </span>
             </div>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-5">
-            <div className={state.phase === "in-call" ? "" : "rounded-full ring-4 ring-white/20 animate-pulse"}>
-              <div className="scale-[2.2] p-6"><PerryAvatar name={person.full_name} avatarUrl={person.avatar_url} size="lg" /></div>
+            <div
+              className={
+                state.phase === "in-call" ? "" : "rounded-full ring-4 ring-white/20 animate-pulse"
+              }
+            >
+              <div className="scale-[2.2] p-6">
+                <PerryAvatar name={person.full_name} avatarUrl={person.avatar_url} size="lg" />
+              </div>
             </div>
             <div className="mt-8 text-2xl font-semibold">{person.full_name}</div>
             {state.phase === "outgoing" && isVideo && (
-              <video ref={localVideoRef} autoPlay playsInline muted
-                className="w-48 -scale-x-100 rounded-2xl bg-black/40" />
+              <video
+                ref={localVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-48 -scale-x-100 rounded-2xl bg-black/40"
+              />
             )}
           </div>
         )}
@@ -287,17 +366,31 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         <div className="flex items-center gap-3 rounded-full bg-black/40 px-4 py-3 ring-1 ring-white/10 backdrop-blur-xl">
           {state.phase === "incoming" && (
             <>
-              <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
+              <Button
+                size="icon"
+                onClick={() => cleanup(true)}
+                className={endBtn}
+                aria-label={t("endCall")}
+              >
                 <PhoneOff className="h-6 w-6" />
               </Button>
-              <Button size="icon" onClick={acceptCall} aria-label={t("voiceCall")}
-                className="h-14 w-14 rounded-full bg-[oklch(0.65_0.18_145)] text-white hover:bg-[oklch(0.6_0.18_145)]">
+              <Button
+                size="icon"
+                onClick={acceptCall}
+                aria-label={t("voiceCall")}
+                className="h-14 w-14 rounded-full bg-[oklch(0.65_0.18_145)] text-white hover:bg-[oklch(0.6_0.18_145)]"
+              >
                 <Phone className="h-6 w-6" />
               </Button>
             </>
           )}
           {state.phase === "outgoing" && (
-            <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
+            <Button
+              size="icon"
+              onClick={() => cleanup(true)}
+              className={endBtn}
+              aria-label={t("endCall")}
+            >
               <PhoneOff className="h-6 w-6" />
             </Button>
           )}
@@ -311,7 +404,12 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
                   {camOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
                 </Button>
               )}
-              <Button size="icon" onClick={() => cleanup(true)} className={endBtn} aria-label={t("endCall")}>
+              <Button
+                size="icon"
+                onClick={() => cleanup(true)}
+                className={endBtn}
+                aria-label={t("endCall")}
+              >
                 <PhoneOff className="h-6 w-6" />
               </Button>
             </>

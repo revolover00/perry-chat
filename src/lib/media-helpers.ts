@@ -71,7 +71,9 @@ export async function resolveMediaUrl(
   const cached = signedCache.get(path);
   if (!forceRefresh && cached && cached.expires > Date.now() + 5_000) return cached.url;
 
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, SIGN_TTL_SECONDS);
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(path, SIGN_TTL_SECONDS);
   if (error || !data?.signedUrl) return null;
   signedCache.set(path, { url: data.signedUrl, expires: Date.now() + SIGN_TTL_SECONDS * 1000 });
   return data.signedUrl;
@@ -162,9 +164,7 @@ export async function purgeExpiredMediaCache(ttlMs = MEDIA_CACHE_TTL_MS) {
  * Warms the device cache for a batch of stored references, so stories open
  * instantly and re-viewing them costs no data.
  */
-export async function prefetchMedia(
-  items: { url: string | null | undefined; type?: string }[],
-) {
+export async function prefetchMedia(items: { url: string | null | undefined; type?: string }[]) {
   if (typeof window === "undefined") return;
   await Promise.all(
     items.slice(0, 12).map(async (it) => {
@@ -185,7 +185,6 @@ export async function prefetchMedia(
     }),
   );
 }
-
 
 export function formatLastSeen(iso: string, lang: "en" | "ar"): string {
   const d = new Date(iso).getTime();

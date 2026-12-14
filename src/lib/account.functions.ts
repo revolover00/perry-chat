@@ -47,7 +47,11 @@ export const resetWithRecoveryCode = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) =>
     z
       .object({
-        username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,24}$/),
+        username: z
+          .string()
+          .trim()
+          .toLowerCase()
+          .regex(/^[a-z0-9_]{3,24}$/),
         code: z.string().trim().toUpperCase().min(6).max(12),
         newPassword: z.string().min(10).max(128),
       })

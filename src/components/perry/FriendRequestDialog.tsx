@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PerryAvatar } from "./Avatar";
@@ -25,7 +31,12 @@ export function FriendRequestDialog({ open, profile, onOpenChange, onSend, t }: 
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
-  useEffect(() => { if (open) { setMessage(""); setSending(false); } }, [open, profile?.id]);
+  useEffect(() => {
+    if (open) {
+      setMessage("");
+      setSending(false);
+    }
+  }, [open, profile?.id]);
 
   if (!profile) return null;
 
@@ -50,7 +61,9 @@ export function FriendRequestDialog({ open, profile, onOpenChange, onSend, t }: 
           />
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("cancel")}
+          </Button>
           <Button
             disabled={sending}
             onClick={async () => {
@@ -60,7 +73,11 @@ export function FriendRequestDialog({ open, profile, onOpenChange, onSend, t }: 
               onOpenChange(false);
             }}
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+            {sending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <UserPlus className="h-4 w-4" />
+            )}
             {t("sendRequest")}
           </Button>
         </DialogFooter>
