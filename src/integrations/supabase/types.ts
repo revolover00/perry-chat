@@ -202,6 +202,43 @@ export type Database = {
           },
         ];
       };
+      group_message_pins: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          message_id: string;
+          pinned_by: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          group_id: string;
+          message_id: string;
+          pinned_by: string;
+        };
+        Update: {
+          created_at?: string;
+          group_id?: string;
+          message_id?: string;
+          pinned_by?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "group_message_pins_group_id_fkey";
+            columns: ["group_id"];
+            isOneToOne: false;
+            referencedRelation: "groups";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "group_message_pins_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: true;
+            referencedRelation: "group_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       group_message_reactions: {
         Row: {
           created_at: string;
