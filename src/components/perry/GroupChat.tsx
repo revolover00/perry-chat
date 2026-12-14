@@ -47,6 +47,8 @@ import {
   FileText,
   Download,
   Send,
+  Pin,
+  PinOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -121,6 +123,12 @@ interface Reaction {
   profile_id: string;
   emoji: string;
 }
+interface GroupPin {
+  message_id: string;
+  group_id: string;
+  pinned_by: string;
+  created_at: string;
+}
 interface Group {
   id: string;
   name: string;
@@ -189,6 +197,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   const [isAdmin, setIsAdmin] = useState(false);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [reactions, setReactions] = useState<Reaction[]>([]);
+  const [pins, setPins] = useState<GroupPin[]>([]);
   const [loading, setLoading] = useState(true);
   const [replyingTo, setReplyingTo] = useState<GroupMessage | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -212,7 +221,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   const recChunksRef = useRef<BlobPart[]>([]);
 
   const refresh = useCallback(async () => {
-    const [{ data: g }, { data: ms }, { data: mems }] = await Promise.all([
+    const [{ data: g }, { data: ms }, { data: mems }, { data: pl }] = await Promise.all([
       supabase.from("groups").select("*").eq("id", groupId).maybeSingle(),
       supabase
         .from("group_messages")
@@ -221,8 +230,10 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
         .order("created_at", { ascending: true })
         .limit(2500),
       supabase.from("group_members").select("profile_id").eq("group_id", groupId),
+      supabase.from("group_message_pins").select("*").eq("group_id", groupId),
     ]);
     setGroup((g as Group) || null);
+    setPins((pl as GroupPin[]) || []);
     const msgList = (ms as GroupMessage[]) || [];
     setMessages(msgList);
     const ids = ((mems || []) as any[]).map((m) => m.profile_id);
@@ -299,6 +310,34 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
         (payload) => {
           const m = payload.old as GroupMessage;
           setMessages((prev) => prev.filter((x) => x.id !== m.id));
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "group_message_pins",
+          filter: `group_id=eq.${groupId}`,
+        },
+        (payload) => {
+          const pin = payload.new as GroupPin;
+          setPins((prev) =>
+            prev.some((x) => x.message_id === pin.message_id) ? prev : [...prev, pin],
+          );
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "group_message_pins",
+          filter: `group_id=eq.${groupId}`,
+        },
+        (payload) => {
+          const pin = payload.old as GroupPin;
+          setPins((prev) => prev.filter((x) => x.message_id !== pin.message_id));
         },
       )
       .on(
@@ -469,6 +508,52 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     }
   }
 
+  async function toggleGroupPin(m: GroupMessage) {
+    const isPinned = pins.some((x) => x.message_id === m.id);
+    if (isPinned) {
+      const { error } = await supabase
+        .from("group_message_pins")
+        .delete()
+        .eq("message_id", m.id);
+      if (error) {
+        toast.error(lang === "ar" ? "تعذّر إلغاء التثبيت" : "Couldn't unpin");
+        return;
+      }
+      setPins((prev) => prev.filter((x) => x.message_id !== m.id));
+      return;
+    }
+    if (pins.length >= 3) {
+      toast.error(t("pinLimit"));
+      return;
+    }
+    const { error } = await supabase
+      .from("group_message_pins")
+      .insert({ message_id: m.id, group_id: groupId, pinned_by: me.id });
+    if (error) {
+      toast.error(
+        error.message.includes("pin_limit")
+          ? t("pinLimit")
+          : lang === "ar"
+            ? "تعذّر التثبيت"
+            : "Couldn't pin",
+      );
+      return;
+    }
+    setPins((prev) =>
+      prev.some((x) => x.message_id === m.id)
+        ? prev
+        : [
+            ...prev,
+            {
+              message_id: m.id,
+              group_id: groupId,
+              pinned_by: me.id,
+              created_at: new Date().toISOString(),
+            },
+          ],
+    );
+  }
+
   async function handleUpload(
     file: File,
     kind: "image" | "video" | "audio" | "file",
@@ -602,6 +687,39 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
           </div>
         ) : (
           <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+            {pins.length > 0 && (
+              <div className="sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur">
+                {pins.map((pn) => {
+                  const pm = messages.find((x) => x.id === pn.message_id);
+                  if (!pm || pm.deleted_for_everyone) return null;
+                  return (
+                    <div
+                      key={pn.message_id}
+                      className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-accent"
+                    >
+                      <Pin className="h-3.5 w-3.5 shrink-0 text-primary" />
+                      <button
+                        className="min-w-0 flex-1 truncate text-start text-xs"
+                        onClick={() =>
+                          document
+                            .getElementById(`msg-${pn.message_id}`)
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                        }
+                      >
+                        {pm.message_type === "text" ? pm.content : `[${pm.message_type}]`}
+                      </button>
+                      <button
+                        onClick={() => void toggleGroupPin(pm)}
+                        aria-label={lang === "ar" ? "إلغاء التثبيت" : "Unpin"}
+                        className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {visibleMessages.map((m, i) => {
               const mine = m.sender_id === me.id;
               const prev = visibleMessages[i - 1];
@@ -612,6 +730,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
               const replied = m.reply_to_id ? messages.find((x) => x.id === m.reply_to_id) : null;
               const repliedAuthor = replied ? members[replied.sender_id]?.full_name : "";
               const rx = reactionsByMsg.get(m.id) || [];
+              const isPinned = pins.some((x) => x.message_id === m.id);
               const groupedRx = rx.reduce<Record<string, { count: number; mine: boolean }>>(
                 (acc, r) => {
                   acc[r.emoji] = acc[r.emoji] || { count: 0, mine: false };
@@ -634,6 +753,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                 <div key={m.id} className="contents">
                   {showDayDivider && <DateDivider label={getDayLabel(m.created_at, lang)} />}
                   <div
+                    id={`msg-${m.id}`}
                     className={cn(
                       "group flex items-end gap-1.5 animate-msg-in",
                       mine ? "justify-end" : "justify-start",
@@ -822,6 +942,9 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           mine ? "justify-end" : "justify-start",
                         )}
                       >
+                        {isPinned && (
+                          <Pin className="h-3 w-3 text-primary" aria-label={t("pinMessage")} />
+                        )}
                         {m.edited_at && !m.deleted_for_everyone && <span>{t("edited")}</span>}
                         <span>{fmt(m.created_at, lang)}</span>
                       </div>
@@ -854,6 +977,14 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           <DropdownMenuItem onClick={() => setReplyingTo(m)}>
                             <Reply className="h-4 w-4 me-2 rtl-flip" />
                             {t("reply" as any) || "Reply"}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => void toggleGroupPin(m)}>
+                            {isPinned ? (
+                              <PinOff className="h-4 w-4 me-2" />
+                            ) : (
+                              <Pin className="h-4 w-4 me-2" />
+                            )}
+                            {isPinned ? t("unpinMessage") : t("pinMessage")}
                           </DropdownMenuItem>
                           {(m.message_type === "text" || isSticker) && (
                             <DropdownMenuItem onClick={() => copyText(m)}>
