@@ -53,6 +53,7 @@ import {
   MoreVertical,
   Bookmark,
   Share2,
+  BarChart3,
   Pencil,
   Trash2,
   Check,
@@ -100,6 +101,8 @@ import { FriendsPanel } from "./FriendsPanel";
 import { NotificationsBell } from "./NotificationsBell";
 import { SavedMessagesSheet } from "./SavedMessagesSheet";
 import { ForwardDialog, type ForwardTarget } from "./ForwardDialog";
+import { PollBubble, type PollVote, parsePoll } from "./PollBubble";
+import { PollBuilderDialog } from "./PollBuilderDialog";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
@@ -1074,6 +1077,10 @@ export function ChatLayout({ userId }: { userId: string }) {
         { event: "*", schema: "public", table: "message_pins" },
         () => void loadPins(),
       )
+      .on("postgres_changes", { event: "*", schema: "public", table: "poll_votes" }, () => {
+        const ids = messages.filter((m) => m.message_type === "poll").map((m) => m.id);
+        void fetchPollVotes(ids);
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(ch);
@@ -1176,6 +1183,45 @@ export function ChatLayout({ userId }: { userId: string }) {
     toast.success(t("forwarded"));
   }
 
+  // Polls: votes for polls in the active conversation.
+  const [pollVotes, setPollVotes] = useState<PollVote[]>([]);
+  const [pollBuilderOpen, setPollBuilderOpen] = useState(false);
+  async function fetchPollVotes(ids: string[]) {
+    if (!ids.length) {
+      setPollVotes([]);
+      return;
+    }
+    const { data } = await supabase
+      .from("poll_votes")
+      .select("message_id, profile_id, option_index")
+      .in("message_id", ids);
+    if (data) setPollVotes(data);
+  }
+  useEffect(() => {
+    const ids = messages.filter((m) => m.message_type === "poll").map((m) => m.id);
+    void fetchPollVotes(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+  async function votePoll(messageId: string, optionIndex: number) {
+    if (!me) return;
+    const { error } = await supabase
+      .from("poll_votes")
+      .upsert(
+        { message_id: messageId, profile_id: me.id, option_index: optionIndex },
+        { onConflict: "message_id,profile_id" },
+      );
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const ids = messages.filter((m) => m.message_type === "poll").map((m) => m.id);
+    void fetchPollVotes(ids);
+  }
+  async function sendPoll(poll: { q: string; o: string[] }) {
+    setPollBuilderOpen(false);
+    void sendMessage({ content: JSON.stringify(poll), type: "poll" });
+  }
+
   async function togglePinMsg(id: string) {
     const ar = lang === "ar";
     if (pinIds.includes(id)) {
@@ -1269,7 +1315,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function sendMessage(opts: {
     content?: string;
-    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file" | "gif";
+    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file" | "gif" | "poll";
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
@@ -1562,6 +1608,13 @@ export function ChatLayout({ userId }: { userId: string }) {
             targets={forwardTargets}
             onForward={(pid) => void forwardMessageTo(pid)}
           />
+          <PollBuilderDialog
+            open={pollBuilderOpen}
+            onOpenChange={setPollBuilderOpen}
+            t={t}
+            lang={lang}
+            onCreate={(p) => void sendPoll(p)}
+          />
           <NotificationsBell
             meId={me.id}
             t={t}
@@ -1851,6 +1904,9 @@ export function ChatLayout({ userId }: { userId: string }) {
                     <DropdownMenuItem onClick={() => setWallpaperFor(active.id)}>
                       <Wallpaper className="h-4 w-4" /> {t("chatThemeForThisChat")}
                     </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setPollBuilderOpen(true)}>
+                      <BarChart3 className="h-4 w-4" /> {t("createPoll")}
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
                       <Eraser className="h-4 w-4" /> {t("deleteConversation")}
@@ -1980,6 +2036,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                             saved={savedIds.includes(m.id)}
                             onToggleSave={() => void toggleSaveMsg(m.id)}
                             onForward={() => setForwardMsg(m)}
+                            pollVotes={pollVotes}
+                            onVote={votePoll}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
                         </div>
@@ -2458,6 +2516,8 @@ function MessageBubble({
   saved,
   onToggleSave,
   onForward,
+  pollVotes,
+  onVote,
 }: {
   msg: Message;
   mine: boolean;
@@ -2478,6 +2538,8 @@ function MessageBubble({
   saved?: boolean;
   onToggleSave?: () => void;
   onForward?: () => void;
+  pollVotes?: PollVote[];
+  onVote?: (messageId: string, optionIndex: number) => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2535,6 +2597,21 @@ function MessageBubble({
           {t("deleted")}
         </div>
       </div>
+    );
+  }
+
+  if (msg.message_type === "poll") {
+    return (
+      <PollBubble
+        msg={msg}
+        mine={mine}
+        groupStart={groupStart}
+        meId={meId}
+        votes={pollVotes?.filter((v) => v.message_id === msg.id) ?? []}
+        onVote={(mid, idx) => onVote?.(mid, idx)}
+        t={t}
+        lang={lang}
+      />
     );
   }
 
