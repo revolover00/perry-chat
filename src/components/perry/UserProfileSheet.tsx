@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { SpotifyCard } from "./SpotifyCard";
 import type { StoryRow } from "./StoriesBar";
 import { formatLastSeen } from "@/lib/media-helpers";
-import { Phone, Video, MessageCircle, Ban, Trash2, Star } from "lucide-react";
+import { Phone, Video, MessageCircle, Ban, Trash2, Star, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { FriendButton } from "./FriendButton";
@@ -65,6 +66,29 @@ export function UserProfileSheet({
   const [profile, setProfile] = useState<Profile | null>(null);
   const [stories, setStories] = useState<StoryRow[]>([]);
   const [blocked, setBlocked] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [reportReason, setReportReason] = useState("spam");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportBusy, setReportBusy] = useState(false);
+
+  async function submitReport() {
+    if (reportBusy || !profileId || !meProfileId || profileId === meProfileId) return;
+    setReportBusy(true);
+    const { error } = await supabase.from("reports").insert({
+      reporter_id: meProfileId,
+      reported_id: profileId,
+      reason: reportReason,
+      details: reportDetails.trim() || null,
+    });
+    setReportBusy(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(t("reportSubmitted"));
+    setReporting(false);
+    setReportDetails("");
+  }
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -273,6 +297,62 @@ export function UserProfileSheet({
               >
                 <Ban className="h-4 w-4" /> {blocked ? t("unblockUser") : t("blockUser")}
               </Button>
+            </div>
+          )}
+
+          {profile.id !== meProfileId && (
+            <div className="mt-2 border-t border-border pt-3">
+              {!reporting ? (
+                <Button
+                  variant="ghost"
+                  className="justify-start text-muted-foreground hover:text-destructive"
+                  onClick={() => setReporting(true)}
+                >
+                  <Flag className="h-4 w-4" /> {t("reportUser")}
+                </Button>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ["spam", "Spam", "سبام"],
+                        ["harassment", "Harassment", "تنمر"],
+                        ["impersonation", "Impersonation", "انتحال هوية"],
+                        ["inappropriate", "Inappropriate content", "محتوى غير لائق"],
+                        ["other", "Other", "أخرى"],
+                      ] as const
+                    ).map(([v, en, ar]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setReportReason(v)}
+                        className={
+                          reportReason === v
+                            ? "rounded-full bg-destructive px-2.5 py-1 text-xs font-medium text-destructive-foreground"
+                            : "rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground"
+                        }
+                      >
+                        {lang === "ar" ? ar : en}
+                      </button>
+                    ))}
+                  </div>
+                  <Textarea
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    maxLength={500}
+                    rows={2}
+                    placeholder={lang === "ar" ? "تفاصيل (اختياري)…" : "Details (optional)…"}
+                  />
+                  <div className="flex gap-2">
+                    <Button size="sm" disabled={reportBusy} onClick={() => void submitReport()}>
+                      {t("submitReport")}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setReporting(false)}>
+                      {t("cancel")}
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
