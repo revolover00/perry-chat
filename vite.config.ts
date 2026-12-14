@@ -21,5 +21,8 @@ export default defineConfig({
     plugins: [mcpPlugin()],
     // mcp-js lazily imports "cloudflare:workers" inside a try/catch; on Vercel it must stay unresolved.
     build: { rollupOptions: { external: ["cloudflare:workers"] } },
+    // Allow the Arena/e2b preview host through Vite's dev-server host check
+    // (production on Vercel is unaffected; this only gates `vite dev` requests).
+    server: { allowedHosts: [".e2b.app"] },
   },
 });
