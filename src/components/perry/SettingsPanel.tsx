@@ -32,6 +32,7 @@ interface Lite {
   last_seen_visibility?: string;
   read_receipts_enabled?: boolean;
   friend_request_policy?: string;
+  username_changed_at?: string | null;
 }
 
 interface Props {

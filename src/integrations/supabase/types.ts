@@ -493,7 +493,9 @@ export type Database = {
           friend_request_policy: string;
           last_seen_visibility: string;
           read_receipts_enabled: boolean;
+          deleted_at: string | null;
           auth_user_id: string | null;
+          banner_url: string | null;
           avatar_url: string | null;
           bio: string | null;
           created_at: string;
@@ -503,6 +505,7 @@ export type Database = {
           last_seen: string;
           preferred_language: string;
           spotify_track_artist: string | null;
+          username_changed_at: string | null;
           spotify_track_image: string | null;
           spotify_track_title: string | null;
           spotify_track_url: string | null;
@@ -514,8 +517,10 @@ export type Database = {
           friend_request_policy?: string;
           last_seen_visibility?: string;
           read_receipts_enabled?: boolean;
+          deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
           bio?: string | null;
           created_at?: string;
           full_name: string;
@@ -524,6 +529,7 @@ export type Database = {
           last_seen?: string;
           preferred_language?: string;
           spotify_track_artist?: string | null;
+          username_changed_at?: string | null;
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;
@@ -534,8 +540,10 @@ export type Database = {
           friend_request_policy?: string;
           last_seen_visibility?: string;
           read_receipts_enabled?: boolean;
+          deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
           bio?: string | null;
           created_at?: string;
           full_name?: string;
@@ -544,6 +552,7 @@ export type Database = {
           last_seen?: string;
           preferred_language?: string;
           spotify_track_artist?: string | null;
+          username_changed_at?: string | null;
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;
