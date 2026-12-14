@@ -454,6 +454,7 @@ export type Database = {
         Row: {
           allow_group_add: string;
           auth_user_id: string | null;
+          banner_url: string | null;
           avatar_url: string | null;
           bio: string | null;
           created_at: string;
@@ -473,6 +474,7 @@ export type Database = {
           allow_group_add?: string;
           auth_user_id?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
           bio?: string | null;
           created_at?: string;
           full_name: string;
@@ -490,6 +492,7 @@ export type Database = {
           allow_group_add?: string;
           auth_user_id?: string | null;
           avatar_url?: string | null;
+          banner_url?: string | null;
           bio?: string | null;
           created_at?: string;
           full_name?: string;
