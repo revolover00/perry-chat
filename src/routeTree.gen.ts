@@ -16,6 +16,7 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as CallsCallIdRouteImport } from './routes/calls.$callId'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
 import { Route as ChatConversationIdRouteImport } from './routes/chat.$conversationId'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
@@ -58,6 +59,11 @@ const Char91DotwellKnownChar93OauthProtectedResourceRoute =
     path: '/.well-known/oauth-protected-resource',
     getParentRoute: () => rootRouteImport,
   } as any)
+const CallsCallIdRoute = CallsCallIdRouteImport.update({
+  id: '/calls/$callId',
+  path: '/calls/$callId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatIndexRoute = ChatIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/calls/$callId': typeof CallsCallIdRoute
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat/': typeof ChatIndexRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/calls/$callId': typeof CallsCallIdRoute
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat': typeof ChatIndexRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/calls/$callId': typeof CallsCallIdRoute
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat/': typeof ChatIndexRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/.well-known/oauth-protected-resource'
+    | '/calls/$callId'
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat/'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/.well-known/oauth-protected-resource'
+    | '/calls/$callId'
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/.well-known/oauth-protected-resource'
+    | '/calls/$callId'
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat/'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  CallsCallIdRoute: typeof CallsCallIdRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
   DotpreviewOauthConsentRoute: typeof DotpreviewOauthConsentRoute
 }
@@ -222,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calls/$callId': {
+      id: '/calls/$callId'
+      path: '/calls/$callId'
+      fullPath: '/calls/$callId'
+      preLoaderRoute: typeof CallsCallIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat/': {
       id: '/chat/'
       path: '/'
@@ -274,6 +294,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  CallsCallIdRoute: CallsCallIdRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
   DotpreviewOauthConsentRoute: DotpreviewOauthConsentRoute,
 }
