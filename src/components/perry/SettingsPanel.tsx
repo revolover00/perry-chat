@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, SKINS } from "@/lib/perry-context";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { PerryAvatar } from "./Avatar";
 import { ChatThemePicker } from "./ChatThemePicker";
 import { AccountExtras } from "./AccountExtras";
@@ -33,7 +34,28 @@ interface Lite {
   read_receipts_enabled?: boolean;
   friend_request_policy?: string;
   username_changed_at?: string | null;
+  status?: string | null;
+  status_emoji?: string | null;
 }
+
+const STATUS_EMOJIS = [
+  "☕",
+  "🎮",
+  "🎧",
+  "📚",
+  "🍕",
+  "😴",
+  "🏀",
+  "🎬",
+  "💼",
+  "❤️",
+  "🔥",
+  "✅",
+  "🎯",
+  "✈️",
+  "🛠️",
+  "🌱",
+];
 
 interface Props {
   me: Lite;
@@ -104,6 +126,26 @@ export function SettingsPanel({
     me.preferred_language === "ar" ? "ar" : "en",
   );
   const [savingTranslationLanguage, setSavingTranslationLanguage] = useState(false);
+  const [statusText, setStatusText] = useState(me.status ?? "");
+  const [statusEmoji, setStatusEmoji] = useState(me.status_emoji ?? "");
+
+  async function saveStatus(next?: { text: string; emoji: string }) {
+    const text = (next ? next.text : statusText).trim();
+    const emoji = next ? next.emoji : statusEmoji;
+    const { error } = await supabase
+      .from("profiles")
+      .update({ status: text || null, status_emoji: emoji || null } as any)
+      .eq("id", me.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    if (next) {
+      setStatusText(next.text);
+      setStatusEmoji(next.emoji);
+    }
+    toast.success(t("saved"));
+  }
 
   async function updateAllowAdd(value: string) {
     setAllowAdd(value);
@@ -253,6 +295,59 @@ export function SettingsPanel({
             </div>
           </div>
           <ChatThemePicker value={chatTheme} onChange={(c) => c && setChatTheme(c)} />
+        </div>
+      </Section>
+
+      <Section title={t("status")}>
+        <div className="space-y-3 px-3 py-3">
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("status")}>
+            {STATUS_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                role="radio"
+                aria-checked={statusEmoji === emoji}
+                onClick={() =>
+                  void saveStatus({
+                    text: statusText,
+                    emoji: statusEmoji === emoji ? "" : emoji,
+                  })
+                }
+                className={cn(
+                  "grid h-9 w-9 place-items-center rounded-lg text-lg transition-colors hover:bg-accent",
+                  statusEmoji === emoji && "bg-accent ring-1 ring-primary",
+                )}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Input
+              value={statusText}
+              onChange={(e) => setStatusText(e.target.value.slice(0, 40))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void saveStatus();
+              }}
+              placeholder={t("statusPlaceholder")}
+              maxLength={40}
+              className="h-9 flex-1"
+              aria-label={t("statusPlaceholder")}
+            />
+            <Button size="sm" className="h-9 shrink-0" onClick={() => void saveStatus()}>
+              {t("save")}
+            </Button>
+            {(statusText || statusEmoji) && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-9 shrink-0"
+                onClick={() => void saveStatus({ text: "", emoji: "" })}
+              >
+                {t("clearStatus")}
+              </Button>
+            )}
+          </div>
         </div>
       </Section>
 
