@@ -40,3 +40,12 @@ dist-ssr
 agent/
 .codex/
 .claude/skills/
+
+# environment secrets — use Vercel env vars (see VERCEL_DEPLOY.md); .env.example is the template
+.env
+.env.*
+!.env.example
+
+# build artifacts
+tsconfig.tsbuildinfo
+*.tsbuildinfo
