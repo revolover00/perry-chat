@@ -643,6 +643,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      saved_messages: {
+        Row: {
+          created_at: string;
+          id: string;
+          message_id: string;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          message_id: string;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          message_id?: string;
+          profile_id?: string;
+        };
+        Relationships: [];
+      };
       stories: {
         Row: {
           audience: string;
