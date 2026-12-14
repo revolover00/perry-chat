@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, SKINS } from "@/lib/perry-context";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Palette,
   Wallpaper,
+  Trophy,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -128,6 +129,44 @@ export function SettingsPanel({
   const [savingTranslationLanguage, setSavingTranslationLanguage] = useState(false);
   const [statusText, setStatusText] = useState(me.status ?? "");
   const [statusEmoji, setStatusEmoji] = useState(me.status_emoji ?? "");
+  const [leaderboard, setLeaderboard] = useState<{ profile_id: string; total: number }[] | null>(
+    null,
+  );
+  const [boardNames, setBoardNames] = useState<
+    Record<string, { full_name: string; username: string; avatar_url: string | null }>
+  >({});
+
+  // Leaderboard: one RPC for counts, one profiles fetch for names.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const ids = Array.from(new Set([me.id, ...Array.from(friends.friendIds)]));
+      const { data } = await supabase.rpc("leaderboard_for", { ids });
+      if (cancelled) return;
+      const rows = ((data ?? []) as { profile_id: string; total: number }[]).slice(0, 10);
+      setLeaderboard(rows);
+      if (!rows.length) return;
+      const { data: profs } = await supabase
+        .from("profiles")
+        .select("id, full_name, username, avatar_url")
+        .in(
+          "id",
+          rows.map((r) => r.profile_id),
+        );
+      if (cancelled) return;
+      const map: Record<
+        string,
+        { full_name: string; username: string; avatar_url: string | null }
+      > = {};
+      ((profs ?? []) as Array<{ id: string } & (typeof map)[string]>).forEach((p) => {
+        map[p.id] = p;
+      });
+      setBoardNames(map);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [me.id, friends.friendIds]);
 
   async function saveStatus(next?: { text: string; emoji: string }) {
     const text = (next ? next.text : statusText).trim();
@@ -468,6 +507,48 @@ export function SettingsPanel({
       </Section>
 
       <AccountExtras me={me} peers={peers} />
+
+      <Section title={t("leaderboard")}>
+        <div className="px-3 pb-3">
+          {leaderboard === null && (
+            <p className="px-1 py-2 text-sm text-muted-foreground">{t("loading")}</p>
+          )}
+          {leaderboard?.length === 0 && (
+            <p className="px-1 py-2 text-sm text-muted-foreground">{t("leaderboardEmpty")}</p>
+          )}
+          {leaderboard?.map((row, i) => {
+            const p = boardNames[row.profile_id];
+            const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : null;
+            return (
+              <div
+                key={row.profile_id}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-2 py-2",
+                  row.profile_id === me.id && "bg-accent",
+                )}
+              >
+                <span className="w-7 shrink-0 text-center text-sm font-semibold text-muted-foreground">
+                  {medal ?? i + 1}
+                </span>
+                <PerryAvatar
+                  name={p?.full_name ?? "?"}
+                  avatarUrl={p?.avatar_url ?? null}
+                  size="sm"
+                />
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {p?.full_name ?? "@" + (p?.username ?? "?")}
+                  {row.profile_id === me.id && (
+                    <span className="text-muted-foreground"> ({t("you")})</span>
+                  )}
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {row.total} {t("leaderboardMessages")}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Section>
 
       <Section title={t("account")}>
         <Row
