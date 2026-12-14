@@ -7,7 +7,7 @@
 - [~] 5. (basic page done; banner upload/tabs pending) Full-screen profile page (banner upload, stats, tabs)
 - [~] 6. Full-screen overlay done; URL page pending — Full-screen call page (Discord-style grid + control pill)
 - [~] 7. Direct pins done; group pins pending (max 3)
-- [~] 8. (blocked list done) Privacy settings (last-seen, read receipts, request policy, blocked list)
+- [~] 8. Privacy settings — code shipped 2026-12-14: last-seen/online visibility (everyone/contacts/nobody), symmetric read receipts, friend-request policy (everyone/nobody), blocked list (pre-existing) — **migration `20261214030000_profile_privacy_settings.sql` needs owner approval + apply before it works**
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
 - [~] 10. (password change + data export done) Account settings (username change 30d, password change, soft delete, data export)
 - [x] 11. (done) In-conversation search, pinned conversations, favorites tab

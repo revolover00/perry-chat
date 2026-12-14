@@ -29,6 +29,9 @@ interface Lite {
   bio?: string | null;
   allow_group_add?: string;
   preferred_language?: string;
+  last_seen_visibility?: string;
+  read_receipts_enabled?: boolean;
+  friend_request_policy?: string;
 }
 
 interface Props {
@@ -93,6 +96,9 @@ export function SettingsPanel({
   const { t, lang, setLang, theme, toggleTheme, skin, setSkin, chatTheme, setChatTheme } =
     usePerry();
   const [allowAdd, setAllowAdd] = useState(me.allow_group_add ?? "friends");
+  const [lastSeen, setLastSeen] = useState(me.last_seen_visibility ?? "everyone");
+  const [receiptsOn, setReceiptsOn] = useState(me.read_receipts_enabled !== false);
+  const [requestPolicy, setRequestPolicy] = useState(me.friend_request_policy ?? "everyone");
   const [translationLanguage, setTranslationLanguage] = useState<"en" | "ar">(
     me.preferred_language === "ar" ? "ar" : "en",
   );
@@ -103,6 +109,23 @@ export function SettingsPanel({
     const { error } = await supabase
       .from("profiles")
       .update({ allow_group_add: value } as any)
+      .eq("id", me.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(t("saved"));
+  }
+
+  async function updatePrivacy(
+    field: "last_seen_visibility" | "read_receipts_enabled" | "friend_request_policy",
+    value: string | boolean,
+    apply: () => void,
+  ) {
+    apply();
+    const { error } = await supabase
+      .from("profiles")
+      .update({ [field]: value } as any)
       .eq("id", me.id);
     if (error) {
       toast.error(error.message);
@@ -247,6 +270,64 @@ export function SettingsPanel({
                 )}
               >
                 {v === "anyone" ? t("anyone") : t("friendsOnly")}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("lastSeenPrivacy")}>
+          <div className="flex gap-1">
+            {(["everyone", "contacts", "nobody"] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => void updatePrivacy("last_seen_visibility", v, () => setLastSeen(v))}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold",
+                  lastSeen === v
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {v === "everyone" ? t("anyone") : v === "contacts" ? t("friendsOnly") : t("nobody")}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("readReceipts")}>
+          <div className="flex gap-1">
+            {([true, false] as const).map((v) => (
+              <button
+                key={String(v)}
+                onClick={() =>
+                  void updatePrivacy("read_receipts_enabled", v, () => setReceiptsOn(v))
+                }
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold",
+                  receiptsOn === v
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {v ? t("receiptsOn") : t("receiptsOff")}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("friendRequests")}>
+          <div className="flex gap-1">
+            {(["everyone", "nobody"] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() =>
+                  void updatePrivacy("friend_request_policy", v, () => setRequestPolicy(v))
+                }
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold",
+                  requestPolicy === v
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {v === "everyone" ? t("anyone") : t("nobody")}
               </button>
             ))}
           </div>

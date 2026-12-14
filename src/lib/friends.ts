@@ -102,6 +102,18 @@ export function useFriends(meId: string | null, t: Translate = fallbackT) {
   const sendRequest: (pid: string, message?: string) => Promise<boolean> = useCallback(
     async (pid: string, message?: string): Promise<boolean> => {
       if (!meId) return false;
+      const { data: target } = await supabase
+        .from("profiles")
+        .select("friend_request_policy")
+        .eq("id", pid)
+        .maybeSingle();
+      if (
+        target &&
+        (target as { friend_request_policy?: string }).friend_request_policy === "nobody"
+      ) {
+        toast.error(t("requestsClosed"));
+        return false;
+      }
       const { error } = await supabase.from("friendships").insert({
         requester_id: meId,
         addressee_id: pid,
