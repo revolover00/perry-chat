@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatLastSeen } from "@/lib/media-helpers";
+import { useNavigate } from "@tanstack/react-router";
 
 interface MiniProfile {
   id: string;
@@ -47,6 +48,7 @@ function fmtDur(s: number) {
 }
 
 export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props) {
+  const navigate = useNavigate();
   const [rows, setRows] = useState<CallLog[]>([]);
   const [peers, setPeers] = useState<Record<string, MiniProfile>>({});
   const [loading, setLoading] = useState(false);
@@ -127,7 +129,20 @@ export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props)
                 return (
                   <li
                     key={r.id}
-                    className="group flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted/50"
+                    role="link"
+                    tabIndex={0}
+                    className="group flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 hover:bg-muted/50 focus-visible:bg-muted/50"
+                    onClick={() => {
+                      onOpenChange(false);
+                      void navigate({ to: "/calls/$callId", params: { callId: r.id } });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onOpenChange(false);
+                        void navigate({ to: "/calls/$callId", params: { callId: r.id } });
+                      }
+                    }}
                   >
                     <PerryAvatar
                       name={peer?.full_name ?? "?"}
@@ -156,7 +171,8 @@ export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props)
                         variant="ghost"
                         size="icon"
                         className="h-9 w-9 rounded-full"
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           onCall(peer, r.kind === "video" ? "video" : "audio");
                           onOpenChange(false);
                         }}
@@ -173,7 +189,7 @@ export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props)
                       variant="ghost"
                       size="icon"
                       className="h-9 w-9 rounded-full opacity-0 group-hover:opacity-100"
-                      onClick={() => void remove(r.id)}
+                      onClick={(e) => { e.stopPropagation(); void remove(r.id); }}
                       aria-label="Delete"
                     >
                       <Trash2 className="h-4 w-4 text-muted-foreground" />
