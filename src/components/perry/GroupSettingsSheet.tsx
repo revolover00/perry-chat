@@ -239,7 +239,17 @@ export function GroupSettingsSheet({
       profile_id: p.id,
       role: "member",
     });
-    if (error) toast.error(error.message);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    // Fire-and-forget: notify the added member (never blocks the add).
+    supabase
+      .from("notifications")
+      .insert({ profile_id: p.id, actor_id: meProfileId, type: "group_invite", entity_id: groupId })
+      .then(({ error: nErr }) => {
+        if (nErr) console.debug("notification insert skipped:", nErr.message);
+      });
   }
 
   if (!group) {

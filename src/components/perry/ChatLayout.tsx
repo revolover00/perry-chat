@@ -95,6 +95,7 @@ import { UserProfileSheet } from "./UserProfileSheet";
 import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
 import { FriendsPanel } from "./FriendsPanel";
+import { NotificationsBell } from "./NotificationsBell";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
@@ -1381,6 +1382,12 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <NotificationsBell
+            meId={me.id}
+            t={t}
+            lang={lang}
+            onOpenFriends={() => setSidebarTab("requests")}
+          />
           <Button
             variant="ghost"
             size="icon"
