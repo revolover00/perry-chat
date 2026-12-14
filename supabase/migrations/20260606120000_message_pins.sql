@@ -62,20 +62,20 @@ alter table public.message_pins enable row level security;
 drop policy if exists "pins_select" on public.message_pins;
 create policy "pins_select"
   on public.message_pins for select
-  using ((select public.current_profile_id()) = any (string_to_array(pair_key, ':')));
+  using ((select public.current_profile_id())::text = any (string_to_array(pair_key, ':')));
 
 drop policy if exists "pins_insert" on public.message_pins;
 create policy "pins_insert"
   on public.message_pins for insert
   with check (
     pinned_by = (select public.current_profile_id())
-    and (select public.current_profile_id()) = any (string_to_array(pair_key, ':'))
+    and (select public.current_profile_id())::text = any (string_to_array(pair_key, ':'))
   );
 
 drop policy if exists "pins_delete" on public.message_pins;
 create policy "pins_delete"
   on public.message_pins for delete
-  using ((select public.current_profile_id()) = any (string_to_array(pair_key, ':')));
+  using ((select public.current_profile_id())::text = any (string_to_array(pair_key, ':')));
 
 grant select, insert, delete on public.message_pins to authenticated;
 grant all on public.message_pins to service_role;
