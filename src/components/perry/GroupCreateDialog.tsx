@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { PerryAvatar } from "./Avatar";
 import { Loader2, Check } from "lucide-react";
+import { generateInviteCode } from "@/lib/invite";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -84,6 +85,7 @@ export function GroupCreateDialog({ open, onOpenChange, meProfileId, onCreated, 
         name: name.trim(),
         description: desc.trim() || null,
         created_by: meProfileId,
+        invite_code: generateInviteCode(),
       })
       .select()
       .single();

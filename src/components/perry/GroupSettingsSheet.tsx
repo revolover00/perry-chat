@@ -14,7 +14,10 @@ import {
   Crown,
   Check,
   Image as ImageIcon,
+  Copy,
+  Link2,
 } from "lucide-react";
+import { generateInviteCode, inviteLinkFor } from "@/lib/invite";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { uploadToBucket } from "@/lib/media-helpers";
@@ -63,6 +66,7 @@ export function GroupSettingsSheet({
     avatar_url: string | null;
     who_can_send: string;
     who_can_add: string;
+    invite_code?: string | null;
   } | null>(null);
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
@@ -97,7 +101,7 @@ export function GroupSettingsSheet({
       const [{ data: g }, { data: ms }] = await Promise.all([
         supabase
           .from("groups")
-          .select("id, name, description, avatar_url, who_can_send, who_can_add")
+          .select("id, name, description, avatar_url, who_can_send, who_can_add, invite_code")
           .eq("id", gid)
           .maybeSingle(),
         supabase.from("group_members").select("id, group_id, profile_id, role").eq("group_id", gid),
@@ -178,6 +182,43 @@ export function GroupSettingsSheet({
     if (!group || !iAmAdmin) return;
     const { error } = await supabase.from("groups").update(patch).eq("id", group.id);
     if (error) toast.error(error.message);
+  }
+
+  async function createInvite() {
+    if (!group || !iAmAdmin) return;
+    const code = generateInviteCode();
+    const { error } = await supabase
+      .from("groups")
+      .update({ invite_code: code })
+      .eq("id", group.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setGroup((g) => (g ? { ...g, invite_code: code } : g));
+  }
+
+  async function revokeInvite() {
+    if (!group || !iAmAdmin) return;
+    const { error } = await supabase
+      .from("groups")
+      .update({ invite_code: null })
+      .eq("id", group.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setGroup((g) => (g ? { ...g, invite_code: null } : g));
+  }
+
+  async function copyInvite() {
+    if (!group?.invite_code) return;
+    try {
+      await navigator.clipboard.writeText(inviteLinkFor(group.invite_code));
+      toast.success(t("copied"));
+    } catch {
+      toast.error(t("inviteInvalid"));
+    }
   }
 
   async function pickAvatar(file: File) {
@@ -359,6 +400,55 @@ export function GroupSettingsSheet({
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {iAmAdmin && (
+            <div className="flex flex-col gap-2 rounded-xl border border-border p-3">
+              <div className="text-xs font-semibold text-muted-foreground">{t("inviteLink")}</div>
+              {group.invite_code ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      readOnly
+                      value={inviteLinkFor(group.invite_code)}
+                      className="h-9 flex-1 text-xs"
+                      onFocus={(e) => e.currentTarget.select()}
+                      aria-label={t("inviteLink")}
+                    />
+                    <Button size="sm" className="h-9 shrink-0" onClick={() => void copyInvite()}>
+                      <Copy className="h-4 w-4" /> {t("copyLink")}
+                    </Button>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      onClick={() => void createInvite()}
+                    >
+                      {t("regenerateInvite")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-8"
+                      onClick={() => void revokeInvite()}
+                    >
+                      {t("revokeInvite")}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="self-start"
+                  onClick={() => void createInvite()}
+                >
+                  <Link2 className="h-4 w-4" /> {t("createInvite")}
+                </Button>
+              )}
             </div>
           )}
 
