@@ -29,6 +29,7 @@ interface Lite {
   bio?: string | null;
   allow_group_add?: string;
   preferred_language?: string;
+  username_changed_at?: string | null;
 }
 
 interface Props {
