@@ -161,6 +161,9 @@ interface Profile {
   avatar_url: string | null;
   is_online: boolean;
   last_seen: string;
+  last_seen_visibility: string;
+  read_receipts_enabled: boolean;
+  friend_request_policy: string;
   auth_user_id: string | null;
   preferred_language: string;
 }
@@ -587,7 +590,12 @@ export function ChatLayout({ userId }: { userId: string }) {
             // Mark as read immediately
             await supabase
               .from("messages")
-              .update({ is_read: true, read_at: new Date().toISOString() })
+              .update({
+                is_read: true,
+                ...(meRef.current?.read_receipts_enabled !== false
+                  ? { read_at: new Date().toISOString() }
+                  : {}),
+              })
               .eq("id", m.id);
           } else {
             // Play in-app notification sound
@@ -1063,12 +1071,24 @@ export function ChatLayout({ userId }: { userId: string }) {
     return map;
   }, [reactions]);
 
+  const canSeePresence = useCallback(
+    (p: Profile) => {
+      if (meRef.current && p.id === meRef.current.id) return true;
+      const v = p.last_seen_visibility ?? "everyone";
+      if (v === "everyone") return true;
+      if (v === "nobody") return false;
+      return friends.friendIds.has(p.id); // "contacts"
+    },
+    [friends.friendIds],
+  );
+
   const isProfileOnline = useCallback(
     (p: Profile) => {
+      if (!canSeePresence(p)) return false;
       const lastSeenFresh = Date.now() - new Date(p.last_seen).getTime() < ONLINE_STALE_MS;
       return onlineIds.has(p.id) || (p.is_online && lastSeenFresh);
     },
-    [onlineIds, tick],
+    [canSeePresence, onlineIds, tick],
   );
 
   useEffect(() => {
@@ -1078,11 +1098,19 @@ export function ChatLayout({ userId }: { userId: string }) {
       .map((m) => m.id);
     if (!unreadIds.length) return;
     const now = new Date().toISOString();
+    const receiptsOn = me?.read_receipts_enabled !== false;
     setMessages((prev) =>
-      prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)),
+      prev.map((m) =>
+        unreadIds.includes(m.id)
+          ? { ...m, is_read: true, read_at: receiptsOn ? now : m.read_at }
+          : m,
+      ),
     );
-    void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
-  }, [active?.id, activeMessages, me?.id]);
+    void supabase
+      .from("messages")
+      .update(receiptsOn ? { is_read: true, read_at: now } : { is_read: true })
+      .in("id", unreadIds);
+  }, [active?.id, activeMessages, me?.id, me?.read_receipts_enabled]);
 
   async function openChat(peer: Profile) {
     setSearch("");
@@ -1584,8 +1612,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                       </span>
                     ) : activeOnline ? (
                       t("online")
-                    ) : (
+                    ) : canSeePresence(active) ? (
                       `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`
+                    ) : (
+                      t("hidden")
                     )}
                   </div>
                 </div>
@@ -1758,6 +1788,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                             }}
                             onReply={() => setReplyingTo(m)}
                             pinned={pinIds.includes(m.id)}
+                            receiptsOn={me?.read_receipts_enabled !== false}
                             onTogglePin={() => void togglePinMsg(m.id)}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
@@ -2232,6 +2263,7 @@ function MessageBubble({
   onDelete,
   onReply,
   pinned,
+  receiptsOn,
   onTogglePin,
 }: {
   msg: Message;
@@ -2248,6 +2280,7 @@ function MessageBubble({
   onEdit: () => void;
   onReply: () => void;
   pinned?: boolean;
+  receiptsOn?: boolean;
   onTogglePin?: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
@@ -2288,9 +2321,10 @@ function MessageBubble({
     return Array.from(groups.entries());
   }, [reactions, meId]);
 
-  const seenTooltip = msg.read_at
-    ? `${t("seenAt")} ${new Date(msg.read_at).toLocaleString(lang === "ar" ? "ar" : "en")}`
-    : `${t("deliveredAt")} ${new Date(msg.created_at).toLocaleString(lang === "ar" ? "ar" : "en")}`;
+  const seenTooltip =
+    receiptsOn && msg.read_at
+      ? `${t("seenAt")} ${new Date(msg.read_at).toLocaleString(lang === "ar" ? "ar" : "en")}`
+      : `${t("deliveredAt")} ${new Date(msg.created_at).toLocaleString(lang === "ar" ? "ar" : "en")}`;
 
   if (msg.deleted_for_everyone) {
     return (
@@ -2363,7 +2397,14 @@ function MessageBubble({
         {isSticker ? (
           <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
             <div className="select-none text-6xl leading-none drop-shadow-sm">{stickerEmoji}</div>
-            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            <MetaRow
+              mine={mine}
+              msg={msg}
+              lang={lang}
+              t={t}
+              seenTooltip={seenTooltip}
+              receiptsOn={receiptsOn}
+            />
           </div>
         ) : msg.message_type === "image" && msg.media_url ? (
           <div
@@ -2384,7 +2425,14 @@ function MessageBubble({
                 mine ? "text-primary-foreground/80" : "text-muted-foreground",
               )}
             >
-              <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+              <MetaRow
+                mine={mine}
+                msg={msg}
+                lang={lang}
+                t={t}
+                seenTooltip={seenTooltip}
+                receiptsOn={receiptsOn}
+              />
             </div>
           </div>
         ) : msg.message_type === "gif" && msg.media_url ? (
@@ -2397,7 +2445,14 @@ function MessageBubble({
                 className="block h-auto w-[220px] max-w-full object-cover"
               />
             </div>
-            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            <MetaRow
+              mine={mine}
+              msg={msg}
+              lang={lang}
+              t={t}
+              seenTooltip={seenTooltip}
+              receiptsOn={receiptsOn}
+            />
           </div>
         ) : msg.message_type === "video" && msg.media_url ? (
           <div
@@ -2418,7 +2473,14 @@ function MessageBubble({
                 mine ? "text-primary-foreground/80" : "text-muted-foreground",
               )}
             >
-              <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+              <MetaRow
+                mine={mine}
+                msg={msg}
+                lang={lang}
+                t={t}
+                seenTooltip={seenTooltip}
+                receiptsOn={receiptsOn}
+              />
             </div>
           </div>
         ) : (msg.message_type === "voice" || msg.message_type === "audio") && msg.media_url ? (
@@ -2431,7 +2493,14 @@ function MessageBubble({
             )}
           >
             <VoicePlayer src={msg.media_url} mine={mine} />
-            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            <MetaRow
+              mine={mine}
+              msg={msg}
+              lang={lang}
+              t={t}
+              seenTooltip={seenTooltip}
+              receiptsOn={receiptsOn}
+            />
           </div>
         ) : msg.message_type === "file" && msg.media_url ? (
           <div
@@ -2450,7 +2519,14 @@ function MessageBubble({
               <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
               <Download className="ms-auto h-4 w-4 opacity-80" />
             </SecureFileLink>
-            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            <MetaRow
+              mine={mine}
+              msg={msg}
+              lang={lang}
+              t={t}
+              seenTooltip={seenTooltip}
+              receiptsOn={receiptsOn}
+            />
           </div>
         ) : (
           <div
@@ -2462,7 +2538,14 @@ function MessageBubble({
             )}
           >
             <div className="whitespace-pre-wrap break-words">{msg.content}</div>
-            <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
+            <MetaRow
+              mine={mine}
+              msg={msg}
+              lang={lang}
+              t={t}
+              seenTooltip={seenTooltip}
+              receiptsOn={receiptsOn}
+            />
           </div>
         )}
         {reactionGroups.length > 0 && (
@@ -2495,12 +2578,14 @@ function MetaRow({
   lang,
   t,
   seenTooltip,
+  receiptsOn = true,
 }: {
   mine: boolean;
   msg: Message;
   lang: "en" | "ar";
   t: (k: any) => string;
   seenTooltip: string;
+  receiptsOn?: boolean;
 }) {
   return (
     <div
@@ -2511,7 +2596,7 @@ function MetaRow({
     >
       {msg.edited_at && <span className="italic">{t("edited")}</span>}
       <span>{formatTime(msg.created_at, lang)}</span>
-      {mine && (
+      {mine && receiptsOn && (
         <span title={seenTooltip} className="inline-flex">
           {msg.read_at ? (
             <CheckCheck className="h-3.5 w-3.5" style={{ color: "oklch(0.78 0.16 220)" }} />

@@ -4,3 +4,5 @@
 - Keep profile editing in a reusable page form. Why: the profile URL must expose existing editing behavior without requiring a chat dialog.
 - Run message translation through authenticated server functions, resolve the recipient language from their profile, and keep AI Gateway calls server-side. Why: clients must not control recipient preferences or access model credentials.
 - Derive privileged operation targets from the authenticated session and bind privacy-sensitive database checks to the current profile. Why: caller-supplied identifiers must not grant access to another person's account or relationships.
+
+- Design/animation skills are installed locally via `npx skills add <source> -y` (payload dirs `.agents/`, `agent/`, `.codex/`, `.claude/skills/` are gitignored — they are large and re-fetchable; `skills-lock.json` records sources + hashes). Why: keeps the repo lean while any agent can restore the same skill set. Review SKILL.md files before trusting them. Why: skills run with full agent permissions.
