@@ -6,7 +6,18 @@ import { PerryAvatar } from "./Avatar";
 import { ChatThemePicker } from "./ChatThemePicker";
 import { AccountExtras } from "./AccountExtras";
 import type { UseFriends } from "@/lib/friends";
-import { Moon, Sun, Languages, UserRound, PhoneCall, LogOut, Star, ShieldCheck, Palette, Wallpaper } from "lucide-react";
+import {
+  Moon,
+  Sun,
+  Languages,
+  UserRound,
+  PhoneCall,
+  LogOut,
+  Star,
+  ShieldCheck,
+  Palette,
+  Wallpaper,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -41,8 +52,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Row({ icon, label, children, onClick }: {
-  icon: React.ReactNode; label: string; children?: React.ReactNode; onClick?: () => void;
+function Row({
+  icon,
+  label,
+  children,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children?: React.ReactNode;
+  onClick?: () => void;
 }) {
   const inner = (
     <div className="flex w-full items-center gap-3 px-3 py-3 text-start">
@@ -54,14 +73,25 @@ function Row({ icon, label, children, onClick }: {
     </div>
   );
   return onClick ? (
-    <button onClick={onClick} className="w-full transition-colors hover:bg-accent">{inner}</button>
+    <button onClick={onClick} className="w-full transition-colors hover:bg-accent">
+      {inner}
+    </button>
   ) : (
     <div>{inner}</div>
   );
 }
 
-export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog, onOpenProfile, onSignOut }: Props) {
-  const { t, lang, setLang, theme, toggleTheme, skin, setSkin, chatTheme, setChatTheme } = usePerry();
+export function SettingsPanel({
+  me,
+  peers,
+  friends,
+  onEditProfile,
+  onOpenCallLog,
+  onOpenProfile,
+  onSignOut,
+}: Props) {
+  const { t, lang, setLang, theme, toggleTheme, skin, setSkin, chatTheme, setChatTheme } =
+    usePerry();
   const [allowAdd, setAllowAdd] = useState(me.allow_group_add ?? "friends");
   const [translationLanguage, setTranslationLanguage] = useState<"en" | "ar">(
     me.preferred_language === "ar" ? "ar" : "en",
@@ -70,8 +100,14 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
 
   async function updateAllowAdd(value: string) {
     setAllowAdd(value);
-    const { error } = await supabase.from("profiles").update({ allow_group_add: value } as any).eq("id", me.id);
-    if (error) { toast.error(error.message); return; }
+    const { error } = await supabase
+      .from("profiles")
+      .update({ allow_group_add: value } as any)
+      .eq("id", me.id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success(t("saved"));
   }
 
@@ -84,7 +120,9 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
       .eq("id", me.id);
     setSavingTranslationLanguage(false);
     if (error) {
-      toast.error(lang === "ar" ? "تعذر حفظ اللغة المفضلة." : "Couldn't save the preferred language.");
+      toast.error(
+        lang === "ar" ? "تعذر حفظ اللغة المفضلة." : "Couldn't save the preferred language.",
+      );
       return;
     }
     setTranslationLanguage(value);
@@ -110,8 +148,14 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
       </div>
 
       <Section title={t("appearance")}>
-        <Row icon={theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />} label={t("theme")}>
-          <button onClick={toggleTheme} className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">
+        <Row
+          icon={theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          label={t("theme")}
+        >
+          <button
+            onClick={toggleTheme}
+            className="rounded-full bg-muted px-3 py-1 text-xs font-semibold"
+          >
             {theme === "dark" ? t("dark") : t("light")}
           </button>
         </Row>
@@ -123,7 +167,9 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
                 onClick={() => setLang(l)}
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-semibold",
-                  lang === l ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  lang === l
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
                 )}
               >
                 {l === "ar" ? "العربية" : "English"}
@@ -131,7 +177,10 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
             ))}
           </div>
         </Row>
-        <Row icon={<Languages className="h-4 w-4" />} label={lang === "ar" ? "لغة الترجمة" : "Translation language"}>
+        <Row
+          icon={<Languages className="h-4 w-4" />}
+          label={lang === "ar" ? "لغة الترجمة" : "Translation language"}
+        >
           <div className="flex gap-1">
             {(["en", "ar"] as const).map((value) => (
               <Button
@@ -162,7 +211,9 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
                   "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
                   skin === s.id ? "border-foreground" : "border-transparent",
                 )}
-                style={{ backgroundImage: `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]} 55%, ${s.colors[2]})` }}
+                style={{
+                  backgroundImage: `linear-gradient(135deg, ${s.colors[0]}, ${s.colors[1]} 55%, ${s.colors[2]})`,
+                }}
               />
             ))}
           </div>
@@ -181,9 +232,6 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
         </div>
       </Section>
 
-
-
-
       <Section title={t("privacy")}>
         <Row icon={<ShieldCheck className="h-4 w-4" />} label={t("whoCanAddMe")}>
           <div className="flex gap-1">
@@ -193,7 +241,9 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
                 onClick={() => void updateAllowAdd(v)}
                 className={cn(
                   "rounded-full px-3 py-1 text-xs font-semibold",
-                  allowAdd === v ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                  allowAdd === v
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
                 )}
               >
                 {v === "anyone" ? t("anyone") : t("friendsOnly")}
@@ -216,11 +266,21 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
               return (
                 <li key={pid} className="flex items-center gap-3 px-3 py-2">
                   <button onClick={() => onOpenProfile(pid)}>
-                    <PerryAvatar name={p?.full_name || "?"} avatarUrl={p?.avatar_url ?? null} size="sm" />
+                    <PerryAvatar
+                      name={p?.full_name || "?"}
+                      avatarUrl={p?.avatar_url ?? null}
+                      size="sm"
+                    />
                   </button>
-                  <span className="min-w-0 flex-1 truncate text-sm">{p?.full_name || pid.slice(0, 8)}</span>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full"
-                    onClick={() => void friends.toggleCloseFriend(pid)}>
+                  <span className="min-w-0 flex-1 truncate text-sm">
+                    {p?.full_name || pid.slice(0, 8)}
+                  </span>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 rounded-full"
+                    onClick={() => void friends.toggleCloseFriend(pid)}
+                  >
                     <Star className="h-4 w-4 fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]" />
                   </Button>
                 </li>
@@ -233,7 +293,11 @@ export function SettingsPanel({ me, peers, friends, onEditProfile, onOpenCallLog
       <AccountExtras me={me} peers={peers} />
 
       <Section title={t("account")}>
-        <Row icon={<PhoneCall className="h-4 w-4" />} label={t("callHistory")} onClick={onOpenCallLog} />
+        <Row
+          icon={<PhoneCall className="h-4 w-4" />}
+          label={t("callHistory")}
+          onClick={onOpenCallLog}
+        />
         <Row icon={<LogOut className="h-4 w-4" />} label={t("signOut")} onClick={onSignOut} />
       </Section>
     </div>

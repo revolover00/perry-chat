@@ -21,7 +21,10 @@ export function safeUrl(input: string | null | undefined, allowedHosts?: string[
   if (!input) return null;
   let u: URL;
   try {
-    u = new URL(input, typeof window !== "undefined" ? window.location.origin : "https://localhost");
+    u = new URL(
+      input,
+      typeof window !== "undefined" ? window.location.origin : "https://localhost",
+    );
   } catch {
     return null;
   }
@@ -103,7 +106,9 @@ export const passwordSchema = z
 
 export function passwordProblem(pw: string, lang: "en" | "ar"): string | null {
   if (pw.length < 10) {
-    return lang === "ar" ? "كلمة السر 10 أحرف على الأقل" : "Password must be at least 10 characters";
+    return lang === "ar"
+      ? "كلمة السر 10 أحرف على الأقل"
+      : "Password must be at least 10 characters";
   }
   if (!/[a-z]/i.test(pw) || !/[0-9]/.test(pw)) {
     return lang === "ar"

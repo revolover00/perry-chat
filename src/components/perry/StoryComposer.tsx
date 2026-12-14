@@ -6,7 +6,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { uploadToBucket, UploadRejected } from "@/lib/media-helpers";
 import { uploadErrorMessage } from "@/lib/security";
 import { toast } from "sonner";
-import { Image as ImageIcon, Film, Type, Loader2, Globe, Users, UserMinus, Star, Check } from "lucide-react";
+import {
+  Image as ImageIcon,
+  Film,
+  Type,
+  Loader2,
+  Globe,
+  Users,
+  UserMinus,
+  Star,
+  Check,
+} from "lucide-react";
 import { PerryAvatar } from "./Avatar";
 import { cn } from "@/lib/utils";
 import type { UseFriends } from "@/lib/friends";
@@ -22,7 +32,12 @@ const BG_COLORS = [
 
 type Audience = "public" | "friends" | "friends_except" | "close";
 
-interface Lite { id: string; full_name: string; username: string; avatar_url: string | null }
+interface Lite {
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
+}
 
 interface Props {
   open: boolean;
@@ -47,26 +62,37 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
   useEffect(() => {
     if (!open) return;
     const ids = Array.from(friends.friendIds);
-    if (!ids.length) { setFriendProfiles([]); return; }
+    if (!ids.length) {
+      setFriendProfiles([]);
+      return;
+    }
     let mounted = true;
     void (async () => {
       const { data } = await supabase
-        .from("profiles").select("id, full_name, username, avatar_url").in("id", ids);
+        .from("profiles")
+        .select("id, full_name, username, avatar_url")
+        .in("id", ids);
       if (mounted && data) setFriendProfiles(data as Lite[]);
     })();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, [open, friends.friendIds]);
 
   function reset() {
-    setMode("choose"); setText(""); setBg(BG_COLORS[0]); setSaving(false);
-    setAudience("friends"); setExcluded(new Set());
+    setMode("choose");
+    setText("");
+    setBg(BG_COLORS[0]);
+    setSaving(false);
+    setAudience("friends");
+    setExcluded(new Set());
   }
 
   async function saveExclusions(storyId: string) {
     if (audience !== "friends_except" || excluded.size === 0) return;
-    await supabase.from("story_excluded_viewers").insert(
-      Array.from(excluded).map((pid) => ({ story_id: storyId, profile_id: pid })),
-    );
+    await supabase
+      .from("story_excluded_viewers")
+      .insert(Array.from(excluded).map((pid) => ({ story_id: storyId, profile_id: pid })));
   }
 
   async function uploadMedia(file: File, kind: "image" | "video") {
@@ -74,9 +100,16 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
     try {
       const ext = (file.name.split(".").pop() || (kind === "image" ? "jpg" : "mp4")).toLowerCase();
       const { url } = await uploadToBucket(authUserId, file, ext, "story", kind);
-      const { data, error } = await supabase.from("stories").insert({
-        profile_id: meProfileId, media_url: url, media_type: kind, audience,
-      }).select().single();
+      const { data, error } = await supabase
+        .from("stories")
+        .insert({
+          profile_id: meProfileId,
+          media_url: url,
+          media_type: kind,
+          audience,
+        })
+        .select()
+        .single();
       if (error) throw error;
       await saveExclusions((data as any).id);
       toast.success("✓");
@@ -96,10 +129,22 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
   async function postText() {
     if (!text.trim()) return;
     setSaving(true);
-    const { data, error } = await supabase.from("stories").insert({
-      profile_id: meProfileId, media_type: "text", text_content: text.trim(), bg_color: bg, audience,
-    }).select().single();
-    if (error) { setSaving(false); toast.error(error.message); return; }
+    const { data, error } = await supabase
+      .from("stories")
+      .insert({
+        profile_id: meProfileId,
+        media_type: "text",
+        text_content: text.trim(),
+        bg_color: bg,
+        audience,
+      })
+      .select()
+      .single();
+    if (error) {
+      setSaving(false);
+      toast.error(error.message);
+      return;
+    }
     await saveExclusions((data as any).id);
     setSaving(false);
     reset();
@@ -114,7 +159,13 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
   ];
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) reset();
+        onOpenChange(o);
+      }}
+    >
       <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("addStory")}</DialogTitle>
@@ -132,7 +183,9 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
                 onClick={() => setAudience(key)}
                 className={cn(
                   "flex items-center gap-2 rounded-xl border border-border px-3 py-2 text-start text-sm transition-colors",
-                  audience === key ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent",
+                  audience === key
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "hover:bg-accent",
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -153,11 +206,14 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
                     <li key={p.id}>
                       <button
                         type="button"
-                        onClick={() => setExcluded((s) => {
-                          const n = new Set(s);
-                          if (n.has(p.id)) n.delete(p.id); else n.add(p.id);
-                          return n;
-                        })}
+                        onClick={() =>
+                          setExcluded((s) => {
+                            const n = new Set(s);
+                            if (n.has(p.id)) n.delete(p.id);
+                            else n.add(p.id);
+                            return n;
+                          })
+                        }
                         className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-accent"
                       >
                         <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
@@ -177,20 +233,57 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
 
         {mode === "choose" ? (
           <div className="grid grid-cols-3 gap-3 py-2">
-            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => imgRef.current?.click()} disabled={saving}>
+            <Button
+              variant="outline"
+              className="h-24 flex-col gap-2"
+              onClick={() => imgRef.current?.click()}
+              disabled={saving}
+            >
               <ImageIcon className="h-6 w-6" /> {t("addPhoto")}
             </Button>
-            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => vidRef.current?.click()} disabled={saving}>
+            <Button
+              variant="outline"
+              className="h-24 flex-col gap-2"
+              onClick={() => vidRef.current?.click()}
+              disabled={saving}
+            >
               <Film className="h-6 w-6" /> {t("addVideo")}
             </Button>
-            <Button variant="outline" className="h-24 flex-col gap-2" onClick={() => setMode("text")} disabled={saving}>
+            <Button
+              variant="outline"
+              className="h-24 flex-col gap-2"
+              onClick={() => setMode("text")}
+              disabled={saving}
+            >
               <Type className="h-6 w-6" /> {t("addText")}
             </Button>
-            <input ref={imgRef} type="file" hidden accept="image/*"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia(f, "image"); e.target.value = ""; }} />
-            <input ref={vidRef} type="file" hidden accept="video/*"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) void uploadMedia(f, "video"); e.target.value = ""; }} />
-            {saving && <div className="col-span-3 flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> ...</div>}
+            <input
+              ref={imgRef}
+              type="file"
+              hidden
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void uploadMedia(f, "image");
+                e.target.value = "";
+              }}
+            />
+            <input
+              ref={vidRef}
+              type="file"
+              hidden
+              accept="video/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void uploadMedia(f, "video");
+                e.target.value = "";
+              }}
+            />
+            {saving && (
+              <div className="col-span-3 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" /> ...
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-col gap-3 py-2">
@@ -200,17 +293,31 @@ export function StoryComposer({ open, onOpenChange, meProfileId, authUserId, fri
             >
               {text || "..."}
             </div>
-            <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={200} rows={3}
-              placeholder={t("addText")} />
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              maxLength={200}
+              rows={3}
+              placeholder={t("addText")}
+            />
             <div className="flex flex-wrap gap-2">
               {BG_COLORS.map((c) => (
-                <button key={c} type="button" onClick={() => setBg(c)}
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setBg(c)}
                   className="h-7 w-7 rounded-full ring-2 ring-transparent transition focus:outline-none"
-                  style={{ background: c, boxShadow: c === bg ? "0 0 0 2px var(--primary)" : undefined }} />
+                  style={{
+                    background: c,
+                    boxShadow: c === bg ? "0 0 0 2px var(--primary)" : undefined,
+                  }}
+                />
               ))}
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setMode("choose")}>{t("cancel")}</Button>
+              <Button variant="ghost" onClick={() => setMode("choose")}>
+                {t("cancel")}
+              </Button>
               <Button onClick={postText} disabled={saving || !text.trim()}>
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t("send")}
               </Button>

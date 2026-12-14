@@ -4,8 +4,18 @@ type Theme = "light" | "dark";
 type Lang = "en" | "ar";
 
 export type Skin =
-  | "rose" | "telegram" | "emerald" | "violet" | "amber" | "graphite"
-  | "teal" | "coral" | "indigo" | "lime" | "ruby" | "magenta";
+  | "rose"
+  | "telegram"
+  | "emerald"
+  | "violet"
+  | "amber"
+  | "graphite"
+  | "teal"
+  | "coral"
+  | "indigo"
+  | "lime"
+  | "ruby"
+  | "magenta";
 
 export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string, string] }[] = [
   { id: "rose", en: "Rose", ar: "وردي", colors: ["#F590C9", "#E63986", "#D6185A"] },
@@ -21,7 +31,6 @@ export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string,
   { id: "ruby", en: "Ruby", ar: "ياقوتي", colors: ["#FFB3B3", "#E0323C", "#98131E"] },
   { id: "magenta", en: "Magenta", ar: "فوشيا", colors: ["#FFB0EE", "#E23FC0", "#9E1585"] },
 ];
-
 
 export type ChatTheme = "dots" | "plain" | "aurora" | "sunset" | "forest" | "night" | "paper";
 
@@ -44,7 +53,13 @@ export const CHAT_THEMES: {
       backgroundSize: "22px 22px",
     },
   },
-  { id: "plain", en: "Plain", ar: "سادة", swatch: "linear-gradient(135deg,#e5e7eb,#9ca3af)", style: { backgroundImage: "none" } },
+  {
+    id: "plain",
+    en: "Plain",
+    ar: "سادة",
+    swatch: "linear-gradient(135deg,#e5e7eb,#9ca3af)",
+    style: { backgroundImage: "none" },
+  },
   {
     id: "aurora",
     en: "Aurora",
@@ -569,7 +584,10 @@ export function PerryProvider({ children }: { children: ReactNode }) {
   const [chatThemeMap, setChatThemeMap] = useState<Record<string, ChatTheme>>(() => {
     if (typeof window === "undefined") return {};
     try {
-      return JSON.parse(localStorage.getItem("perry-chat-theme-map") || "{}") as Record<string, ChatTheme>;
+      return JSON.parse(localStorage.getItem("perry-chat-theme-map") || "{}") as Record<
+        string,
+        ChatTheme
+      >;
     } catch {
       return {};
     }

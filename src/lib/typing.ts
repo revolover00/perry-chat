@@ -28,14 +28,17 @@ export function useTyping(meId: string | null | undefined, peerId: string | null
     };
   }, [meId, peerId]);
 
-  const notify = useCallback((on: boolean) => {
-    const ch = chRef.current;
-    if (!ch || !meId) return;
-    const now = Date.now();
-    if (on && now - lastSent.current < 2000) return;
-    lastSent.current = on ? now : 0;
-    void ch.send({ type: "broadcast", event: "typing", payload: { from: meId, on } });
-  }, [meId]);
+  const notify = useCallback(
+    (on: boolean) => {
+      const ch = chRef.current;
+      if (!ch || !meId) return;
+      const now = Date.now();
+      if (on && now - lastSent.current < 2000) return;
+      lastSent.current = on ? now : 0;
+      void ch.send({ type: "broadcast", event: "typing", payload: { from: meId, on } });
+    },
+    [meId],
+  );
 
   return { peerTyping, notify };
 }

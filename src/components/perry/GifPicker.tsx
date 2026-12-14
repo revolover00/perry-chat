@@ -6,13 +6,7 @@ import { searchGifs, type GifItem } from "@/lib/giphy.functions";
 
 export type { GifItem };
 
-export function GifPicker({
-  onPick,
-  lang,
-}: {
-  onPick: (gif: GifItem) => void;
-  lang: "en" | "ar";
-}) {
+export function GifPicker({ onPick, lang }: { onPick: (gif: GifItem) => void; lang: "en" | "ar" }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<GifItem[]>([]);
   const [loading, setLoading] = useState(true);

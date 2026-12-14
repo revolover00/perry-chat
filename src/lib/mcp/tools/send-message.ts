@@ -12,13 +12,19 @@ export default defineTool({
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async ({ friend_id, text }, ctx) => {
-    if (!ctx.isAuthenticated()) return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
+    if (!ctx.isAuthenticated())
+      return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     const { sb, meId } = await myProfileId(ctx);
     if (!meId) return { content: [{ type: "text", text: "No profile found" }], isError: true };
-    const { data, error } = await sb.from("messages")
+    const { data, error } = await sb
+      .from("messages")
       .insert({ sender_id: meId, receiver_id: friend_id, content: text, message_type: "text" })
-      .select("id, created_at").single();
+      .select("id, created_at")
+      .single();
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
-    return { content: [{ type: "text", text: `Sent (id ${data.id}).` }], structuredContent: { id: data.id, created_at: data.created_at } };
+    return {
+      content: [{ type: "text", text: `Sent (id ${data.id}).` }],
+      structuredContent: { id: data.id, created_at: data.created_at },
+    };
   },
 });

@@ -23,19 +23,39 @@ interface Props {
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
-  { placeholder, sendLabel, micLabel, editing, onSend, onStartRecord, onTyping, onTranslate, translateLabel },
+  {
+    placeholder,
+    sendLabel,
+    micLabel,
+    editing,
+    onSend,
+    onStartRecord,
+    onTyping,
+    onTranslate,
+    translateLabel,
+  },
   ref,
 ) {
   const [value, setValue] = useState("");
   const [translating, setTranslating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useImperativeHandle(ref, () => ({
-    appendText: (s) => { setValue((v) => v + s); inputRef.current?.focus(); },
-    setText: (s) => { setValue(s); inputRef.current?.focus(); },
-    clear: () => setValue(""),
-    focus: () => inputRef.current?.focus(),
-  }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      appendText: (s) => {
+        setValue((v) => v + s);
+        inputRef.current?.focus();
+      },
+      setText: (s) => {
+        setValue(s);
+        inputRef.current?.focus();
+      },
+      clear: () => setValue(""),
+      focus: () => inputRef.current?.focus(),
+    }),
+    [],
+  );
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,7 +72,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       <Input
         ref={inputRef}
         value={value}
-        onChange={(e) => { setValue(e.target.value); onTyping?.(e.target.value.length > 0); }}
+        onChange={(e) => {
+          setValue(e.target.value);
+          onTyping?.(e.target.value.length > 0);
+        }}
         onBlur={() => onTyping?.(false)}
         placeholder={placeholder}
         className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
@@ -82,20 +105,32 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             }
           }}
         >
-          {translating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Languages className="h-4 w-4" />}
+          {translating ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Languages className="h-4 w-4" />
+          )}
         </Button>
       )}
       {hasText ? (
-        <Button type="submit" size="icon"
+        <Button
+          type="submit"
+          size="icon"
           className="h-11 w-11 shrink-0 rounded-full shadow-[var(--shadow-soft)]"
-          style={{ backgroundImage: "var(--gradient-primary)" }} aria-label={sendLabel}>
+          style={{ backgroundImage: "var(--gradient-primary)" }}
+          aria-label={sendLabel}
+        >
           <Send className="h-4 w-4 rtl-flip" />
         </Button>
       ) : (
-        <Button type="button" size="icon"
+        <Button
+          type="button"
+          size="icon"
           className="h-11 w-11 shrink-0 rounded-full shadow-[var(--shadow-soft)]"
           style={{ backgroundImage: "var(--gradient-primary)" }}
-          onClick={onStartRecord} aria-label={micLabel}>
+          onClick={onStartRecord}
+          aria-label={micLabel}
+        >
           <Mic className="h-4 w-4" />
         </Button>
       )}

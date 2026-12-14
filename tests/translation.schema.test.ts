@@ -12,7 +12,11 @@ describe("recipient language translation", () => {
 
   test("accepts up to 4,000 characters and rejects longer text", () => {
     const recipientProfileId = "00000000-0000-4000-8000-000000000001";
-    expect(translationRequestSchema.safeParse({ text: "a".repeat(4000), recipientProfileId }).success).toBe(true);
-    expect(translationRequestSchema.safeParse({ text: "a".repeat(4001), recipientProfileId }).success).toBe(false);
+    expect(
+      translationRequestSchema.safeParse({ text: "a".repeat(4000), recipientProfileId }).success,
+    ).toBe(true);
+    expect(
+      translationRequestSchema.safeParse({ text: "a".repeat(4001), recipientProfileId }).success,
+    ).toBe(false);
   });
 });
