@@ -1,7 +1,7 @@
 # Perry Connect — Phase 1 roadmap
 
 - [~] 1. (refresh/history and calls route in progress) Routing: `/chat`, `/chat/$conversationId`, `/profile/$userId`, `/calls/$callId`, `/search`, `/settings`
-- [x] 2. 12 full theme skins (light+dark full token sets) + skin-derived avatar fallback
+- [x] 2. 12 curated MULTI-COLOR seeds (handoff §2.6 correction: explicit roles surface/surface-dark/primary/secondary/accent/highlight + danger/success, light+dark, WCAG-AA checked by `scripts/generate-seeds.mjs`; flagship = rose pink/midnight) + skin-derived avatar fallback
 - [x] 3. Dedicated `/search` page (move sidebar search logic)
 - [ ] 4. Auth screen redesign (glass 3D tilt card, animated border, password toggle)
 - [~] 5. (basic page done; banner upload/tabs pending) Full-screen profile page (banner upload, stats, tabs)
