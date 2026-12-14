@@ -26,6 +26,8 @@ interface Profile {
   spotify_track_title?: string | null;
   spotify_track_artist?: string | null;
   spotify_track_image?: string | null;
+  status?: string | null;
+  status_emoji?: string | null;
 }
 
 interface Props {
@@ -164,6 +166,12 @@ export function UserProfileSheet({
           <div className="text-center">
             <div className="text-lg font-semibold">{profile.full_name}</div>
             <div className="text-sm text-muted-foreground">@{profile.username}</div>
+            {(profile.status || profile.status_emoji) && (
+              <div className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 text-xs text-foreground">
+                {profile.status_emoji && <span aria-hidden>{profile.status_emoji}</span>}
+                <span className="truncate">{profile.status}</span>
+              </div>
+            )}
             {(isMe || isFriend) &&
               (isMe || (profile.last_seen_visibility ?? "everyone") !== "nobody") && (
                 <div className="mt-0.5 text-xs text-muted-foreground">
