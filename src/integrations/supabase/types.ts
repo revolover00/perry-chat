@@ -319,6 +319,7 @@ export type Database = {
           created_by: string;
           description: string | null;
           id: string;
+          invite_code: string | null;
           name: string;
           who_can_add: string;
           who_can_send: string;
@@ -330,6 +331,7 @@ export type Database = {
           created_by: string;
           description?: string | null;
           id?: string;
+          invite_code?: string | null;
           name: string;
           who_can_add?: string;
           who_can_send?: string;
@@ -340,6 +342,7 @@ export type Database = {
           created_by?: string;
           description?: string | null;
           id?: string;
+          invite_code?: string | null;
           name?: string;
           who_can_add?: string;
           who_can_send?: string;
