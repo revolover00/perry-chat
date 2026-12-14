@@ -30,6 +30,7 @@ export function SearchPage() {
         .select("id, full_name, username, avatar_url, bio")
         .or(`username.ilike.%${term}%,full_name.ilike.%${term}%`)
         .neq("id", me.id)
+        .is("deleted_at", null)
         .limit(30);
       setResults((data as MeLite[]) ?? []);
       setBusy(false);

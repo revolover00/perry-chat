@@ -490,6 +490,7 @@ export type Database = {
       profiles: {
         Row: {
           allow_group_add: string;
+          deleted_at: string | null;
           auth_user_id: string | null;
           avatar_url: string | null;
           bio: string | null;
@@ -500,6 +501,7 @@ export type Database = {
           last_seen: string;
           preferred_language: string;
           spotify_track_artist: string | null;
+          username_changed_at: string | null;
           spotify_track_image: string | null;
           spotify_track_title: string | null;
           spotify_track_url: string | null;
@@ -508,6 +510,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           allow_group_add?: string;
+          deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
           bio?: string | null;
@@ -518,6 +521,7 @@ export type Database = {
           last_seen?: string;
           preferred_language?: string;
           spotify_track_artist?: string | null;
+          username_changed_at?: string | null;
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;
@@ -525,6 +529,7 @@ export type Database = {
         };
         Update: {
           allow_group_add?: string;
+          deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
           bio?: string | null;
@@ -535,6 +540,7 @@ export type Database = {
           last_seen?: string;
           preferred_language?: string;
           spotify_track_artist?: string | null;
+          username_changed_at?: string | null;
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;

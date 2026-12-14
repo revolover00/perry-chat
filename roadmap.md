@@ -9,6 +9,6 @@
 - [~] 7. Direct (DM) pins done; group pins — code shipped 2026-12-14 (table `group_message_pins`, max 3 via DB trigger, member pin/unpin, sticky pinned banner + scroll-to + realtime) but **migration `20261214010000_group_message_pins.sql` needs owner approval + apply before it works**
 - [~] 8. (blocked list done) Privacy settings (last-seen, read receipts, request policy, blocked list)
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
-- [~] 10. (password change + data export done) Account settings (username change 30d, password change, soft delete, data export)
+- [~] 10. Account settings — code shipped 2026-12-14: username change with 30-day cooldown (DB trigger enforced), soft delete (hidden from search/profile + sign out), password change + data export (pre-existing) — **migration `20261214040000_account_settings.sql` needs owner approval + apply**
 - [x] 11. (done) In-conversation search, pinned conversations, favorites tab
 - [x] 12. Typing indicator + live translation
