@@ -6,9 +6,15 @@ export const Route = createFileRoute("/profile/$userId")({
   head: () => ({
     meta: [
       { title: "Profile — Perry" },
-      { name: "description", content: "View a Perry profile, add them as a friend, or start a chat." },
+      {
+        name: "description",
+        content: "View a Perry profile, add them as a friend, or start a chat.",
+      },
       { property: "og:title", content: "Profile — Perry" },
-      { property: "og:description", content: "View a Perry profile, add them as a friend, or start a chat." },
+      {
+        property: "og:description",
+        content: "View a Perry profile, add them as a friend, or start a chat.",
+      },
       { property: "og:type", content: "profile" },
       { name: "twitter:card", content: "summary" },
     ],

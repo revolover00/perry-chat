@@ -7,7 +7,10 @@ import type { UseFriends } from "@/lib/friends";
 import { cn } from "@/lib/utils";
 
 interface Lite {
-  id: string; full_name: string; username: string; avatar_url: string | null;
+  id: string;
+  full_name: string;
+  username: string;
+  avatar_url: string | null;
 }
 
 interface Props {
@@ -21,8 +24,14 @@ interface Props {
 export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Props) {
   const [profiles, setProfiles] = useState<Record<string, Lite>>({});
   const {
-    incoming, outgoing, friendIds, closeFriends,
-    acceptRequest, removeFriendship, removeFriendByProfile, toggleCloseFriend,
+    incoming,
+    outgoing,
+    friendIds,
+    closeFriends,
+    acceptRequest,
+    removeFriendship,
+    removeFriendByProfile,
+    toggleCloseFriend,
   } = friends;
 
   useEffect(() => {
@@ -36,7 +45,9 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
     let mounted = true;
     void (async () => {
       const { data } = await supabase
-        .from("profiles").select("id, full_name, username, avatar_url").in("id", missing);
+        .from("profiles")
+        .select("id, full_name, username, avatar_url")
+        .in("id", missing);
       if (!mounted || !data) return;
       setProfiles((prev) => {
         const next = { ...prev };
@@ -44,26 +55,41 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
         return next;
       });
     })();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [friendIds, incoming, outgoing, meId]);
 
-  function Row({ pid, note, children }: { pid: string; note?: string | null; children: React.ReactNode }) {
+  function Row({
+    pid,
+    note,
+    children,
+  }: {
+    pid: string;
+    note?: string | null;
+    children: React.ReactNode;
+  }) {
     const p = profiles[pid];
     if (!p) return null;
     return (
       <li className="rounded-xl px-2.5 py-2">
         <div className="flex items-center gap-3">
-        <button onClick={() => onOpenProfile(pid)} aria-label={`${p.full_name} @${p.username}`}
-          className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-          <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
-        </button>
-        <button onClick={() => onOpenProfile(pid)}
-          className="min-w-0 flex-1 rounded-lg text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <div className="truncate text-sm font-semibold">{p.full_name}</div>
-          <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
-        </button>
-        <div className="flex shrink-0 items-center gap-1">{children}</div>
+          <button
+            onClick={() => onOpenProfile(pid)}
+            aria-label={`${p.full_name} @${p.username}`}
+            className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
+          </button>
+          <button
+            onClick={() => onOpenProfile(pid)}
+            className="min-w-0 flex-1 rounded-lg text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <div className="truncate text-sm font-semibold">{p.full_name}</div>
+            <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
+          </button>
+          <div className="flex shrink-0 items-center gap-1">{children}</div>
         </div>
         {note && (
           <div className="ms-11 mt-1 rounded-xl bg-muted px-3 py-1.5 text-xs text-foreground/80">
@@ -94,13 +120,21 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
           <ul>
             {incoming.map((r) => (
               <Row key={r.id} pid={r.requester_id} note={r.request_message ?? null}>
-                <Button size="icon" className="h-8 w-8 rounded-full" onClick={() => void acceptRequest(r.id)}
-                  aria-label={`${t("accept")} — ${profiles[r.requester_id]?.full_name ?? ""}`}>
+                <Button
+                  size="icon"
+                  className="h-8 w-8 rounded-full"
+                  onClick={() => void acceptRequest(r.id)}
+                  aria-label={`${t("accept")} — ${profiles[r.requester_id]?.full_name ?? ""}`}
+                >
                   <Check className="h-4 w-4" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full text-destructive"
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-8 w-8 rounded-full text-destructive"
                   onClick={() => void removeFriendship(r.id, t("requestDeclined"))}
-                  aria-label={`${t("decline")} — ${profiles[r.requester_id]?.full_name ?? ""}`}>
+                  aria-label={`${t("decline")} — ${profiles[r.requester_id]?.full_name ?? ""}`}
+                >
                   <X className="h-4 w-4" />
                 </Button>
               </Row>
@@ -115,9 +149,13 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
           <ul>
             {outgoing.map((r) => (
               <Row key={r.id} pid={r.addressee_id} note={r.request_message ?? null}>
-                <Button size="sm" variant="ghost" className="h-8 rounded-full"
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 rounded-full"
                   onClick={() => void removeFriendship(r.id, t("requestCanceled"))}
-                  aria-label={`${t("cancelRequest")} — ${profiles[r.addressee_id]?.full_name ?? ""}`}>
+                  aria-label={`${t("cancelRequest")} — ${profiles[r.addressee_id]?.full_name ?? ""}`}
+                >
                   {t("cancelRequest")}
                 </Button>
               </Row>
@@ -135,17 +173,38 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
         <ul>
           {Array.from(friendIds).map((pid) => (
             <Row key={pid} pid={pid}>
-              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full"
-                onClick={() => onOpenChat(pid)} aria-label={t("chats")}>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 rounded-full"
+                onClick={() => onOpenChat(pid)}
+                aria-label={t("chats")}
+              >
                 <MessageCircle className="h-4 w-4" />
               </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full"
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 rounded-full"
                 title={closeFriends.has(pid) ? t("removeCloseFriend") : t("addCloseFriend")}
-                onClick={() => void toggleCloseFriend(pid)} aria-label={t("closeFriends")}>
-                <Star className={cn("h-4 w-4", closeFriends.has(pid) && "fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]")} />
+                onClick={() => void toggleCloseFriend(pid)}
+                aria-label={t("closeFriends")}
+              >
+                <Star
+                  className={cn(
+                    "h-4 w-4",
+                    closeFriends.has(pid) &&
+                      "fill-[oklch(0.75_0.18_145)] text-[oklch(0.75_0.18_145)]",
+                  )}
+                />
               </Button>
-              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full text-destructive"
-                onClick={() => void removeFriendByProfile(pid)} aria-label={t("removeFriend")}>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 rounded-full text-destructive"
+                onClick={() => void removeFriendByProfile(pid)}
+                aria-label={t("removeFriend")}
+              >
                 <UserMinus className="h-4 w-4" />
               </Button>
             </Row>

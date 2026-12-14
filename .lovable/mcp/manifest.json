@@ -5,9 +5,7 @@
   "auth": {
     "type": "oauth",
     "issuer": "https://izyolfwmqrwvyryfkrxx.supabase.co/auth/v1",
-    "accepted_audiences": [
-      "authenticated"
-    ]
+    "accepted_audiences": ["authenticated"]
   },
   "mcp": {
     "server": {
@@ -60,9 +58,7 @@
               "maximum": 100
             }
           },
-          "required": [
-            "friend_id"
-          ],
+          "required": ["friend_id"],
           "additionalProperties": false
         },
         "outputSchema": null
@@ -93,10 +89,7 @@
               "description": "Message text."
             }
           },
-          "required": [
-            "friend_id",
-            "text"
-          ],
+          "required": ["friend_id", "text"],
           "additionalProperties": false
         },
         "outputSchema": null

@@ -45,11 +45,15 @@ export function SettingsPage() {
       if (cancelled) return;
       setMe((profile as Lite) ?? null);
       const map: Record<string, Lite> = {};
-      ((all ?? []) as Lite[]).forEach((p) => { map[p.id] = p; });
+      ((all ?? []) as Lite[]).forEach((p) => {
+        map[p.id] = p;
+      });
       setPeers(map);
       setReady(true);
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   if (!ready || !me) {
@@ -82,7 +86,9 @@ export function SettingsPage() {
           friends={friends}
           onEditProfile={() => void navigate({ to: "/profile/$userId", params: { userId: me.id } })}
           onOpenCallLog={() => setCallLogOpen(true)}
-          onOpenProfile={(pid) => void navigate({ to: "/profile/$userId", params: { userId: pid } })}
+          onOpenProfile={(pid) =>
+            void navigate({ to: "/profile/$userId", params: { userId: pid } })
+          }
           onSignOut={async () => {
             await supabase.auth.signOut();
             void navigate({ to: "/chat" });
@@ -90,7 +96,13 @@ export function SettingsPage() {
         />
       </div>
 
-      <CallLogSheet open={callLogOpen} onOpenChange={setCallLogOpen} me={me as any} lang={lang} t={t as any} />
+      <CallLogSheet
+        open={callLogOpen}
+        onOpenChange={setCallLogOpen}
+        me={me as any}
+        lang={lang}
+        t={t as any}
+      />
     </div>
   );
 }

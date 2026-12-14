@@ -11,21 +11,70 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
-  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  Search, Send, LogOut, MessageCircle, ArrowLeft, Loader2,
-  Smile, Sticker, Phone, Video, PhoneOff, Image as ImageIcon, Mic, Square,
-  MoreVertical, Pencil, Trash2, Check, CheckCheck, SmilePlus, X, Reply, CornerUpLeft, ChevronDown,
-  Plus, Film, Music, FileText, Download,
-  PhoneCall, User, Ban, Copy, Info, Forward, Eraser,
-  UsersRound, Wallpaper, Settings as SettingsIcon,
+  Search,
+  Send,
+  LogOut,
+  MessageCircle,
+  ArrowLeft,
+  Loader2,
+  Smile,
+  Sticker,
+  Phone,
+  Video,
+  PhoneOff,
+  Image as ImageIcon,
+  Mic,
+  Square,
+  MoreVertical,
+  Pencil,
+  Trash2,
+  Check,
+  CheckCheck,
+  SmilePlus,
+  X,
+  Reply,
+  CornerUpLeft,
+  ChevronDown,
+  Plus,
+  Film,
+  Music,
+  FileText,
+  Download,
+  PhoneCall,
+  User,
+  Ban,
+  Copy,
+  Info,
+  Forward,
+  Eraser,
+  UsersRound,
+  Wallpaper,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -49,18 +98,58 @@ import { FriendsPanel } from "./FriendsPanel";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
-import { uploadToBucket, UploadRejected, formatLastSeen, getDeletedForMe, addDeletedForMe } from "@/lib/media-helpers";
-import { uploadErrorMessage, sanitizeText, genericError, fullNameSchema, bioSchema, isSpotifyUrl } from "@/lib/security";
+import {
+  uploadToBucket,
+  UploadRejected,
+  formatLastSeen,
+  getDeletedForMe,
+  addDeletedForMe,
+} from "@/lib/media-helpers";
+import {
+  uploadErrorMessage,
+  sanitizeText,
+  genericError,
+  fullNameSchema,
+  bioSchema,
+  isSpotifyUrl,
+} from "@/lib/security";
 import { fetchSpotifyMeta } from "@/lib/spotify";
 import { translateChatDraft } from "@/lib/translation.functions";
 
 const STICKERS = [
-  "🎉","🔥","😂","😍","🥳","😎","🤩","😭","🤔","👏",
-  "🙏","💯","💖","🌹","🌟","🍕","☕","🎂","🎁","⚽",
-  "🐶","🐱","🦄","🌈","🚀","✨","💎","🎵","📚","💡",
+  "🎉",
+  "🔥",
+  "😂",
+  "😍",
+  "🥳",
+  "😎",
+  "🤩",
+  "😭",
+  "🤔",
+  "👏",
+  "🙏",
+  "💯",
+  "💖",
+  "🌹",
+  "🌟",
+  "🍕",
+  "☕",
+  "🎂",
+  "🎁",
+  "⚽",
+  "🐶",
+  "🐱",
+  "🦄",
+  "🌈",
+  "🚀",
+  "✨",
+  "💎",
+  "🎵",
+  "📚",
+  "💡",
 ];
 const STICKER_PREFIX = "::sticker::";
-const QUICK_REACTIONS = ["❤️","😂","😮","😢","👍","🔥"];
+const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const MESSAGE_FETCH_LIMIT = 2500;
 const ONLINE_STALE_MS = 60 * 1000;
@@ -149,7 +238,8 @@ function DateDivider({ label }: { label: string }) {
 }
 
 export function ChatLayout({ userId }: { userId: string }) {
-  const initialConversationId = (useParams({ strict: false }) as { conversationId?: string }).conversationId;
+  const initialConversationId = (useParams({ strict: false }) as { conversationId?: string })
+    .conversationId;
   const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
   const translateDraft = useServerFn(translateChatDraft);
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
@@ -165,14 +255,18 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [loadingChat, setLoadingChat] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [stickerOpen, setStickerOpen] = useState(false);
-  const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(null);
+  const [pendingCall, setPendingCall] = useState<{ peer: Profile; kind: "audio" | "video" } | null>(
+    null,
+  );
   const [callLogOpen, setCallLogOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [addStoryOpen, setAddStoryOpen] = useState(false);
   const [storyViewerPid, setStoryViewerPid] = useState<string | null>(null);
   const [storyOrder, setStoryOrder] = useState<string[]>([]);
   const [peerProfileId, setPeerProfileId] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ id: string; scope: "me" | "all" } | null>(
+    null,
+  );
   const [deletedForMe, setDeletedForMe] = useState<Set<string>>(() => getDeletedForMe());
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set());
   const [storyOwners, setStoryOwners] = useState<Set<string>>(() => new Set());
@@ -181,7 +275,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [blockedPeers, setBlockedPeers] = useState<Set<string>>(() => new Set());
   const [blockedByPeers, setBlockedByPeers] = useState<Set<string>>(() => new Set());
   const [confirmDeleteConv, setConfirmDeleteConv] = useState<Profile | null>(null);
-  const [groups, setGroups] = useState<{ id: string; name: string; avatar_url: string | null; description: string | null }[]>([]);
+  const [groups, setGroups] = useState<
+    { id: string; name: string; avatar_url: string | null; description: string | null }[]
+  >([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const [groupSettingsId, setGroupSettingsId] = useState<string | null>(null);
@@ -198,8 +294,12 @@ export function ChatLayout({ userId }: { userId: string }) {
   const syncInFlightRef = useRef(false);
   const composerRef = useRef<ComposerHandle>(null);
 
-  useEffect(() => { activeRef.current = active; }, [active]);
-  useEffect(() => { meRef.current = me; }, [me]);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+  useEffect(() => {
+    meRef.current = me;
+  }, [me]);
 
   const friends = useFriends(me?.id ?? null, t);
   const typing = useTyping(me?.id, active?.id);
@@ -223,69 +323,88 @@ export function ChatLayout({ userId }: { userId: string }) {
       return;
     }
     setLoadingChat(true);
-    void supabase.from("profiles").select("*").eq("id", initialConversationId).maybeSingle().then(({ data }) => {
-      if (cancelled) return;
-      if (data) {
-        setActive(data as Profile);
-        setPeers((prev) => ({ ...prev, [data.id]: data as Profile }));
-      }
-      setLoadingChat(false);
-    });
-    return () => { cancelled = true; };
+    void supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", initialConversationId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data) {
+          setActive(data as Profile);
+          setPeers((prev) => ({ ...prev, [data.id]: data as Profile }));
+        }
+        setLoadingChat(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [me?.id, initialConversationId]);
 
-  const hydrateChatState = useCallback(async (profileId: string, opts: { silent?: boolean } = {}) => {
-    if (syncInFlightRef.current) return;
-    syncInFlightRef.current = true;
-    try {
-      const { data: msgs, error: msgError } = await supabase
-        .from("messages")
-        .select("*")
-        .or(`sender_id.eq.${profileId},receiver_id.eq.${profileId}`)
-        .order("created_at", { ascending: false })
-        .limit(MESSAGE_FETCH_LIMIT);
-      if (msgError) throw msgError;
-
-      const msgList = ((msgs ?? []) as Message[]).reverse();
-      setMessages(msgList);
-
-      const peerIds = new Set<string>();
-      msgList.forEach((m) => peerIds.add(m.sender_id === profileId ? m.receiver_id : m.sender_id));
-
-      if (peerIds.size) {
-        const { data: profs, error: profError } = await supabase
-          .from("profiles")
+  const hydrateChatState = useCallback(
+    async (profileId: string, opts: { silent?: boolean } = {}) => {
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      try {
+        const { data: msgs, error: msgError } = await supabase
+          .from("messages")
           .select("*")
-          .in("id", Array.from(peerIds));
-        if (profError) throw profError;
-        const map: Record<string, Profile> = {};
-        (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
-        setPeers(map);
-      } else {
-        setPeers({});
-      }
+          .or(`sender_id.eq.${profileId},receiver_id.eq.${profileId}`)
+          .order("created_at", { ascending: false })
+          .limit(MESSAGE_FETCH_LIMIT);
+        if (msgError) throw msgError;
 
-      if (msgList.length) {
-        const { data: rx, error: rxError } = await supabase
-          .from("message_reactions")
-          .select("*")
-          .in("message_id", msgList.map((m) => m.id));
-        if (rxError) throw rxError;
-        setReactions((rx ?? []) as Reaction[]);
-      } else {
-        setReactions([]);
+        const msgList = ((msgs ?? []) as Message[]).reverse();
+        setMessages(msgList);
+
+        const peerIds = new Set<string>();
+        msgList.forEach((m) =>
+          peerIds.add(m.sender_id === profileId ? m.receiver_id : m.sender_id),
+        );
+
+        if (peerIds.size) {
+          const { data: profs, error: profError } = await supabase
+            .from("profiles")
+            .select("*")
+            .in("id", Array.from(peerIds));
+          if (profError) throw profError;
+          const map: Record<string, Profile> = {};
+          (profs ?? []).forEach((p) => (map[p.id] = p as Profile));
+          setPeers(map);
+        } else {
+          setPeers({});
+        }
+
+        if (msgList.length) {
+          const { data: rx, error: rxError } = await supabase
+            .from("message_reactions")
+            .select("*")
+            .in(
+              "message_id",
+              msgList.map((m) => m.id),
+            );
+          if (rxError) throw rxError;
+          setReactions((rx ?? []) as Reaction[]);
+        } else {
+          setReactions([]);
+        }
+      } catch (e: any) {
+        if (!opts.silent) toast.error(e?.message || "Chat sync failed");
+      } finally {
+        syncInFlightRef.current = false;
       }
-    } catch (e: any) {
-      if (!opts.silent) toast.error(e?.message || "Chat sync failed");
-    } finally {
-      syncInFlightRef.current = false;
-    }
-  }, []);
+    },
+    [],
+  );
 
   const touchPresence = useCallback(async (profileId: string, online: boolean) => {
     const now = new Date().toISOString();
     setMe((p) => (p && p.id === profileId ? { ...p, is_online: online, last_seen: now } : p));
-    setPeers((prev) => (prev[profileId] ? { ...prev, [profileId]: { ...prev[profileId], is_online: online, last_seen: now } } : prev));
+    setPeers((prev) =>
+      prev[profileId]
+        ? { ...prev, [profileId]: { ...prev[profileId], is_online: online, last_seen: now } }
+        : prev,
+    );
     const { error } = await supabase
       .from("profiles")
       .update({ is_online: online, last_seen: now })
@@ -307,7 +426,9 @@ export function ChatLayout({ userId }: { userId: string }) {
     async function refresh() {
       const nowIso = new Date().toISOString();
       const { data: ss } = await supabase
-        .from("stories").select("id, profile_id, audience").gt("expires_at", nowIso);
+        .from("stories")
+        .select("id, profile_id, audience")
+        .gt("expires_at", nowIso);
       if (!mounted || !ss) return;
       const byOwner = new Map<string, string[]>();
       ss.forEach((s: any) => {
@@ -319,7 +440,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         new Set(ss.filter((s: any) => s.audience === "close").map((s: any) => s.profile_id)),
       );
       const { data: vs } = await supabase
-        .from("story_views").select("story_id").eq("viewer_id", meId);
+        .from("story_views")
+        .select("story_id")
+        .eq("viewer_id", meId);
       const seenSet = new Set((vs ?? []).map((v: any) => v.story_id));
       const fullySeen = new Set<string>();
       byOwner.forEach((ids, owner) => {
@@ -328,18 +451,32 @@ export function ChatLayout({ userId }: { userId: string }) {
       setSeenStoryOwners(fullySeen);
     }
     void refresh();
-    const ch = supabase.channel("story-ring-tracker")
-      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => void refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "story_views",
-        filter: `viewer_id=eq.${meId}` }, () => void refresh())
+    const ch = supabase
+      .channel("story-ring-tracker")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "stories" },
+        () => void refresh(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "story_views", filter: `viewer_id=eq.${meId}` },
+        () => void refresh(),
+      )
       .subscribe();
-    return () => { mounted = false; supabase.removeChannel(ch); };
+    return () => {
+      mounted = false;
+      supabase.removeChannel(ch);
+    };
   }, [me?.id]);
 
   async function sendDirectMessage(receiverProfileId: string, text: string) {
     if (!me || !text.trim()) return;
     await supabase.from("messages").insert({
-      sender_id: me.id, receiver_id: receiverProfileId, content: text.trim(), message_type: "text",
+      sender_id: me.id,
+      receiver_id: receiverProfileId,
+      content: text.trim(),
+      message_type: "text",
     });
   }
 
@@ -366,11 +503,16 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     let cancel = false;
     (async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       if (session?.access_token) await supabase.realtime.setAuth(session.access_token);
 
       const { data: myProf, error } = await supabase
-        .from("profiles").select("*").eq("auth_user_id", userId).maybeSingle();
+        .from("profiles")
+        .select("*")
+        .eq("auth_user_id", userId)
+        .maybeSingle();
       if (cancel) return;
       if (error) {
         toast.error(error.message);
@@ -380,7 +522,9 @@ export function ChatLayout({ userId }: { userId: string }) {
       setMe(myProf as Profile);
       await hydrateChatState(myProf.id, { silent: true });
     })();
-    return () => { cancel = true; };
+    return () => {
+      cancel = true;
+    };
   }, [hydrateChatState, userId]);
 
   // Presence: mark online + heartbeat last_seen
@@ -388,10 +532,18 @@ export function ChatLayout({ userId }: { userId: string }) {
     if (!me) return;
     let mounted = true;
     void touchPresence(me.id, true);
-    const heartbeat = setInterval(() => { if (mounted && !document.hidden) void touchPresence(me.id, true); }, 20000);
-    const onVis = () => { void touchPresence(me.id, !document.hidden); };
-    const onOnline = () => { void touchPresence(me.id, true); };
-    const onOffline = () => { void touchPresence(me.id, false); };
+    const heartbeat = setInterval(() => {
+      if (mounted && !document.hidden) void touchPresence(me.id, true);
+    }, 20000);
+    const onVis = () => {
+      void touchPresence(me.id, !document.hidden);
+    };
+    const onOnline = () => {
+      void touchPresence(me.id, true);
+    };
+    const onOffline = () => {
+      void touchPresence(me.id, false);
+    };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVis);
@@ -410,83 +562,135 @@ export function ChatLayout({ userId }: { userId: string }) {
     if (!me) return;
     const ch = supabase
       .channel(`perry:${me.id}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, async (payload) => {
-        const m = payload.new as Message;
-        if (m.sender_id !== me.id && m.receiver_id !== me.id) return;
-        // Skip my own outgoing — handled by send() return value (prevents dupes)
-        if (m.sender_id === me.id) return;
-        setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-        const peerId = m.sender_id;
-        if (!peers[peerId]) {
-          const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
-          if (data) setPeers((p) => ({ ...p, [peerId]: data as Profile }));
-        }
-        // Notifications & auto-read
-        let peerProfile: Profile | undefined = peers[peerId];
-        const activeNow = activeRef.current;
-        if (activeNow && activeNow.id === peerId && !document.hidden) {
-          // Mark as read immediately
-          await supabase.from("messages")
-            .update({ is_read: true, read_at: new Date().toISOString() })
-            .eq("id", m.id);
-        } else {
-          // Play in-app notification sound
-          try { playMessageSound(); } catch {}
-          if (!peerProfile) {
-            const { data } = await supabase.from("profiles").select("*").eq("id", peerId).maybeSingle();
-            const fetchedPeer = data ? (data as Profile) : undefined;
-            peerProfile = fetchedPeer;
-            if (fetchedPeer) setPeers((p) => ({ ...p, [peerId]: fetchedPeer }));
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "messages" },
+        async (payload) => {
+          const m = payload.new as Message;
+          if (m.sender_id !== me.id && m.receiver_id !== me.id) return;
+          // Skip my own outgoing — handled by send() return value (prevents dupes)
+          if (m.sender_id === me.id) return;
+          setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
+          const peerId = m.sender_id;
+          if (!peers[peerId]) {
+            const { data } = await supabase
+              .from("profiles")
+              .select("*")
+              .eq("id", peerId)
+              .maybeSingle();
+            if (data) setPeers((p) => ({ ...p, [peerId]: data as Profile }));
           }
-          if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
+          // Notifications & auto-read
+          let peerProfile: Profile | undefined = peers[peerId];
+          const activeNow = activeRef.current;
+          if (activeNow && activeNow.id === peerId && !document.hidden) {
+            // Mark as read immediately
+            await supabase
+              .from("messages")
+              .update({ is_read: true, read_at: new Date().toISOString() })
+              .eq("id", m.id);
+          } else {
+            // Play in-app notification sound
             try {
-              new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
-                body: m.message_type === "text" || m.message_type === "sticker"
-                  ? (m.content.startsWith(STICKER_PREFIX) ? m.content.slice(STICKER_PREFIX.length) : m.content).slice(0, 120)
-                  : m.message_type === "image" ? "📷"
-                  : m.message_type === "video" ? "🎬"
-                  : m.message_type === "audio" ? "🎵"
-                  : m.message_type === "gif" ? "GIF"
-                  : m.message_type === "file" ? `📎 ${m.content || "file"}`
-                  : "🎙️",
-                tag: m.id,
-                icon: /^https?:\/\//i.test(peerProfile?.avatar_url ?? "")
-                  ? (peerProfile?.avatar_url as string)
-                  : undefined,
-              });
-            } catch { /* ignore */ }
+              playMessageSound();
+            } catch {}
+            if (!peerProfile) {
+              const { data } = await supabase
+                .from("profiles")
+                .select("*")
+                .eq("id", peerId)
+                .maybeSingle();
+              const fetchedPeer = data ? (data as Profile) : undefined;
+              peerProfile = fetchedPeer;
+              if (fetchedPeer) setPeers((p) => ({ ...p, [peerId]: fetchedPeer }));
+            }
+            if (
+              typeof window !== "undefined" &&
+              "Notification" in window &&
+              Notification.permission === "granted"
+            ) {
+              try {
+                new Notification(`${t("newMessageFrom")} ${peerProfile?.full_name ?? ""}`.trim(), {
+                  body:
+                    m.message_type === "text" || m.message_type === "sticker"
+                      ? (m.content.startsWith(STICKER_PREFIX)
+                          ? m.content.slice(STICKER_PREFIX.length)
+                          : m.content
+                        ).slice(0, 120)
+                      : m.message_type === "image"
+                        ? "📷"
+                        : m.message_type === "video"
+                          ? "🎬"
+                          : m.message_type === "audio"
+                            ? "🎵"
+                            : m.message_type === "gif"
+                              ? "GIF"
+                              : m.message_type === "file"
+                                ? `📎 ${m.content || "file"}`
+                                : "🎙️",
+                  tag: m.id,
+                  icon: /^https?:\/\//i.test(peerProfile?.avatar_url ?? "")
+                    ? (peerProfile?.avatar_url as string)
+                    : undefined,
+                });
+              } catch {
+                /* ignore */
+              }
+            }
           }
-        }
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
-        const m = payload.new as Message;
-        if (m.sender_id !== me.id && m.receiver_id !== me.id) return;
-        setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
-      })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload) => {
-        const m = payload.old as Message;
-        setMessages((prev) => prev.filter((x) => x.id !== m.id));
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "message_reactions" }, (payload) => {
-        const r = payload.new as Reaction;
-        setReactions((prev) => (prev.some((x) => x.id === r.id) ? prev : [...prev, r]));
-      })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "message_reactions" }, (payload) => {
-        const r = payload.old as Reaction;
-        setReactions((prev) => prev.filter((x) => x.id !== r.id));
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, (payload) => {
-        const p = payload.new as Profile;
-        setPeers((prev) => (prev[p.id] ? { ...prev, [p.id]: p } : prev));
-        if (meRef.current && p.id === meRef.current.id) setMe(p);
-        if (activeRef.current && p.id === activeRef.current.id) setActive(p);
-      })
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "messages" },
+        (payload) => {
+          const m = payload.new as Message;
+          if (m.sender_id !== me.id && m.receiver_id !== me.id) return;
+          setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "messages" },
+        (payload) => {
+          const m = payload.old as Message;
+          setMessages((prev) => prev.filter((x) => x.id !== m.id));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "message_reactions" },
+        (payload) => {
+          const r = payload.new as Reaction;
+          setReactions((prev) => (prev.some((x) => x.id === r.id) ? prev : [...prev, r]));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "message_reactions" },
+        (payload) => {
+          const r = payload.old as Reaction;
+          setReactions((prev) => prev.filter((x) => x.id !== r.id));
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "profiles" },
+        (payload) => {
+          const p = payload.new as Profile;
+          setPeers((prev) => (prev[p.id] ? { ...prev, [p.id]: p } : prev));
+          if (meRef.current && p.id === meRef.current.id) setMe(p);
+          if (activeRef.current && p.id === activeRef.current.id) setActive(p);
+        },
+      )
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           void hydrateChatState(me.id, { silent: true });
         }
       });
-    return () => { supabase.removeChannel(ch); };
+    return () => {
+      supabase.removeChannel(ch);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrateChatState, me]);
 
@@ -507,12 +711,16 @@ export function ChatLayout({ userId }: { userId: string }) {
         }
       });
 
-    return () => { supabase.removeChannel(presence); };
+    return () => {
+      supabase.removeChannel(presence);
+    };
   }, [me?.id]);
 
   useEffect(() => {
     if (!me) return;
-    const syncNow = () => { void hydrateChatState(me.id, { silent: true }); };
+    const syncNow = () => {
+      void hydrateChatState(me.id, { silent: true });
+    };
     const interval = window.setInterval(syncNow, 12000);
     window.addEventListener("focus", syncNow);
     document.addEventListener("visibilitychange", syncNow);
@@ -538,24 +746,46 @@ export function ChatLayout({ userId }: { userId: string }) {
       setBlockedByPeers(new Set((incoming || []).map((r: any) => r.blocker_id)));
     }
     void refresh();
-    const ch = supabase.channel(`perry-blocks:${meId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "blocked_users" }, () => void refresh())
+    const ch = supabase
+      .channel(`perry-blocks:${meId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "blocked_users" },
+        () => void refresh(),
+      )
       .subscribe();
-    return () => { mounted = false; supabase.removeChannel(ch); };
+    return () => {
+      mounted = false;
+      supabase.removeChannel(ch);
+    };
   }, [me?.id]);
 
   async function toggleBlockPeer(peer: Profile) {
     if (!me) return;
     if (blockedPeers.has(peer.id)) {
-      const { error } = await supabase.from("blocked_users").delete()
-        .eq("blocker_id", me.id).eq("blocked_id", peer.id);
-      if (error) { toast.error(error.message); return; }
-      setBlockedPeers((s) => { const n = new Set(s); n.delete(peer.id); return n; });
+      const { error } = await supabase
+        .from("blocked_users")
+        .delete()
+        .eq("blocker_id", me.id)
+        .eq("blocked_id", peer.id);
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      setBlockedPeers((s) => {
+        const n = new Set(s);
+        n.delete(peer.id);
+        return n;
+      });
       toast.success("✓");
     } else {
-      const { error } = await supabase.from("blocked_users")
+      const { error } = await supabase
+        .from("blocked_users")
         .insert({ blocker_id: me.id, blocked_id: peer.id });
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       setBlockedPeers((s) => new Set(s).add(peer.id));
       toast.success("✓");
     }
@@ -564,14 +794,22 @@ export function ChatLayout({ userId }: { userId: string }) {
   async function deleteConversationWith(peer: Profile) {
     if (!me) return;
     const ids = messages
-      .filter((m) =>
-        (m.sender_id === me.id && m.receiver_id === peer.id) ||
-        (m.sender_id === peer.id && m.receiver_id === me.id))
+      .filter(
+        (m) =>
+          (m.sender_id === me.id && m.receiver_id === peer.id) ||
+          (m.sender_id === peer.id && m.receiver_id === me.id),
+      )
       .map((m) => m.id);
     ids.forEach(addDeletedForMe);
-    setDeletedForMe((s) => { const n = new Set(s); ids.forEach((i) => n.add(i)); return n; });
+    setDeletedForMe((s) => {
+      const n = new Set(s);
+      ids.forEach((i) => n.add(i));
+      return n;
+    });
     // Also delete server-side messages I sent
-    const mine = messages.filter((m) => m.sender_id === me.id && m.receiver_id === peer.id).map((m) => m.id);
+    const mine = messages
+      .filter((m) => m.sender_id === me.id && m.receiver_id === peer.id)
+      .map((m) => m.id);
     if (mine.length) {
       await supabase.from("messages").delete().in("id", mine);
     }
@@ -586,31 +824,56 @@ export function ChatLayout({ userId }: { userId: string }) {
     let mounted = true;
     async function refresh() {
       const { data: myMem } = await supabase
-        .from("group_members").select("group_id").eq("profile_id", meId);
+        .from("group_members")
+        .select("group_id")
+        .eq("profile_id", meId);
       const ids = ((myMem || []) as any[]).map((r) => r.group_id);
-      if (!ids.length) { if (mounted) setGroups([]); return; }
+      if (!ids.length) {
+        if (mounted) setGroups([]);
+        return;
+      }
       const { data: gs } = await supabase
-        .from("groups").select("id, name, avatar_url, description").in("id", ids);
-      if (mounted) setGroups(((gs || []) as any[]));
+        .from("groups")
+        .select("id, name, avatar_url, description")
+        .in("id", ids);
+      if (mounted) setGroups((gs || []) as any[]);
     }
     void refresh();
-    const ch = supabase.channel(`perry-groups:${meId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "group_members",
-        filter: `profile_id=eq.${meId}` }, () => void refresh())
-      .on("postgres_changes", { event: "*", schema: "public", table: "groups" }, () => void refresh())
+    const ch = supabase
+      .channel(`perry-groups:${meId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "group_members", filter: `profile_id=eq.${meId}` },
+        () => void refresh(),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "groups" },
+        () => void refresh(),
+      )
       .subscribe();
-    return () => { mounted = false; supabase.removeChannel(ch); };
+    return () => {
+      mounted = false;
+      supabase.removeChannel(ch);
+    };
   }, [me?.id]);
 
   // Search users (debounced)
   useEffect(() => {
     const q = search.trim();
-    if (!q) { setSearchResults([]); return; }
+    if (!q) {
+      setSearchResults([]);
+      return;
+    }
     const tm = setTimeout(async () => {
       const { data } = await supabase
-        .from("profiles").select("*")
-        .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`).limit(15);
-      setSearchResults(((data ?? []) as Profile[]).filter((p) => p.id !== me?.id && !blockedPeers.has(p.id)));
+        .from("profiles")
+        .select("*")
+        .or(`username.ilike.%${q}%,full_name.ilike.%${q}%`)
+        .limit(15);
+      setSearchResults(
+        ((data ?? []) as Profile[]).filter((p) => p.id !== me?.id && !blockedPeers.has(p.id)),
+      );
     }, 200);
     return () => clearTimeout(tm);
   }, [search, me?.id, blockedPeers]);
@@ -633,9 +896,14 @@ export function ChatLayout({ userId }: { userId: string }) {
     const el = scrollRef.current;
     if (!el || !active) return;
     nearBottomRef.current = true;
-    const jump = () => { el.scrollTop = el.scrollHeight; };
+    const jump = () => {
+      el.scrollTop = el.scrollHeight;
+    };
     jump();
-    requestAnimationFrame(() => { jump(); requestAnimationFrame(jump); });
+    requestAnimationFrame(() => {
+      jump();
+      requestAnimationFrame(jump);
+    });
     // Keep glued to bottom while images/videos load and grow the list
     const ro = new ResizeObserver(() => {
       if (nearBottomRef.current) el.scrollTop = el.scrollHeight;
@@ -648,7 +916,12 @@ export function ChatLayout({ userId }: { userId: string }) {
     const t1 = setTimeout(jump, 150);
     const t2 = setTimeout(jump, 500);
     const t3 = setTimeout(jump, 1200);
-    return () => { ro.disconnect(); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+    return () => {
+      ro.disconnect();
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
   }, [active?.id]);
 
   // Smooth scroll on new active-message arrival only if user is near bottom
@@ -656,9 +929,13 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const count = messages.filter((m) =>
-      active && me && ((m.sender_id === me.id && m.receiver_id === active.id) ||
-      (m.sender_id === active.id && m.receiver_id === me.id))).length;
+    const count = messages.filter(
+      (m) =>
+        active &&
+        me &&
+        ((m.sender_id === me.id && m.receiver_id === active.id) ||
+          (m.sender_id === active.id && m.receiver_id === me.id)),
+    ).length;
     if (count > lastMsgCountRef.current && nearBottomRef.current) {
       el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
     }
@@ -690,10 +967,12 @@ export function ChatLayout({ userId }: { userId: string }) {
     return rows;
   }, [me, messages, peers, deletedForMe, blockedPeers, friends.friendIds]);
 
-
   const [chatSearchOpen, setChatSearchOpen] = useState(false);
   const [chatQuery, setChatQuery] = useState("");
-  useEffect(() => { setChatSearchOpen(false); setChatQuery(""); }, [active?.id]);
+  useEffect(() => {
+    setChatSearchOpen(false);
+    setChatQuery("");
+  }, [active?.id]);
 
   const activeMessages = useMemo(() => {
     if (!me || !active) return [];
@@ -702,8 +981,11 @@ export function ChatLayout({ userId }: { userId: string }) {
       (m) =>
         !deletedForMe.has(m.id) &&
         ((m.sender_id === me.id && m.receiver_id === active.id) ||
-         (m.sender_id === active.id && m.receiver_id === me.id)) &&
-        (!q || (m.message_type === "text" && !m.deleted_for_everyone && m.content.toLowerCase().includes(q))),
+          (m.sender_id === active.id && m.receiver_id === me.id)) &&
+        (!q ||
+          (m.message_type === "text" &&
+            !m.deleted_for_everyone &&
+            m.content.toLowerCase().includes(q))),
     );
   }, [messages, me, active, deletedForMe, chatQuery]);
 
@@ -711,31 +993,66 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [pinIds, setPinIds] = useState<string[]>([]);
   const pairKey = me && active ? [me.id, active.id].sort().join(":") : null;
   const loadPins = useCallback(async () => {
-    if (!pairKey) { setPinIds([]); return; }
-    const { data } = await supabase.from("message_pins").select("message_id").eq("pair_key", pairKey).order("created_at");
+    if (!pairKey) {
+      setPinIds([]);
+      return;
+    }
+    const { data } = await supabase
+      .from("message_pins")
+      .select("message_id")
+      .eq("pair_key", pairKey)
+      .order("created_at");
     setPinIds((data ?? []).map((r) => r.message_id));
   }, [pairKey]);
   useEffect(() => {
     void loadPins();
     if (!pairKey) return;
-    const ch = supabase.channel(`pins-${pairKey}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "message_pins" }, () => void loadPins())
+    const ch = supabase
+      .channel(`pins-${pairKey}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "message_pins" },
+        () => void loadPins(),
+      )
       .subscribe();
-    return () => { void supabase.removeChannel(ch); };
+    return () => {
+      void supabase.removeChannel(ch);
+    };
   }, [pairKey, loadPins]);
   async function togglePinMsg(id: string) {
     const ar = lang === "ar";
     if (pinIds.includes(id)) {
       const { error } = await supabase.from("message_pins").delete().eq("message_id", id);
-      if (error) { toast.error(ar ? "تعذّر إلغاء التثبيت" : "Couldn't unpin"); return; }
+      if (error) {
+        toast.error(ar ? "تعذّر إلغاء التثبيت" : "Couldn't unpin");
+        return;
+      }
     } else {
-      if (pinIds.length >= 3) { toast.error(ar ? "يمكنك تثبيت 3 رسائل كحد أقصى" : "You can pin up to 3 messages"); return; }
-      const { error } = await supabase.from("message_pins").insert({ message_id: id, pair_key: "", pinned_by: me!.id });
-      if (error) { toast.error(error.message.includes("pin_limit") ? (ar ? "يمكنك تثبيت 3 رسائل كحد أقصى" : "You can pin up to 3 messages") : (ar ? "تعذّر التثبيت" : "Couldn't pin")); return; }
+      if (pinIds.length >= 3) {
+        toast.error(ar ? "يمكنك تثبيت 3 رسائل كحد أقصى" : "You can pin up to 3 messages");
+        return;
+      }
+      const { error } = await supabase
+        .from("message_pins")
+        .insert({ message_id: id, pair_key: "", pinned_by: me!.id });
+      if (error) {
+        toast.error(
+          error.message.includes("pin_limit")
+            ? ar
+              ? "يمكنك تثبيت 3 رسائل كحد أقصى"
+              : "You can pin up to 3 messages"
+            : ar
+              ? "تعذّر التثبيت"
+              : "Couldn't pin",
+        );
+        return;
+      }
     }
     void loadPins();
   }
-  const pinnedMsgs = pinIds.map((id) => messages.find((m) => m.id === id)).filter(Boolean) as Message[];
+  const pinnedMsgs = pinIds
+    .map((id) => messages.find((m) => m.id === id))
+    .filter(Boolean) as Message[];
 
   const reactionsByMessage = useMemo(() => {
     const map = new Map<string, Reaction[]>();
@@ -746,10 +1063,13 @@ export function ChatLayout({ userId }: { userId: string }) {
     return map;
   }, [reactions]);
 
-  const isProfileOnline = useCallback((p: Profile) => {
-    const lastSeenFresh = Date.now() - new Date(p.last_seen).getTime() < ONLINE_STALE_MS;
-    return onlineIds.has(p.id) || (p.is_online && lastSeenFresh);
-  }, [onlineIds, tick]);
+  const isProfileOnline = useCallback(
+    (p: Profile) => {
+      const lastSeenFresh = Date.now() - new Date(p.last_seen).getTime() < ONLINE_STALE_MS;
+      return onlineIds.has(p.id) || (p.is_online && lastSeenFresh);
+    },
+    [onlineIds, tick],
+  );
 
   useEffect(() => {
     if (!me || !active || document.hidden) return;
@@ -758,7 +1078,9 @@ export function ChatLayout({ userId }: { userId: string }) {
       .map((m) => m.id);
     if (!unreadIds.length) return;
     const now = new Date().toISOString();
-    setMessages((prev) => prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)));
+    setMessages((prev) =>
+      prev.map((m) => (unreadIds.includes(m.id) ? { ...m, is_read: true, read_at: now } : m)),
+    );
     void supabase.from("messages").update({ is_read: true, read_at: now }).in("id", unreadIds);
   }, [active?.id, activeMessages, me?.id]);
 
@@ -804,7 +1126,8 @@ export function ChatLayout({ userId }: { userId: string }) {
         media_url: mediaUrl,
         reply_to_id: replyToId,
       })
-      .select().single();
+      .select()
+      .single();
     if (error) {
       toast.error(error.message);
       setMessages((prev) => prev.filter((m) => m.id !== tmpId));
@@ -823,13 +1146,20 @@ export function ChatLayout({ userId }: { userId: string }) {
     if (editingId) {
       const txt = raw.trim();
       if (!txt) return;
-      void supabase.from("messages")
+      void supabase
+        .from("messages")
         .update({ content: txt, edited_at: new Date().toISOString() })
         .eq("id", editingId)
         .then(({ error }) => {
-          if (error) { toast.error(error.message); return; }
-          setMessages((prev) => prev.map((m) =>
-            m.id === editingId ? { ...m, content: txt, edited_at: new Date().toISOString() } : m));
+          if (error) {
+            toast.error(error.message);
+            return;
+          }
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === editingId ? { ...m, content: txt, edited_at: new Date().toISOString() } : m,
+            ),
+          );
           setEditingId(null);
           composerRef.current?.clear();
         });
@@ -846,31 +1176,51 @@ export function ChatLayout({ userId }: { userId: string }) {
       const result = await translateDraft({ data: { text, recipientProfileId: active.id } });
       if (result.ok) return result.text;
 
-      const message = result.code === "rate_limited"
-        ? lang === "ar" ? "طلبات ترجمة كثيرة؛ جرّب بعد قليل." : "Too many translation requests. Try again shortly."
-        : result.code === "payment_required"
-          ? lang === "ar" ? "الترجمة غير متاحة حاليًا؛ حاول لاحقًا." : "Translation is unavailable right now. Try again later."
-          : lang === "ar" ? "تعذرت الترجمة. النص الأصلي لم يتغير." : "Couldn't translate. Your original text is unchanged.";
+      const message =
+        result.code === "rate_limited"
+          ? lang === "ar"
+            ? "طلبات ترجمة كثيرة؛ جرّب بعد قليل."
+            : "Too many translation requests. Try again shortly."
+          : result.code === "payment_required"
+            ? lang === "ar"
+              ? "الترجمة غير متاحة حاليًا؛ حاول لاحقًا."
+              : "Translation is unavailable right now. Try again later."
+            : lang === "ar"
+              ? "تعذرت الترجمة. النص الأصلي لم يتغير."
+              : "Couldn't translate. Your original text is unchanged.";
       toast.error(message);
       return null;
     } catch {
-      toast.error(lang === "ar" ? "تعذرت الترجمة. النص الأصلي لم يتغير." : "Couldn't translate. Your original text is unchanged.");
+      toast.error(
+        lang === "ar"
+          ? "تعذرت الترجمة. النص الأصلي لم يتغير."
+          : "Couldn't translate. Your original text is unchanged.",
+      );
       return null;
     }
   }
 
   async function toggleReaction(messageId: string, emoji: string) {
     if (!me) return;
-    const existing = reactions.find((r) => r.message_id === messageId && r.profile_id === me.id && r.emoji === emoji);
+    const existing = reactions.find(
+      (r) => r.message_id === messageId && r.profile_id === me.id && r.emoji === emoji,
+    );
     if (existing) {
       setReactions((prev) => prev.filter((r) => r.id !== existing.id));
       await supabase.from("message_reactions").delete().eq("id", existing.id);
     } else {
-      const { data, error } = await supabase.from("message_reactions")
+      const { data, error } = await supabase
+        .from("message_reactions")
         .insert({ message_id: messageId, profile_id: me.id, emoji })
-        .select().single();
-      if (error) { toast.error(error.message); return; }
-      setReactions((prev) => (prev.some((r) => r.id === (data as Reaction).id) ? prev : [...prev, data as Reaction]));
+        .select()
+        .single();
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      setReactions((prev) =>
+        prev.some((r) => r.id === (data as Reaction).id) ? prev : [...prev, data as Reaction],
+      );
     }
   }
 
@@ -880,7 +1230,10 @@ export function ChatLayout({ userId }: { userId: string }) {
   }
   async function deleteForEveryone(id: string) {
     const { error } = await supabase.from("messages").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
@@ -889,7 +1242,8 @@ export function ChatLayout({ userId }: { userId: string }) {
     const t0 = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
-      const prefix = kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
+      const prefix =
+        kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
       const { url } = await uploadToBucket(userId, file, ext, prefix, kind);
       // for files, encode original filename in content
       const content = kind === "file" ? sanitizeText(file.name, 120) : "";
@@ -912,14 +1266,17 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function startRecording() {
     if (!navigator.mediaDevices?.getUserMedia) {
-      toast.error("Microphone not available"); return;
+      toast.error("Microphone not available");
+      return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
       recorderRef.current = mr;
       recChunksRef.current = [];
-      mr.ondataavailable = (e) => { if (e.data.size > 0) recChunksRef.current.push(e.data); };
+      mr.ondataavailable = (e) => {
+        if (e.data.size > 0) recChunksRef.current.push(e.data);
+      };
       mr.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(recChunksRef.current, { type: "audio/webm" });
@@ -940,7 +1297,10 @@ export function ChatLayout({ userId }: { userId: string }) {
   }
   function stopRecording(cancel = false) {
     const mr = recorderRef.current;
-    if (recTimerRef.current) { clearInterval(recTimerRef.current); recTimerRef.current = null; }
+    if (recTimerRef.current) {
+      clearInterval(recTimerRef.current);
+      recTimerRef.current = null;
+    }
     setRecording(false);
     if (!mr) return;
     if (cancel) {
@@ -953,7 +1313,8 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function signOut() {
     if (me) {
-      await supabase.from("profiles")
+      await supabase
+        .from("profiles")
         .update({ is_online: false, last_seen: new Date().toISOString() })
         .eq("id", me.id);
     }
@@ -980,7 +1341,11 @@ export function ChatLayout({ userId }: { userId: string }) {
         )}
       >
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <Link to="/profile/$userId" params={{ userId: me.id }} className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+          <Link
+            to="/profile/$userId"
+            params={{ userId: me.id }}
+            className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
+          >
             <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
           </Link>
           <div className="min-w-0 flex-1">
@@ -988,22 +1353,45 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
-          <Button variant="ghost" size="icon" onClick={() => setGroupCreateOpen(true)}
-            aria-label={t("newGroup")} className="rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setGroupCreateOpen(true)}
+            aria-label={t("newGroup")}
+            className="rounded-full"
+          >
             <UsersRound className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => { primeAudio(); setCallLogOpen(true); }}
-            aria-label={t("callHistory")} className="rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              primeAudio();
+              setCallLogOpen(true);
+            }}
+            aria-label={t("callHistory")}
+            className="rounded-full"
+          >
             <PhoneCall className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={signOut} aria-label={t("signOut")} className="rounded-full">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={signOut}
+            aria-label={t("signOut")}
+            className="rounded-full"
+          >
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
 
         <div className="px-3 py-3">
-          <Link to="/search" className="mb-2 flex items-center justify-center gap-2 rounded-full border border-border bg-card py-1.5 text-xs font-medium text-primary hover:bg-accent">
-            <Search className="h-3.5 w-3.5" />{lang === "ar" ? "اكتشف أشخاص جدد" : "Find new people"}
+          <Link
+            to="/search"
+            className="mb-2 flex items-center justify-center gap-2 rounded-full border border-border bg-card py-1.5 text-xs font-medium text-primary hover:bg-accent"
+          >
+            <Search className="h-3.5 w-3.5" />
+            {lang === "ar" ? "اكتشف أشخاص جدد" : "Find new people"}
           </Link>
           <div className="relative">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -1021,7 +1409,10 @@ export function ChatLayout({ userId }: { userId: string }) {
           peers={peers as any}
           closeFriendOwners={friends.closeFriends}
           onAdd={() => setAddStoryOpen(true)}
-          onOpen={(pid, order) => { setStoryOrder(order); setStoryViewerPid(pid); }}
+          onOpen={(pid, order) => {
+            setStoryOrder(order);
+            setStoryViewerPid(pid);
+          }}
           t={t}
         />
 
@@ -1029,11 +1420,15 @@ export function ChatLayout({ userId }: { userId: string }) {
           {(["chats", "requests", "settings"] as const).map((tab) => (
             <button
               key={tab}
-              onClick={() => tab === "settings" ? void navigate({ to: "/settings" }) : setSidebarTab(tab)}
+              onClick={() =>
+                tab === "settings" ? void navigate({ to: "/settings" }) : setSidebarTab(tab)
+              }
               className={cn(
                 "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                sidebarTab === tab ? "bg-primary text-primary-foreground" : "bg-muted text-foreground/80 hover:text-foreground",
+                sidebarTab === tab
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-foreground/80 hover:text-foreground",
               )}
             >
               {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
@@ -1069,8 +1464,12 @@ export function ChatLayout({ userId }: { userId: string }) {
                 else setRequestTarget(p);
               }}
               onAvatar={openPeerProfile}
-              storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
-              t={t} isProfileOnline={isProfileOnline} />
+              storyOwners={storyOwners}
+              seenStoryOwners={seenStoryOwners}
+              closeStoryOwners={closeStoryOwners}
+              t={t}
+              isProfileOnline={isProfileOnline}
+            />
           ) : (
             <>
               {groups.length > 0 && (
@@ -1082,7 +1481,12 @@ export function ChatLayout({ userId }: { userId: string }) {
                     {groups.map((g) => (
                       <li key={g.id}>
                         <button
-                          onClick={() => void navigate({ to: "/chat/$conversationId", params: { conversationId: `g:${g.id}` } })}
+                          onClick={() =>
+                            void navigate({
+                              to: "/chat/$conversationId",
+                              params: { conversationId: `g:${g.id}` },
+                            })
+                          }
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
                             activeGroupId === g.id && "bg-accent",
@@ -1106,9 +1510,18 @@ export function ChatLayout({ userId }: { userId: string }) {
                   </ul>
                 </div>
               )}
-              <ChatList rows={chatRows} active={active} onPick={openChat} onAvatar={openPeerProfile}
-                storyOwners={storyOwners} seenStoryOwners={seenStoryOwners} closeStoryOwners={closeStoryOwners}
-                lang={lang} t={t} isProfileOnline={isProfileOnline} />
+              <ChatList
+                rows={chatRows}
+                active={active}
+                onPick={openChat}
+                onAvatar={openPeerProfile}
+                storyOwners={storyOwners}
+                seenStoryOwners={seenStoryOwners}
+                closeStoryOwners={closeStoryOwners}
+                lang={lang}
+                t={t}
+                isProfileOnline={isProfileOnline}
+              />
             </>
           )}
         </div>
@@ -1126,319 +1539,495 @@ export function ChatLayout({ userId }: { userId: string }) {
           onOpenSettings={() => setGroupSettingsId(activeGroupId)}
         />
       ) : (
-      <main className={cn("flex h-full flex-1 flex-col", !(active || activeGroupId) && "hidden md:flex")}>
-        {active ? (
-          <>
-            {/* Header */}
-            <div className="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
-              <Button variant="ghost" size="icon" className="md:hidden rounded-full"
-                onClick={() => void navigate({ to: "/chat" })} aria-label={t("back")}>
-                <ArrowLeft className="h-4 w-4 rtl-flip" />
-              </Button>
-              <StoryRing
-                hasStory={storyOwners.has(active.id)}
-                seen={seenStoryOwners.has(active.id)}
-                size="sm"
-                onClick={() => storyOwners.has(active.id) ? setStoryViewerPid(active.id) : openPeerProfile(active.id)}
-              >
-                <PerryAvatar name={active.full_name} avatarUrl={active.avatar_url} online={activeOnline} size="sm" />
-              </StoryRing>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold">{active.full_name}</div>
-                <div className="truncate text-xs text-muted-foreground">
-                  {typing.peerTyping
-                    ? <span className="font-medium text-primary animate-pulse">{lang === "ar" ? "يكتب الآن…" : "typing…"}</span>
-                    : activeOnline
-                    ? t("online")
-                    : `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`}
-                </div>
-              </div>
-              <Button variant="ghost" size="icon" className="rounded-full"
-                onClick={() => setChatSearchOpen((v) => !v)} aria-label={lang === "ar" ? "بحث في المحادثة" : "Search in chat"}>
-                <Search className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-full"
-                onClick={() => active && setPendingCall({ peer: active, kind: "audio" })} aria-label={t("voiceCall")}>
-                <Phone className="h-4 w-4" />
-              </Button>
-              <Button variant="ghost" size="icon" className="rounded-full"
-                onClick={() => active && setPendingCall({ peer: active, kind: "video" })} aria-label={t("videoCall")}>
-                <Video className="h-4 w-4" />
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full" aria-label={t("moreOptions")}>
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
-                  <DropdownMenuItem onClick={() => openPeerProfile(active.id)}>
-                    <User className="h-4 w-4" /> {t("viewProfile")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setWallpaperFor(active.id)}>
-                    <Wallpaper className="h-4 w-4" /> {t("chatThemeForThisChat")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
-                    <Eraser className="h-4 w-4" /> {t("deleteConversation")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => void toggleBlockPeer(active)}
-                    className="text-destructive focus:text-destructive"
-                  >
-                    <Ban className="h-4 w-4" />{" "}
-                    {blockedPeers.has(active.id) ? t("unblockUser") : t("blockUser")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            {chatSearchOpen && (
-              <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-2">
-                <Search className="h-4 w-4 text-muted-foreground" />
-                <Input autoFocus value={chatQuery} onChange={(e) => setChatQuery(e.target.value)}
-                  placeholder={lang === "ar" ? "ابحث في هذه المحادثة…" : "Search this chat…"}
-                  className="h-8 border-0 bg-muted" />
-                {chatQuery.trim() && (
-                  <span className="shrink-0 text-xs text-muted-foreground">{activeMessages.length}</span>
-                )}
-                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full"
-                  onClick={() => { setChatSearchOpen(false); setChatQuery(""); }} aria-label={lang === "ar" ? "إغلاق" : "Close"}>
-                  <CloseIcon className="h-4 w-4" />
+        <main
+          className={cn(
+            "flex h-full flex-1 flex-col",
+            !(active || activeGroupId) && "hidden md:flex",
+          )}
+        >
+          {active ? (
+            <>
+              {/* Header */}
+              <div className="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden rounded-full"
+                  onClick={() => void navigate({ to: "/chat" })}
+                  aria-label={t("back")}
+                >
+                  <ArrowLeft className="h-4 w-4 rtl-flip" />
                 </Button>
-              </div>
-            )}
-            {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) && (
-              <div className="flex items-center justify-center gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
-                <Ban className="h-3.5 w-3.5" /> {t("cannotMessage")}
-              </div>
-            )}
-
-            {/* Messages */}
-            <div
-              ref={scrollRef}
-              className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
-              style={chatThemeStyle(chatThemeFor(active.id))}
-            >
-              {loadingChat ? (
-                <div className="flex justify-center pt-8">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <StoryRing
+                  hasStory={storyOwners.has(active.id)}
+                  seen={seenStoryOwners.has(active.id)}
+                  size="sm"
+                  onClick={() =>
+                    storyOwners.has(active.id)
+                      ? setStoryViewerPid(active.id)
+                      : openPeerProfile(active.id)
+                  }
+                >
+                  <PerryAvatar
+                    name={active.full_name}
+                    avatarUrl={active.avatar_url}
+                    online={activeOnline}
+                    size="sm"
+                  />
+                </StoryRing>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{active.full_name}</div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {typing.peerTyping ? (
+                      <span className="font-medium text-primary animate-pulse">
+                        {lang === "ar" ? "يكتب الآن…" : "typing…"}
+                      </span>
+                    ) : activeOnline ? (
+                      t("online")
+                    ) : (
+                      `${t("lastSeen")} ${formatLastSeen(active.last_seen, lang)}`
+                    )}
+                  </div>
                 </div>
-              ) : activeMessages.length === 0 ? (
-                <div className="mt-12 text-center text-sm text-muted-foreground">
-                  {t("typeMessage")}
-                </div>
-              ) : (
-                <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
-                  {pinnedMsgs.length > 0 && !chatQuery.trim() && (
-                    <div className="sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur">
-                      {pinnedMsgs.map((pm) => (
-                        <div key={pm.id} className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-accent">
-                          <PinIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
-                          <button className="min-w-0 flex-1 truncate text-start text-xs"
-                            onClick={() => document.getElementById(`msg-${pm.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}>
-                            {pm.message_type === "text" ? pm.content : `[${pm.message_type}]`}
-                          </button>
-                          <button onClick={() => void togglePinMsg(pm.id)} aria-label={lang === "ar" ? "إلغاء التثبيت" : "Unpin"}
-                            className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-muted">
-                            <CloseIcon className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  onClick={() => setChatSearchOpen((v) => !v)}
+                  aria-label={lang === "ar" ? "بحث في المحادثة" : "Search in chat"}
+                >
+                  <Search className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  onClick={() => active && setPendingCall({ peer: active, kind: "audio" })}
+                  aria-label={t("voiceCall")}
+                >
+                  <Phone className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  onClick={() => active && setPendingCall({ peer: active, kind: "video" })}
+                  aria-label={t("videoCall")}
+                >
+                  <Video className="h-4 w-4" />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="rounded-full"
+                      aria-label={t("moreOptions")}
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    <DropdownMenuItem onClick={() => openPeerProfile(active.id)}>
+                      <User className="h-4 w-4" /> {t("viewProfile")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setWallpaperFor(active.id)}>
+                      <Wallpaper className="h-4 w-4" /> {t("chatThemeForThisChat")}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
+                      <Eraser className="h-4 w-4" /> {t("deleteConversation")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => void toggleBlockPeer(active)}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Ban className="h-4 w-4" />{" "}
+                      {blockedPeers.has(active.id) ? t("unblockUser") : t("blockUser")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              {chatSearchOpen && (
+                <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-2">
+                  <Search className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    autoFocus
+                    value={chatQuery}
+                    onChange={(e) => setChatQuery(e.target.value)}
+                    placeholder={lang === "ar" ? "ابحث في هذه المحادثة…" : "Search this chat…"}
+                    className="h-8 border-0 bg-muted"
+                  />
+                  {chatQuery.trim() && (
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {activeMessages.length}
+                    </span>
                   )}
-                  {activeMessages.map((m, i) => {
-                    const mine = m.sender_id === me.id;
-                    const prev = activeMessages[i - 1];
-                    const groupStart = !prev || prev.sender_id !== m.sender_id;
-                    const showDayDivider = !prev || getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
-                    return (
-                      <div key={m.id} id={`msg-${m.id}`} className="flex flex-col gap-1.5">
-                        {showDayDivider && (
-                          <DateDivider label={getDayLabel(m.created_at, lang)} />
-                        )}
-                        <MessageBubble
-                          msg={m}
-                          mine={mine}
-                          groupStart={groupStart}
-                          lang={lang}
-                          t={t}
-                          meId={me.id}
-                          peerName={active.full_name}
-                          myName={me.full_name}
-                          allMessages={messages}
-                          reactions={reactionsByMessage.get(m.id) ?? []}
-                          onReact={(emoji) => toggleReaction(m.id, emoji)}
-                          onEdit={() => { setEditingId(m.id); composerRef.current?.setText(m.content); }}
-                          onReply={() => setReplyingTo(m)}
-                          pinned={pinIds.includes(m.id)}
-                          onTogglePin={() => void togglePinMsg(m.id)}
-                          onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-full"
+                    onClick={() => {
+                      setChatSearchOpen(false);
+                      setChatQuery("");
+                    }}
+                    aria-label={lang === "ar" ? "إغلاق" : "Close"}
+                  >
+                    <CloseIcon className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id)) && (
+                <div className="flex items-center justify-center gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-destructive">
+                  <Ban className="h-3.5 w-3.5" /> {t("cannotMessage")}
+                </div>
+              )}
+
+              {/* Messages */}
+              <div
+                ref={scrollRef}
+                className="scrollbar-thin flex-1 overflow-y-auto px-4 py-6"
+                style={chatThemeStyle(chatThemeFor(active.id))}
+              >
+                {loadingChat ? (
+                  <div className="flex justify-center pt-8">
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  </div>
+                ) : activeMessages.length === 0 ? (
+                  <div className="mt-12 text-center text-sm text-muted-foreground">
+                    {t("typeMessage")}
+                  </div>
+                ) : (
+                  <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+                    {pinnedMsgs.length > 0 && !chatQuery.trim() && (
+                      <div className="sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur">
+                        {pinnedMsgs.map((pm) => (
+                          <div
+                            key={pm.id}
+                            className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-accent"
+                          >
+                            <PinIcon className="h-3.5 w-3.5 shrink-0 text-primary" />
+                            <button
+                              className="min-w-0 flex-1 truncate text-start text-xs"
+                              onClick={() =>
+                                document
+                                  .getElementById(`msg-${pm.id}`)
+                                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                              }
+                            >
+                              {pm.message_type === "text" ? pm.content : `[${pm.message_type}]`}
+                            </button>
+                            <button
+                              onClick={() => void togglePinMsg(pm.id)}
+                              aria-label={lang === "ar" ? "إلغاء التثبيت" : "Unpin"}
+                              className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+                            >
+                              <CloseIcon className="h-3 w-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {activeMessages.map((m, i) => {
+                      const mine = m.sender_id === me.id;
+                      const prev = activeMessages[i - 1];
+                      const groupStart = !prev || prev.sender_id !== m.sender_id;
+                      const showDayDivider =
+                        !prev ||
+                        getDayLabel(m.created_at, lang) !== getDayLabel(prev.created_at, lang);
+                      return (
+                        <div key={m.id} id={`msg-${m.id}`} className="flex flex-col gap-1.5">
+                          {showDayDivider && (
+                            <DateDivider label={getDayLabel(m.created_at, lang)} />
+                          )}
+                          <MessageBubble
+                            msg={m}
+                            mine={mine}
+                            groupStart={groupStart}
+                            lang={lang}
+                            t={t}
+                            meId={me.id}
+                            peerName={active.full_name}
+                            myName={me.full_name}
+                            allMessages={messages}
+                            reactions={reactionsByMessage.get(m.id) ?? []}
+                            onReact={(emoji) => toggleReaction(m.id, emoji)}
+                            onEdit={() => {
+                              setEditingId(m.id);
+                              composerRef.current?.setText(m.content);
+                            }}
+                            onReply={() => setReplyingTo(m)}
+                            pinned={pinIds.includes(m.id)}
+                            onTogglePin={() => void togglePinMsg(m.id)}
+                            onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Composer */}
+              <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+                {blockedPeers.has(active.id) ||
+                blockedByPeers.has(active.id) ||
+                friends.statusWith(active.id) !== "friends" ? (
+                  <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
+                    <Ban className="h-4 w-4" />
+                    {blockedPeers.has(active.id) || blockedByPeers.has(active.id)
+                      ? t("cannotMessage")
+                      : t("needFriendToMessage")}
+                    {blockedPeers.has(active.id) && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="ms-2 h-7 rounded-full"
+                        onClick={() => void toggleBlockPeer(active)}
+                      >
+                        {t("unblockUser")}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {editingId && (
+                      <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs">
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span className="flex-1">{t("edit")}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(null);
+                            composerRef.current?.clear();
+                          }}
+                          className="rounded p-1 hover:bg-accent"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {replyingTo && !editingId && (
+                      <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-primary bg-muted px-3 py-1.5 text-xs">
+                        <Reply className="h-3.5 w-3.5 text-primary rtl-flip" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-semibold text-primary">
+                            {t("replyingTo")}{" "}
+                            {replyingTo.sender_id === me.id ? t("you") : active.full_name}
+                          </div>
+                          <div className="truncate text-muted-foreground">
+                            {replyingTo.message_type === "image"
+                              ? "📷"
+                              : replyingTo.message_type === "video"
+                                ? "🎬"
+                                : replyingTo.message_type === "voice"
+                                  ? "🎙️"
+                                  : replyingTo.message_type === "audio"
+                                    ? "🎵"
+                                    : replyingTo.message_type === "gif"
+                                      ? "GIF"
+                                      : replyingTo.message_type === "file"
+                                        ? `📎 ${replyingTo.content || "file"}`
+                                        : replyingTo.content.startsWith(STICKER_PREFIX)
+                                          ? replyingTo.content.slice(STICKER_PREFIX.length)
+                                          : replyingTo.content}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setReplyingTo(null)}
+                          className="rounded p-1 hover:bg-accent"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    {recording ? (
+                      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-full bg-muted px-4 py-2">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                        <span className="font-mono text-sm">
+                          {String(Math.floor(recSeconds / 60)).padStart(2, "0")}:
+                          {String(recSeconds % 60).padStart(2, "0")}
+                        </span>
+                        <span className="flex-1 text-sm text-muted-foreground">
+                          {t("recordVoice")}…
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-full"
+                          onClick={() => stopRecording(true)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon"
+                          className="h-10 w-10 rounded-full bg-red-500 hover:bg-red-600 text-white"
+                          onClick={() => stopRecording(false)}
+                          aria-label={t("stopRecording")}
+                        >
+                          <Square className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="mx-auto flex max-w-3xl items-center gap-2">
+                        <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11 shrink-0 rounded-full"
+                              aria-label={t("emoji")}
+                            >
+                              <Smile className="h-5 w-5" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
+                            <EmojiPicker
+                              theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
+                              onEmojiClick={(e) => {
+                                composerRef.current?.appendText(e.emoji);
+                                setEmojiOpen(false);
+                              }}
+                              width={320}
+                              height={380}
+                              lazyLoadEmojis
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11 shrink-0 rounded-full"
+                              aria-label="GIF"
+                            >
+                              <Sticker className="h-5 w-5" />
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent side="top" align="start" className="w-auto p-2">
+                            <GifPicker
+                              lang={lang}
+                              onPick={(g) => {
+                                setStickerOpen(false);
+                                void sendMessage({
+                                  type: "gif",
+                                  content: g.title,
+                                  mediaUrl: g.url,
+                                });
+                              }}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handleMediaPick(f, "image");
+                            e.target.value = "";
+                          }}
+                        />
+                        <input
+                          ref={videoInputRef}
+                          type="file"
+                          accept="video/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handleMediaPick(f, "video");
+                            e.target.value = "";
+                          }}
+                        />
+                        <input
+                          ref={audioInputRef}
+                          type="file"
+                          accept="audio/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handleMediaPick(f, "audio");
+                            e.target.value = "";
+                          }}
+                        />
+                        <input
+                          ref={docInputRef}
+                          type="file"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handleMediaPick(f, "file");
+                            e.target.value = "";
+                          }}
+                        />
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-11 w-11 shrink-0 rounded-full"
+                              aria-label={t("attach")}
+                            >
+                              <Plus className="h-5 w-5" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" side="top" className="min-w-44">
+                            <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
+                              <ImageIcon className="me-2 h-4 w-4" />
+                              {t("attachImage")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
+                              <Film className="me-2 h-4 w-4" />
+                              {t("attachVideo")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => audioInputRef.current?.click()}>
+                              <Music className="me-2 h-4 w-4" />
+                              {t("attachAudio")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => docInputRef.current?.click()}>
+                              <FileText className="me-2 h-4 w-4" />
+                              {t("attachFile")}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <Composer
+                          ref={composerRef}
+                          placeholder={editingId ? t("edit") : t("typeMessage")}
+                          sendLabel={t("send")}
+                          micLabel={t("recordVoice")}
+                          translateLabel={
+                            lang === "ar"
+                              ? active.preferred_language === "ar"
+                                ? "ترجمة للعربية"
+                                : "ترجمة للإنجليزية"
+                              : active.preferred_language === "ar"
+                                ? "Translate to Arabic"
+                                : "Translate to English"
+                          }
+                          editing={!!editingId}
+                          onSend={handleComposerSend}
+                          onStartRecord={startRecording}
+                          onTyping={typing.notify}
+                          onTranslate={handleTranslateDraft}
                         />
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Composer */}
-            <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
-              {(blockedPeers.has(active.id) || blockedByPeers.has(active.id) || friends.statusWith(active.id) !== "friends") ? (
-                <div className="mx-auto flex max-w-3xl items-center justify-center gap-2 rounded-full bg-muted px-4 py-3 text-sm text-muted-foreground">
-                  <Ban className="h-4 w-4" />
-                  {(blockedPeers.has(active.id) || blockedByPeers.has(active.id))
-                    ? t("cannotMessage")
-                    : t("needFriendToMessage")}
-                  {blockedPeers.has(active.id) && (
-                    <Button size="sm" variant="ghost" className="ms-2 h-7 rounded-full"
-                      onClick={() => void toggleBlockPeer(active)}>
-                      {t("unblockUser")}
-                    </Button>
-                  )}
-                </div>
-              ) : (
-              <>
-              {editingId && (
-                <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-xs">
-                  <Pencil className="h-3.5 w-3.5" />
-                  <span className="flex-1">{t("edit")}</span>
-                  <button type="button" onClick={() => { setEditingId(null); composerRef.current?.clear(); }}
-                    className="rounded p-1 hover:bg-accent">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              {replyingTo && !editingId && (
-                <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-primary bg-muted px-3 py-1.5 text-xs">
-                  <Reply className="h-3.5 w-3.5 text-primary rtl-flip" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold text-primary">
-                      {t("replyingTo")} {replyingTo.sender_id === me.id ? t("you") : active.full_name}
-                    </div>
-                    <div className="truncate text-muted-foreground">
-                      {replyingTo.message_type === "image" ? "📷"
-                        : replyingTo.message_type === "video" ? "🎬"
-                        : replyingTo.message_type === "voice" ? "🎙️"
-                        : replyingTo.message_type === "audio" ? "🎵"
-                        : replyingTo.message_type === "gif" ? "GIF"
-                        : replyingTo.message_type === "file" ? `📎 ${replyingTo.content || "file"}`
-                        : replyingTo.content.startsWith(STICKER_PREFIX) ? replyingTo.content.slice(STICKER_PREFIX.length)
-                        : replyingTo.content}
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => setReplyingTo(null)} className="rounded p-1 hover:bg-accent">
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-              {recording ? (
-                <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-full bg-muted px-4 py-2">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
-                  <span className="font-mono text-sm">
-                    {String(Math.floor(recSeconds / 60)).padStart(2, "0")}:
-                    {String(recSeconds % 60).padStart(2, "0")}
-                  </span>
-                  <span className="flex-1 text-sm text-muted-foreground">{t("recordVoice")}…</span>
-                  <Button type="button" variant="ghost" size="icon" className="rounded-full"
-                    onClick={() => stopRecording(true)}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                  <Button type="button" size="icon"
-                    className="h-10 w-10 rounded-full bg-red-500 hover:bg-red-600 text-white"
-                    onClick={() => stopRecording(false)} aria-label={t("stopRecording")}>
-                    <Square className="h-4 w-4" />
-                  </Button>
-                </div>
-              ) : (
-                <div className="mx-auto flex max-w-3xl items-center gap-2">
-                  <Popover open={emojiOpen} onOpenChange={setEmojiOpen}>
-                    <PopoverTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label={t("emoji")}>
-                        <Smile className="h-5 w-5" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
-                      <EmojiPicker
-                        theme={theme === "dark" ? EmojiTheme.DARK : EmojiTheme.LIGHT}
-                        onEmojiClick={(e) => { composerRef.current?.appendText(e.emoji); setEmojiOpen(false); }}
-                        width={320} height={380} lazyLoadEmojis
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <Popover open={stickerOpen} onOpenChange={setStickerOpen}>
-                    <PopoverTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0 rounded-full" aria-label="GIF">
-                        <Sticker className="h-5 w-5" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent side="top" align="start" className="w-auto p-2">
-                      <GifPicker
-                        lang={lang}
-                        onPick={(g) => {
-                          setStickerOpen(false);
-                          void sendMessage({ type: "gif", content: g.title, mediaUrl: g.url });
-                        }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <input ref={fileInputRef} type="file" accept="image/*" hidden
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "image"); e.target.value = ""; }}
-                  />
-                  <input ref={videoInputRef} type="file" accept="video/*" hidden
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "video"); e.target.value = ""; }}
-                  />
-                  <input ref={audioInputRef} type="file" accept="audio/*" hidden
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "audio"); e.target.value = ""; }}
-                  />
-                  <input ref={docInputRef} type="file" hidden
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleMediaPick(f, "file"); e.target.value = ""; }}
-                  />
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon"
-                        className="h-11 w-11 shrink-0 rounded-full" aria-label={t("attach")}>
-                        <Plus className="h-5 w-5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start" side="top" className="min-w-44">
-                      <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
-                        <ImageIcon className="me-2 h-4 w-4" />{t("attachImage")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
-                        <Film className="me-2 h-4 w-4" />{t("attachVideo")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => audioInputRef.current?.click()}>
-                        <Music className="me-2 h-4 w-4" />{t("attachAudio")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => docInputRef.current?.click()}>
-                        <FileText className="me-2 h-4 w-4" />{t("attachFile")}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <Composer
-                    ref={composerRef}
-                    placeholder={editingId ? t("edit") : t("typeMessage")}
-                    sendLabel={t("send")}
-                    micLabel={t("recordVoice")}
-                    translateLabel={lang === "ar"
-                      ? active.preferred_language === "ar" ? "ترجمة للعربية" : "ترجمة للإنجليزية"
-                      : active.preferred_language === "ar" ? "Translate to Arabic" : "Translate to English"}
-                    editing={!!editingId}
-                    onSend={handleComposerSend}
-                    onStartRecord={startRecording}
-                    onTyping={typing.notify}
-                    onTranslate={handleTranslateDraft}
-                  />
-                </div>
-              )}
-              </>
-              )}
-            </div>
-          </>
-        ) : (
-          <EmptyChat t={t} />
-        )}
-      </main>
+                    )}
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <EmptyChat t={t} />
+          )}
+        </main>
       )}
       <CallManager
         me={me}
@@ -1504,7 +2093,10 @@ export function ChatLayout({ userId }: { userId: string }) {
         profileId={peerProfileId}
         meProfileId={me.id}
         friends={friends}
-        onOpenStories={(pid) => { setPeerProfileId(null); setStoryViewerPid(pid); }}
+        onOpenStories={(pid) => {
+          setPeerProfileId(null);
+          setStoryViewerPid(pid);
+        }}
         onMessage={async () => {
           if (!peerProfileId) return;
           const pid = peerProfileId;
@@ -1527,7 +2119,8 @@ export function ChatLayout({ userId }: { userId: string }) {
           if (!peerProfileId) return;
           setBlockedPeers((s) => {
             const n = new Set(s);
-            if (blocked) n.add(peerProfileId); else n.delete(peerProfileId);
+            if (blocked) n.add(peerProfileId);
+            else n.delete(peerProfileId);
             return n;
           });
         }}
@@ -1570,7 +2163,10 @@ export function ChatLayout({ userId }: { userId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog open={!!confirmDeleteConv} onOpenChange={(o) => !o && setConfirmDeleteConv(null)}>
+      <AlertDialog
+        open={!!confirmDeleteConv}
+        onOpenChange={(o) => !o && setConfirmDeleteConv(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("deleteConversation")}</AlertDialogTitle>
@@ -1594,7 +2190,9 @@ export function ChatLayout({ userId }: { userId: string }) {
         open={groupCreateOpen}
         onOpenChange={setGroupCreateOpen}
         meProfileId={me.id}
-        onCreated={(gid) => void navigate({ to: "/chat/$conversationId", params: { conversationId: `g:${gid}` } })}
+        onCreated={(gid) =>
+          void navigate({ to: "/chat/$conversationId", params: { conversationId: `g:${gid}` } })
+        }
         t={t}
       />
       <GroupSettingsSheet
@@ -1604,8 +2202,14 @@ export function ChatLayout({ userId }: { userId: string }) {
         meProfileId={me.id}
         authUserId={userId}
         friends={friends}
-        onGroupDeleted={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
-        onLeft={() => { setGroupSettingsId(null); setActiveGroupId(null); }}
+        onGroupDeleted={() => {
+          setGroupSettingsId(null);
+          setActiveGroupId(null);
+        }}
+        onLeft={() => {
+          setGroupSettingsId(null);
+          setActiveGroupId(null);
+        }}
         t={t}
       />
     </div>
@@ -1613,35 +2217,65 @@ export function ChatLayout({ userId }: { userId: string }) {
 }
 
 function MessageBubble({
-  msg, mine, groupStart, lang, t, meId, peerName, myName, allMessages, reactions, onReact, onEdit, onDelete, onReply, pinned, onTogglePin,
+  msg,
+  mine,
+  groupStart,
+  lang,
+  t,
+  meId,
+  peerName,
+  myName,
+  allMessages,
+  reactions,
+  onReact,
+  onEdit,
+  onDelete,
+  onReply,
+  pinned,
+  onTogglePin,
 }: {
-  msg: Message; mine: boolean; groupStart: boolean; lang: "en" | "ar";
-  t: (k: any) => string; meId: string; reactions: Reaction[];
-  peerName: string; myName: string; allMessages: Message[];
+  msg: Message;
+  mine: boolean;
+  groupStart: boolean;
+  lang: "en" | "ar";
+  t: (k: any) => string;
+  meId: string;
+  reactions: Reaction[];
+  peerName: string;
+  myName: string;
+  allMessages: Message[];
   onReact: (emoji: string) => void;
   onEdit: () => void;
   onReply: () => void;
-  pinned?: boolean; onTogglePin?: () => void;
+  pinned?: boolean;
+  onTogglePin?: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
   const stickerEmoji = isSticker ? msg.content.replace(STICKER_PREFIX, "") : "";
-  const canEdit = mine && msg.message_type === "text"
-    && (Date.now() - new Date(msg.created_at).getTime() < EDIT_WINDOW_MS)
-    && !msg.deleted_for_everyone;
+  const canEdit =
+    mine &&
+    msg.message_type === "text" &&
+    Date.now() - new Date(msg.created_at).getTime() < EDIT_WINDOW_MS &&
+    !msg.deleted_for_everyone;
   const repliedMsg = msg.reply_to_id ? allMessages.find((x) => x.id === msg.reply_to_id) : null;
-  const repliedAuthor = repliedMsg
-    ? (repliedMsg.sender_id === meId ? myName : peerName)
-    : "";
+  const repliedAuthor = repliedMsg ? (repliedMsg.sender_id === meId ? myName : peerName) : "";
   const repliedPreview = repliedMsg
-    ? (repliedMsg.message_type === "image" ? "📷"
-       : repliedMsg.message_type === "video" ? "🎬"
-       : repliedMsg.message_type === "voice" ? "🎙️"
-       : repliedMsg.message_type === "audio" ? "🎵"
-       : repliedMsg.message_type === "gif" ? "GIF"
-       : repliedMsg.message_type === "file" ? `📎 ${repliedMsg.content || "file"}`
-       : repliedMsg.content.startsWith(STICKER_PREFIX) ? repliedMsg.content.slice(STICKER_PREFIX.length)
-       : repliedMsg.content)
+    ? repliedMsg.message_type === "image"
+      ? "📷"
+      : repliedMsg.message_type === "video"
+        ? "🎬"
+        : repliedMsg.message_type === "voice"
+          ? "🎙️"
+          : repliedMsg.message_type === "audio"
+            ? "🎵"
+            : repliedMsg.message_type === "gif"
+              ? "GIF"
+              : repliedMsg.message_type === "file"
+                ? `📎 ${repliedMsg.content || "file"}`
+                : repliedMsg.content.startsWith(STICKER_PREFIX)
+                  ? repliedMsg.content.slice(STICKER_PREFIX.length)
+                  : repliedMsg.content
     : "";
   const reactionGroups = useMemo(() => {
     const groups = new Map<string, { count: number; mine: boolean }>();
@@ -1660,7 +2294,13 @@ function MessageBubble({
 
   if (msg.deleted_for_everyone) {
     return (
-      <div className={cn("animate-msg-in flex", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
+      <div
+        className={cn(
+          "animate-msg-in flex",
+          mine ? "justify-end" : "justify-start",
+          groupStart ? "mt-2" : "mt-0.5",
+        )}
+      >
         <div className="max-w-[78%] rounded-2xl border border-dashed border-border bg-muted/40 px-3.5 py-2 text-sm italic text-muted-foreground">
           {t("deleted")}
         </div>
@@ -1669,7 +2309,13 @@ function MessageBubble({
   }
 
   return (
-    <div className={cn("group animate-msg-in flex items-end gap-1", mine ? "justify-end" : "justify-start", groupStart ? "mt-2" : "mt-0.5")}>
+    <div
+      className={cn(
+        "group animate-msg-in flex items-end gap-1",
+        mine ? "justify-end" : "justify-start",
+        groupStart ? "mt-2" : "mt-0.5",
+      )}
+    >
       <div
         className="relative flex max-w-[78%] flex-col cursor-pointer"
         onClick={(e) => {
@@ -1686,7 +2332,10 @@ function MessageBubble({
             canEdit={canEdit}
             canCopy={msg.message_type === "text" && !!msg.content}
             onCopy={() => {
-              try { void navigator.clipboard.writeText(msg.content); toast.success("✓"); } catch {}
+              try {
+                void navigator.clipboard.writeText(msg.content);
+                toast.success("✓");
+              } catch {}
             }}
             onReact={onReact}
             onReply={onReply}
@@ -1699,12 +2348,14 @@ function MessageBubble({
           />
         </div>
         {repliedMsg && (
-          <div className={cn(
-            "mb-0.5 max-w-full overflow-hidden rounded-lg border-s-2 px-2.5 py-1 text-xs",
-            mine
-              ? "border-primary-foreground/60 bg-[color-mix(in_oklab,var(--bubble-sent)_70%,black_10%)] text-primary-foreground/90"
-              : "border-primary bg-muted text-foreground",
-          )}>
+          <div
+            className={cn(
+              "mb-0.5 max-w-full overflow-hidden rounded-lg border-s-2 px-2.5 py-1 text-xs",
+              mine
+                ? "border-primary-foreground/60 bg-[color-mix(in_oklab,var(--bubble-sent)_70%,black_10%)] text-primary-foreground/90"
+                : "border-primary bg-muted text-foreground",
+            )}
+          >
             <div className="truncate font-semibold opacity-80">{repliedAuthor}</div>
             <div className="truncate opacity-90">{repliedPreview}</div>
           </div>
@@ -1715,10 +2366,24 @@ function MessageBubble({
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : msg.message_type === "image" && msg.media_url ? (
-          <div className={cn("overflow-hidden rounded-2xl shadow-sm",
-            mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <SecureImg url={msg.media_url} alt="" className="block max-h-80 w-full object-cover" loading="lazy" />
-            <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
+          <div
+            className={cn(
+              "overflow-hidden rounded-2xl shadow-sm",
+              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+            )}
+          >
+            <SecureImg
+              url={msg.media_url}
+              alt=""
+              className="block max-h-80 w-full object-cover"
+              loading="lazy"
+            />
+            <div
+              className={cn(
+                "px-2 py-1",
+                mine ? "text-primary-foreground/80" : "text-muted-foreground",
+              )}
+            >
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
           </div>
@@ -1735,26 +2400,52 @@ function MessageBubble({
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : msg.message_type === "video" && msg.media_url ? (
-          <div className={cn("overflow-hidden rounded-2xl shadow-sm",
-            mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]")}>
-            <SecureVideo url={msg.media_url} controls className="block max-h-80 w-full" preload="metadata" />
-            <div className={cn("px-2 py-1", mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
+          <div
+            className={cn(
+              "overflow-hidden rounded-2xl shadow-sm",
+              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+            )}
+          >
+            <SecureVideo
+              url={msg.media_url}
+              controls
+              className="block max-h-80 w-full"
+              preload="metadata"
+            />
+            <div
+              className={cn(
+                "px-2 py-1",
+                mine ? "text-primary-foreground/80" : "text-muted-foreground",
+              )}
+            >
               <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
             </div>
           </div>
         ) : (msg.message_type === "voice" || msg.message_type === "audio") && msg.media_url ? (
-          <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
-            mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
-                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
+          <div
+            className={cn(
+              "rounded-2xl px-3 py-2 shadow-sm",
+              mine
+                ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]",
+            )}
+          >
             <VoicePlayer src={msg.media_url} mine={mine} />
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : msg.message_type === "file" && msg.media_url ? (
-          <div className={cn("rounded-2xl px-3 py-2 shadow-sm",
-            mine ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
-                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]")}>
-            <SecureFileLink url={msg.media_url}
-              className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20">
+          <div
+            className={cn(
+              "rounded-2xl px-3 py-2 shadow-sm",
+              mine
+                ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]",
+            )}
+          >
+            <SecureFileLink
+              url={msg.media_url}
+              className="flex items-center gap-2 rounded-lg bg-black/10 px-2 py-1.5 hover:bg-black/20"
+            >
               <FileText className="h-5 w-5 shrink-0" />
               <span className="truncate text-sm font-medium">{msg.content || "file"}</span>
               <Download className="ms-auto h-4 w-4 opacity-80" />
@@ -1762,9 +2453,14 @@ function MessageBubble({
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
         ) : (
-          <div className={cn("rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
-            mine ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
-                 : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)] bubble-tail-left")}>
+          <div
+            className={cn(
+              "rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
+              mine
+                ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
+                : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)] bubble-tail-left",
+            )}
+          >
             <div className="whitespace-pre-wrap break-words">{msg.content}</div>
             <MetaRow mine={mine} msg={msg} lang={lang} t={t} seenTooltip={seenTooltip} />
           </div>
@@ -1793,21 +2489,37 @@ function MessageBubble({
   );
 }
 
-function MetaRow({ mine, msg, lang, t, seenTooltip }: {
-  mine: boolean; msg: Message; lang: "en" | "ar"; t: (k: any) => string; seenTooltip: string;
+function MetaRow({
+  mine,
+  msg,
+  lang,
+  t,
+  seenTooltip,
+}: {
+  mine: boolean;
+  msg: Message;
+  lang: "en" | "ar";
+  t: (k: any) => string;
+  seenTooltip: string;
 }) {
   return (
-    <div className={cn("mt-0.5 flex items-center gap-1 text-end text-[10px] opacity-80",
-      mine ? "justify-end text-primary-foreground/80" : "justify-end text-muted-foreground")}>
+    <div
+      className={cn(
+        "mt-0.5 flex items-center gap-1 text-end text-[10px] opacity-80",
+        mine ? "justify-end text-primary-foreground/80" : "justify-end text-muted-foreground",
+      )}
+    >
       {msg.edited_at && <span className="italic">{t("edited")}</span>}
       <span>{formatTime(msg.created_at, lang)}</span>
       {mine && (
         <span title={seenTooltip} className="inline-flex">
-          {msg.read_at
-            ? <CheckCheck className="h-3.5 w-3.5" style={{ color: "oklch(0.78 0.16 220)" }} />
-            : msg.is_read
-              ? <CheckCheck className="h-3.5 w-3.5" />
-              : <Check className="h-3.5 w-3.5" />}
+          {msg.read_at ? (
+            <CheckCheck className="h-3.5 w-3.5" style={{ color: "oklch(0.78 0.16 220)" }} />
+          ) : msg.is_read ? (
+            <CheckCheck className="h-3.5 w-3.5" />
+          ) : (
+            <Check className="h-3.5 w-3.5" />
+          )}
         </span>
       )}
     </div>
@@ -1815,12 +2527,29 @@ function MetaRow({ mine, msg, lang, t, seenTooltip }: {
 }
 
 function MessageMenu({
-  mine, canEdit, canCopy, onCopy, onReact, onReply, onEdit, onDelete, t, pinned, onTogglePin, lang,
+  mine,
+  canEdit,
+  canCopy,
+  onCopy,
+  onReact,
+  onReply,
+  onEdit,
+  onDelete,
+  t,
+  pinned,
+  onTogglePin,
+  lang,
 }: {
-  mine: boolean; canEdit: boolean; canCopy: boolean; onCopy: () => void;
+  mine: boolean;
+  canEdit: boolean;
+  canCopy: boolean;
+  onCopy: () => void;
   onReact: (emoji: string) => void;
-  onReply: () => void; onEdit: () => void;
-  pinned?: boolean; onTogglePin?: () => void; lang?: "en" | "ar";
+  onReply: () => void;
+  onEdit: () => void;
+  pinned?: boolean;
+  onTogglePin?: () => void;
+  lang?: "en" | "ar";
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
 }) {
@@ -1845,7 +2574,10 @@ function MessageMenu({
             <button
               key={e}
               type="button"
-              onClick={() => { onReact(e); setOpen(false); }}
+              onClick={() => {
+                onReact(e);
+                setOpen(false);
+              }}
               className="flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-125 hover:bg-accent"
             >
               {e}
@@ -1859,7 +2591,13 @@ function MessageMenu({
         {onTogglePin && (
           <DropdownMenuItem onClick={onTogglePin}>
             <PinIcon className="h-4 w-4" />{" "}
-            {lang === "ar" ? (pinned ? "إلغاء التثبيت" : "تثبيت الرسالة") : (pinned ? "Unpin" : "Pin message")}
+            {lang === "ar"
+              ? pinned
+                ? "إلغاء التثبيت"
+                : "تثبيت الرسالة"
+              : pinned
+                ? "Unpin"
+                : "Pin message"}
           </DropdownMenuItem>
         )}
         {canCopy && (
@@ -1878,7 +2616,10 @@ function MessageMenu({
         {mine && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => onDelete("all")} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onClick={() => onDelete("all")}
+              className="text-destructive focus:text-destructive"
+            >
               <Trash2 className="h-4 w-4" /> {t("deleteForEveryone")}
             </DropdownMenuItem>
           </>
@@ -1891,22 +2632,49 @@ function MessageMenu({
 function useStoredSet(key: string) {
   const [set, setSet] = useState<Set<string>>(new Set());
   useEffect(() => {
-    try { setSet(new Set(JSON.parse(localStorage.getItem(key) || "[]"))); } catch { /* ignore */ }
+    try {
+      setSet(new Set(JSON.parse(localStorage.getItem(key) || "[]")));
+    } catch {
+      /* ignore */
+    }
   }, [key]);
-  const toggle = (id: string) => setSet((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    try { localStorage.setItem(key, JSON.stringify([...next])); } catch { /* ignore */ }
-    return next;
-  });
+  const toggle = (id: string) =>
+    setSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(key, JSON.stringify([...next]));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   return [set, toggle] as const;
 }
 
-function ChatList({ rows: allRows, active, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, lang, t, isProfileOnline }: {
-  rows: ChatRow[]; active: Profile | null; onPick: (p: Profile) => void;
+function ChatList({
+  rows: allRows,
+  active,
+  onPick,
+  onAvatar,
+  storyOwners,
+  seenStoryOwners,
+  closeStoryOwners,
+  lang,
+  t,
+  isProfileOnline,
+}: {
+  rows: ChatRow[];
+  active: Profile | null;
+  onPick: (p: Profile) => void;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
-  lang: "en" | "ar"; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
+  storyOwners: Set<string>;
+  seenStoryOwners: Set<string>;
+  closeStoryOwners?: Set<string>;
+  lang: "en" | "ar";
+  t: (k: any) => string;
+  isProfileOnline: (p: Profile) => boolean;
 }) {
   const [pinned, togglePin] = useStoredSet("perry:pinnedChats");
   const [favs, toggleFav] = useStoredSet("perry:favoriteChats");
@@ -1917,10 +2685,24 @@ function ChatList({ rows: allRows, active, onPick, onAvatar, storyOwners, seenSt
     .sort((a, b) => Number(pinned.has(b.peer.id)) - Number(pinned.has(a.peer.id)));
   const chips = (
     <div className="flex gap-1.5 px-3 pb-2 pt-1">
-      {([["all", ar ? "الكل" : "All"], ["unread", ar ? "غير مقروءة" : "Unread"], ["favs", ar ? "المفضلة" : "Favorites"]] as const).map(([k, label]) => (
-        <button key={k} onClick={() => setFilter(k)} aria-pressed={filter === k}
-          className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
-            filter === k ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground hover:text-foreground")}>
+      {(
+        [
+          ["all", ar ? "الكل" : "All"],
+          ["unread", ar ? "غير مقروءة" : "Unread"],
+          ["favs", ar ? "المفضلة" : "Favorites"],
+        ] as const
+      ).map(([k, label]) => (
+        <button
+          key={k}
+          onClick={() => setFilter(k)}
+          aria-pressed={filter === k}
+          className={cn(
+            "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
+            filter === k
+              ? "bg-primary/15 text-primary"
+              : "bg-muted text-muted-foreground hover:text-foreground",
+          )}
+        >
           {label}
         </button>
       ))}
@@ -1932,84 +2714,132 @@ function ChatList({ rows: allRows, active, onPick, onAvatar, storyOwners, seenSt
         {allRows.length > 0 && chips}
         <div className="px-6 py-16 text-center">
           <MessageCircle className="mx-auto h-10 w-10 text-muted-foreground/40" />
-          <div className="mt-4 text-sm font-medium">{allRows.length > 0 ? (ar ? "لا توجد محادثات هنا" : "Nothing here") : t("noChats")}</div>
-          {allRows.length === 0 && <div className="mt-1 text-xs text-muted-foreground">{t("noChatsHint")}</div>}
+          <div className="mt-4 text-sm font-medium">
+            {allRows.length > 0 ? (ar ? "لا توجد محادثات هنا" : "Nothing here") : t("noChats")}
+          </div>
+          {allRows.length === 0 && (
+            <div className="mt-1 text-xs text-muted-foreground">{t("noChatsHint")}</div>
+          )}
         </div>
       </>
     );
   }
   return (
     <>
-    {chips}
-    <ul className="px-2 pb-4">
-      {rows.map(({ peer, last, unread }) => {
-        const isPinned = pinned.has(peer.id);
-        const isFav = favs.has(peer.id);
-        const preview = last.message_type === "image" ? "📷"
-          : last.message_type === "voice" ? "🎙️"
-          : last.message_type === "video" ? "🎬"
-          : last.message_type === "audio" ? "🎵"
-          : last.message_type === "gif" ? "GIF"
-          : last.message_type === "file" ? `📎 ${last.content || "file"}`
-          : last.content.startsWith(STICKER_PREFIX) ? last.content.slice(STICKER_PREFIX.length)
-          : last.deleted_for_everyone ? t("deleted")
-          : last.content;
-        return (
-          <li key={peer.id}>
-            <div
-              className={cn(
-                "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
-                active?.id === peer.id && "bg-accent",
-              )}>
-              <StoryRing
-                hasStory={storyOwners.has(peer.id)}
-                seen={seenStoryOwners.has(peer.id)}
-                close={closeStoryOwners?.has(peer.id)}
-                onClick={() => storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id)}
+      {chips}
+      <ul className="px-2 pb-4">
+        {rows.map(({ peer, last, unread }) => {
+          const isPinned = pinned.has(peer.id);
+          const isFav = favs.has(peer.id);
+          const preview =
+            last.message_type === "image"
+              ? "📷"
+              : last.message_type === "voice"
+                ? "🎙️"
+                : last.message_type === "video"
+                  ? "🎬"
+                  : last.message_type === "audio"
+                    ? "🎵"
+                    : last.message_type === "gif"
+                      ? "GIF"
+                      : last.message_type === "file"
+                        ? `📎 ${last.content || "file"}`
+                        : last.content.startsWith(STICKER_PREFIX)
+                          ? last.content.slice(STICKER_PREFIX.length)
+                          : last.deleted_for_everyone
+                            ? t("deleted")
+                            : last.content;
+          return (
+            <li key={peer.id}>
+              <div
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
+                  active?.id === peer.id && "bg-accent",
+                )}
               >
-                <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} online={isProfileOnline(peer)} />
-              </StoryRing>
-              <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
-                <div className="flex items-baseline justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold">
-                    <span className="truncate">{peer.full_name}</span>
-                    {isPinned && <PinIcon className="h-3 w-3 shrink-0 text-primary" />}
-                    {isFav && <StarIcon className="h-3 w-3 shrink-0 fill-primary text-primary" />}
+                <StoryRing
+                  hasStory={storyOwners.has(peer.id)}
+                  seen={seenStoryOwners.has(peer.id)}
+                  close={closeStoryOwners?.has(peer.id)}
+                  onClick={() => (storyOwners.has(peer.id) ? onAvatar(peer.id) : onAvatar(peer.id))}
+                >
+                  <PerryAvatar
+                    name={peer.full_name}
+                    avatarUrl={peer.avatar_url}
+                    online={isProfileOnline(peer)}
+                  />
+                </StoryRing>
+                <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1 truncate text-sm font-semibold">
+                      <span className="truncate">{peer.full_name}</span>
+                      {isPinned && <PinIcon className="h-3 w-3 shrink-0 text-primary" />}
+                      {isFav && <StarIcon className="h-3 w-3 shrink-0 fill-primary text-primary" />}
+                    </div>
+                    <div className="shrink-0 text-[11px] text-muted-foreground">
+                      {formatTime(last.created_at, lang)}
+                    </div>
                   </div>
-                  <div className="shrink-0 text-[11px] text-muted-foreground">{formatTime(last.created_at, lang)}</div>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="truncate text-xs text-muted-foreground">{preview}</div>
-                  {unread > 0 && (
-                    <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
-                      {unread}
-                    </span>
-                  )}
-                </div>
-              </button>
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <button onClick={() => togglePin(peer.id)} aria-label={ar ? (isPinned ? "إلغاء التثبيت" : "تثبيت") : (isPinned ? "Unpin" : "Pin")}
-                  className={cn("grid h-6 w-6 place-items-center rounded-full hover:bg-muted", isPinned ? "text-primary" : "text-muted-foreground/60")}>
-                  <PinIcon className="h-3.5 w-3.5" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="truncate text-xs text-muted-foreground">{preview}</div>
+                    {unread > 0 && (
+                      <span className="ms-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+                        {unread}
+                      </span>
+                    )}
+                  </div>
                 </button>
-                <button onClick={() => toggleFav(peer.id)} aria-label={ar ? "المفضلة" : "Favorite"}
-                  className={cn("grid h-6 w-6 place-items-center rounded-full hover:bg-muted", isFav ? "text-primary" : "text-muted-foreground/60")}>
-                  <StarIcon className={cn("h-3.5 w-3.5", isFav && "fill-primary")} />
-                </button>
+                <div className="flex shrink-0 flex-col gap-0.5">
+                  <button
+                    onClick={() => togglePin(peer.id)}
+                    aria-label={
+                      ar ? (isPinned ? "إلغاء التثبيت" : "تثبيت") : isPinned ? "Unpin" : "Pin"
+                    }
+                    className={cn(
+                      "grid h-6 w-6 place-items-center rounded-full hover:bg-muted",
+                      isPinned ? "text-primary" : "text-muted-foreground/60",
+                    )}
+                  >
+                    <PinIcon className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => toggleFav(peer.id)}
+                    aria-label={ar ? "المفضلة" : "Favorite"}
+                    className={cn(
+                      "grid h-6 w-6 place-items-center rounded-full hover:bg-muted",
+                      isFav ? "text-primary" : "text-muted-foreground/60",
+                    )}
+                  >
+                    <StarIcon className={cn("h-3.5 w-3.5", isFav && "fill-primary")} />
+                  </button>
+                </div>
               </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }
 
-function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, closeStoryOwners, t, isProfileOnline }: {
-  results: Profile[]; onPick: (p: Profile) => void; t: (k: any) => string; isProfileOnline: (p: Profile) => boolean;
+function SearchList({
+  results,
+  onPick,
+  onAvatar,
+  storyOwners,
+  seenStoryOwners,
+  closeStoryOwners,
+  t,
+  isProfileOnline,
+}: {
+  results: Profile[];
+  onPick: (p: Profile) => void;
+  t: (k: any) => string;
+  isProfileOnline: (p: Profile) => boolean;
   onAvatar: (pid: string) => void;
-  storyOwners: Set<string>; seenStoryOwners: Set<string>; closeStoryOwners?: Set<string>;
+  storyOwners: Set<string>;
+  seenStoryOwners: Set<string>;
+  closeStoryOwners?: Set<string>;
 }) {
   if (results.length === 0) {
     return <div className="py-12 text-center text-sm text-muted-foreground">{t("noResults")}</div>;
@@ -2026,7 +2856,12 @@ function SearchList({ results, onPick, onAvatar, storyOwners, seenStoryOwners, c
               size="sm"
               onClick={() => onAvatar(p.id)}
             >
-              <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} online={isProfileOnline(p)} size="sm" />
+              <PerryAvatar
+                name={p.full_name}
+                avatarUrl={p.avatar_url}
+                online={isProfileOnline(p)}
+                size="sm"
+              />
             </StoryRing>
             <button onClick={() => onPick(p)} className="min-w-0 flex-1 text-start">
               <div className="truncate text-sm font-semibold">{p.full_name}</div>
@@ -2043,8 +2878,10 @@ function EmptyChat({ t }: { t: (k: any) => string }) {
   return (
     <div className="flex flex-1 items-center justify-center bg-background">
       <div className="text-center">
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl text-primary-foreground shadow-[var(--shadow-soft)]"
-          style={{ backgroundImage: "var(--gradient-primary)" }}>
+        <div
+          className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl text-primary-foreground shadow-[var(--shadow-soft)]"
+          style={{ backgroundImage: "var(--gradient-primary)" }}
+        >
           <MessageCircle className="h-10 w-10" />
         </div>
         <h2 className="text-lg font-semibold">{t("selectChat")}</h2>
@@ -2054,9 +2891,20 @@ function EmptyChat({ t }: { t: (k: any) => string }) {
   );
 }
 
-function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
-  open: boolean; onOpenChange: (b: boolean) => void;
-  me: Profile; userId: string; onUpdated: (p: Profile) => void; t: (k: any) => string;
+function ProfileDialog({
+  open,
+  onOpenChange,
+  me,
+  userId,
+  onUpdated,
+  t,
+}: {
+  open: boolean;
+  onOpenChange: (b: boolean) => void;
+  me: Profile;
+  userId: string;
+  onUpdated: (p: Profile) => void;
+  t: (k: any) => string;
 }) {
   const [name, setName] = useState(me.full_name);
   const [bio, setBio] = useState<string>((me as any).bio || "");
@@ -2077,8 +2925,12 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
     try {
       const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
       const { url } = await uploadToBucket(userId, file, ext, "avatar", "image");
-      const { data, error } = await supabase.from("profiles")
-        .update({ avatar_url: url }).eq("id", me.id).select().single();
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({ avatar_url: url })
+        .eq("id", me.id)
+        .select()
+        .single();
       if (error) throw error;
       onUpdated(data as Profile);
       toast.success("✓");
@@ -2122,10 +2974,17 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
         updates.spotify_track_image = meta.image;
       }
     }
-    const { data, error } = await supabase.from("profiles")
-      .update(updates).eq("id", me.id).select().single();
+    const { data, error } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", me.id)
+      .select()
+      .single();
     setSaving(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     onUpdated(data as Profile);
     onOpenChange(false);
   }
@@ -2137,15 +2996,27 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
           <DialogTitle>{t("editProfile")}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col items-center gap-4 py-2">
-          <button type="button" onClick={() => fileRef.current?.click()}
-            className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
+          >
             <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="lg" />
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
               <ImageIcon className="h-6 w-6" />
             </div>
           </button>
-          <input ref={fileRef} type="file" accept="image/*" hidden
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) void pickAvatar(f); e.target.value = ""; }} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void pickAvatar(f);
+              e.target.value = "";
+            }}
+          />
           <div className="w-full">
             <label className="mb-1 block text-xs text-muted-foreground">{t("fullName")}</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -2156,14 +3027,19 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
           </div>
           <div className="w-full">
             <label className="mb-1 block text-xs text-muted-foreground">{t("spotifyLink")}</label>
-            <Input value={spotify} onChange={(e) => setSpotify(e.target.value)}
-              placeholder="https://open.spotify.com/track/..." />
+            <Input
+              value={spotify}
+              onChange={(e) => setSpotify(e.target.value)}
+              placeholder="https://open.spotify.com/track/..."
+            />
             <p className="mt-1 text-[11px] text-muted-foreground">{t("spotifyHint")}</p>
           </div>
           <div className="w-full text-xs text-muted-foreground">@{me.username}</div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("cancel")}
+          </Button>
           <Button onClick={save} disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t("save")}
           </Button>
@@ -2173,17 +3049,31 @@ function ProfileDialog({ open, onOpenChange, me, userId, onUpdated, t }: {
   );
 }
 
-function CallDialog({ kind, peer, onClose, t }: {
-  kind: null | "audio" | "video"; peer: Profile | null;
-  onClose: () => void; t: (k: any) => string;
+function CallDialog({
+  kind,
+  peer,
+  onClose,
+  t,
+}: {
+  kind: null | "audio" | "video";
+  peer: Profile | null;
+  onClose: () => void;
+  t: (k: any) => string;
 }) {
   const [seconds, setSeconds] = useState(0);
   const [connected, setConnected] = useState(false);
   useEffect(() => {
-    if (!kind) { setSeconds(0); setConnected(false); return; }
+    if (!kind) {
+      setSeconds(0);
+      setConnected(false);
+      return;
+    }
     const connectT = setTimeout(() => setConnected(true), 2200);
     const tick = setInterval(() => setSeconds((s) => (connected ? s + 1 : s)), 1000);
-    return () => { clearTimeout(connectT); clearInterval(tick); };
+    return () => {
+      clearTimeout(connectT);
+      clearInterval(tick);
+    };
   }, [kind, connected]);
   if (!kind || !peer) return null;
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
@@ -2191,26 +3081,40 @@ function CallDialog({ kind, peer, onClose, t }: {
   return (
     <Dialog open={!!kind} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm overflow-hidden border-0 p-0">
-        <div className="flex flex-col items-center gap-5 px-6 py-10 text-primary-foreground"
-          style={{ backgroundImage: "var(--gradient-primary)" }}>
+        <div
+          className="flex flex-col items-center gap-5 px-6 py-10 text-primary-foreground"
+          style={{ backgroundImage: "var(--gradient-primary)" }}
+        >
           <div className="text-xs uppercase tracking-widest opacity-80">
             {kind === "video" ? t("videoCall") : t("voiceCall")}
           </div>
           <PerryAvatar name={peer.full_name} avatarUrl={peer.avatar_url} size="lg" />
           <div className="text-center">
             <div className="text-xl font-semibold">{peer.full_name}</div>
-            <div className="mt-1 text-sm opacity-80">{connected ? `${mm}:${ss}` : t("calling")}</div>
+            <div className="mt-1 text-sm opacity-80">
+              {connected ? `${mm}:${ss}` : t("calling")}
+            </div>
           </div>
           <div className="mt-2 flex items-center gap-4">
             {kind === "video" && (
-              <Button size="icon" variant="secondary" className="h-12 w-12 rounded-full" aria-label={t("videoCall")}>
+              <Button
+                size="icon"
+                variant="secondary"
+                className="h-12 w-12 rounded-full"
+                aria-label={t("videoCall")}
+              >
                 <Video className="h-5 w-5" />
               </Button>
             )}
-            <Button size="icon"
-              onClick={() => { onClose(); toast(t("callEnded")); }}
+            <Button
+              size="icon"
+              onClick={() => {
+                onClose();
+                toast(t("callEnded"));
+              }}
               className="h-14 w-14 rounded-full bg-red-500 text-white hover:bg-red-600"
-              aria-label={t("endCall")}>
+              aria-label={t("endCall")}
+            >
               <PhoneOff className="h-6 w-6" />
             </Button>
           </div>
