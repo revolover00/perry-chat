@@ -102,6 +102,20 @@ export function GroupCreateDialog({ open, onOpenChange, meProfileId, onCreated, 
       toast.error(mErr.message);
       return;
     }
+    // Fire-and-forget: notify each invited member (never blocks creation).
+    for (const s of selected) {
+      supabase
+        .from("notifications")
+        .insert({
+          profile_id: s.id,
+          actor_id: meProfileId,
+          type: "group_invite",
+          entity_id: group.id,
+        })
+        .then(({ error }) => {
+          if (error) console.debug("notification insert skipped:", error.message);
+        });
+    }
     toast.success("✓");
     onCreated(group.id);
     onOpenChange(false);

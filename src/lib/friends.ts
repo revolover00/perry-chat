@@ -128,6 +128,13 @@ export function useFriends(meId: string | null, t: Translate = fallbackT) {
         return false;
       }
       toast.success(t("requestSent"));
+      // Fire-and-forget: notify the target (never blocks the request flow).
+      supabase
+        .from("notifications")
+        .insert({ profile_id: pid, actor_id: meId, type: "friend_request" })
+        .then(({ error }) => {
+          if (error) console.debug("notification insert skipped:", error.message);
+        });
       await refresh();
       return true;
     },
@@ -148,10 +155,24 @@ export function useFriends(meId: string | null, t: Translate = fallbackT) {
         return false;
       }
       toast.success(t("requestAccepted"));
+      // Fire-and-forget: tell the requester they were accepted.
+      void (async () => {
+        const { data: row } = await supabase
+          .from("friendships")
+          .select("requester_id")
+          .eq("id", id)
+          .maybeSingle();
+        const requester = (row as { requester_id?: string } | null)?.requester_id;
+        if (!requester || requester === meId) return;
+        const { error } = await supabase
+          .from("notifications")
+          .insert({ profile_id: requester, actor_id: meId, type: "friend_accept" });
+        if (error) console.debug("notification insert skipped:", error.message);
+      })();
       await refresh();
       return true;
     },
-    [refresh, t],
+    [meId, refresh, t],
   );
 
   const removeFriendship: (id: string, notice?: string) => Promise<boolean> = useCallback(
