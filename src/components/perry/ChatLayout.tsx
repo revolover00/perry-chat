@@ -52,6 +52,7 @@ import {
   Square,
   MoreVertical,
   Bookmark,
+  Share2,
   Pencil,
   Trash2,
   Check,
@@ -98,6 +99,7 @@ import { GroupSettingsSheet } from "./GroupSettingsSheet";
 import { FriendsPanel } from "./FriendsPanel";
 import { NotificationsBell } from "./NotificationsBell";
 import { SavedMessagesSheet } from "./SavedMessagesSheet";
+import { ForwardDialog, type ForwardTarget } from "./ForwardDialog";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
@@ -1119,6 +1121,61 @@ export function ChatLayout({ userId }: { userId: string }) {
     void loadSaved();
   }
 
+  // Forward a message to another friend (DM → DM).
+  const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
+  const [friendProfiles, setFriendProfiles] = useState<
+    Pick<Profile, "id" | "full_name" | "username" | "avatar_url">[]
+  >([]);
+  useEffect(() => {
+    if (!me) return;
+    const ids = Array.from(friends.friendIds);
+    if (!ids.length) {
+      setFriendProfiles([]);
+      return;
+    }
+    let cancelled = false;
+    void supabase
+      .from("profiles")
+      .select("id, full_name, username, avatar_url")
+      .in("id", ids)
+      .then(({ data }) => {
+        if (!cancelled && data) setFriendProfiles(data);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [me, friends.friendIds]);
+  const forwardTargets = useMemo<ForwardTarget[]>(
+    () =>
+      friendProfiles
+        .filter((p) => p.id !== me?.id)
+        .map((p) => ({
+          id: p.id,
+          full_name: p.full_name,
+          username: p.username,
+          avatar_url: p.avatar_url,
+        })),
+    [friendProfiles, me?.id],
+  );
+  async function forwardMessageTo(peerId: string) {
+    const m = forwardMsg;
+    if (!m || !me) return;
+    const { error } = await supabase.from("messages").insert({
+      sender_id: me.id,
+      receiver_id: peerId,
+      content: m.content,
+      message_type: m.message_type,
+      media_url: m.media_url,
+      reply_to_id: null,
+    });
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setForwardMsg(null);
+    toast.success(t("forwarded"));
+  }
+
   async function togglePinMsg(id: string) {
     const ar = lang === "ar";
     if (pinIds.includes(id)) {
@@ -1494,6 +1551,16 @@ export function ChatLayout({ userId }: { userId: string }) {
             lang={lang}
             meId={me.id}
             onOpenChat={(pid) => void openChatById(pid)}
+          />
+          <ForwardDialog
+            open={!!forwardMsg}
+            onOpenChange={(b) => {
+              if (!b) setForwardMsg(null);
+            }}
+            t={t}
+            lang={lang}
+            targets={forwardTargets}
+            onForward={(pid) => void forwardMessageTo(pid)}
           />
           <NotificationsBell
             meId={me.id}
@@ -1912,6 +1979,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                             onTogglePin={() => void togglePinMsg(m.id)}
                             saved={savedIds.includes(m.id)}
                             onToggleSave={() => void toggleSaveMsg(m.id)}
+                            onForward={() => setForwardMsg(m)}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
                         </div>
@@ -2389,6 +2457,7 @@ function MessageBubble({
   onTogglePin,
   saved,
   onToggleSave,
+  onForward,
 }: {
   msg: Message;
   mine: boolean;
@@ -2408,6 +2477,7 @@ function MessageBubble({
   onTogglePin?: () => void;
   saved?: boolean;
   onToggleSave?: () => void;
+  onForward?: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2507,6 +2577,7 @@ function MessageBubble({
             onTogglePin={msg.deleted_for_everyone ? undefined : onTogglePin}
             saved={saved}
             onToggleSave={msg.deleted_for_everyone ? undefined : onToggleSave}
+            onForward={msg.deleted_for_everyone ? undefined : onForward}
           />
         </div>
         {repliedMsg && (
@@ -2753,6 +2824,7 @@ function MessageMenu({
   onTogglePin,
   saved,
   onToggleSave,
+  onForward,
   lang,
 }: {
   mine: boolean;
@@ -2766,6 +2838,7 @@ function MessageMenu({
   onTogglePin?: () => void;
   saved?: boolean;
   onToggleSave?: () => void;
+  onForward?: () => void;
   lang?: "en" | "ar";
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
@@ -2821,6 +2894,11 @@ function MessageMenu({
           <DropdownMenuItem onClick={onToggleSave}>
             <Bookmark className={cn("h-4 w-4", saved && "fill-current")} />{" "}
             {saved ? t("unsaveMessage") : t("saveMessage")}
+          </DropdownMenuItem>
+        )}
+        {onForward && (
+          <DropdownMenuItem onClick={onForward}>
+            <Share2 className="h-4 w-4 rtl-flip" /> {t("forward")}
           </DropdownMenuItem>
         )}
         {canCopy && (
