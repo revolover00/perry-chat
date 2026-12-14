@@ -536,6 +536,31 @@ export type Database = {
           },
         ];
       };
+      poll_votes: {
+        Row: {
+          created_at: string;
+          id: string;
+          message_id: string;
+          option_index: number;
+          profile_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          message_id: string;
+          option_index: number;
+          profile_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          message_id?: string;
+          option_index?: number;
+          profile_id?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           allow_group_add: string;
