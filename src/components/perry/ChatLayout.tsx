@@ -51,6 +51,7 @@ import {
   Mic,
   Square,
   MoreVertical,
+  Bookmark,
   Pencil,
   Trash2,
   Check,
@@ -96,6 +97,7 @@ import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
 import { FriendsPanel } from "./FriendsPanel";
 import { NotificationsBell } from "./NotificationsBell";
+import { SavedMessagesSheet } from "./SavedMessagesSheet";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
@@ -1075,6 +1077,48 @@ export function ChatLayout({ userId }: { userId: string }) {
       void supabase.removeChannel(ch);
     };
   }, [pairKey, loadPins]);
+
+  // Saved messages (personal bookmark list).
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedOpen, setSavedOpen] = useState(false);
+  async function loadSaved() {
+    const { data } = await supabase
+      .from("saved_messages")
+      .select("message_id")
+      .eq("profile_id", me!.id)
+      .order("created_at", { ascending: false });
+    setSavedIds((data ?? []).map((r) => r.message_id));
+  }
+  useEffect(() => {
+    if (me) void loadSaved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
+  async function toggleSaveMsg(id: string) {
+    const ar = lang === "ar";
+    if (savedIds.includes(id)) {
+      const { error } = await supabase.from("saved_messages").delete().eq("message_id", id);
+      if (error) {
+        toast.error(ar ? "تعذّر الحذف" : "Couldn't remove");
+        return;
+      }
+    } else {
+      const { error } = await supabase
+        .from("saved_messages")
+        .insert({ message_id: id, profile_id: me!.id });
+      if (error) {
+        toast.error(
+          error.message.includes("limit")
+            ? ar
+              ? "الحد الأقصى 50 رسالة محفوظة"
+              : "You can save up to 50 messages"
+            : error.message,
+        );
+        return;
+      }
+    }
+    void loadSaved();
+  }
+
   async function togglePinMsg(id: string) {
     const ar = lang === "ar";
     if (pinIds.includes(id)) {
@@ -1429,6 +1473,28 @@ export function ChatLayout({ userId }: { userId: string }) {
             <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
           </div>
           <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSavedOpen(true)}
+            aria-label={t("savedMessages")}
+            className="relative rounded-full"
+          >
+            <Bookmark className="h-4 w-4" />
+            {savedIds.length > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                {savedIds.length > 9 ? "9+" : savedIds.length}
+              </span>
+            )}
+          </Button>
+          <SavedMessagesSheet
+            open={savedOpen}
+            onOpenChange={setSavedOpen}
+            t={t}
+            lang={lang}
+            meId={me.id}
+            onOpenChat={(pid) => void openChatById(pid)}
+          />
           <NotificationsBell
             meId={me.id}
             t={t}
@@ -1844,6 +1910,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                             pinned={pinIds.includes(m.id)}
                             receiptsOn={me?.read_receipts_enabled !== false}
                             onTogglePin={() => void togglePinMsg(m.id)}
+                            saved={savedIds.includes(m.id)}
+                            onToggleSave={() => void toggleSaveMsg(m.id)}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
                         </div>
@@ -2319,6 +2387,8 @@ function MessageBubble({
   pinned,
   receiptsOn,
   onTogglePin,
+  saved,
+  onToggleSave,
 }: {
   msg: Message;
   mine: boolean;
@@ -2336,6 +2406,8 @@ function MessageBubble({
   pinned?: boolean;
   receiptsOn?: boolean;
   onTogglePin?: () => void;
+  saved?: boolean;
+  onToggleSave?: () => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2433,6 +2505,8 @@ function MessageBubble({
             lang={lang}
             pinned={pinned}
             onTogglePin={msg.deleted_for_everyone ? undefined : onTogglePin}
+            saved={saved}
+            onToggleSave={msg.deleted_for_everyone ? undefined : onToggleSave}
           />
         </div>
         {repliedMsg && (
@@ -2677,6 +2751,8 @@ function MessageMenu({
   t,
   pinned,
   onTogglePin,
+  saved,
+  onToggleSave,
   lang,
 }: {
   mine: boolean;
@@ -2688,6 +2764,8 @@ function MessageMenu({
   onEdit: () => void;
   pinned?: boolean;
   onTogglePin?: () => void;
+  saved?: boolean;
+  onToggleSave?: () => void;
   lang?: "en" | "ar";
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
@@ -2737,6 +2815,12 @@ function MessageMenu({
               : pinned
                 ? "Unpin"
                 : "Pin message"}
+          </DropdownMenuItem>
+        )}
+        {onToggleSave && (
+          <DropdownMenuItem onClick={onToggleSave}>
+            <Bookmark className={cn("h-4 w-4", saved && "fill-current")} />{" "}
+            {saved ? t("unsaveMessage") : t("saveMessage")}
           </DropdownMenuItem>
         )}
         {canCopy && (
