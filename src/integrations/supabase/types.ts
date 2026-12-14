@@ -793,6 +793,10 @@ export type Database = {
     };
     Functions: {
       are_friends: { Args: { a: string; b: string }; Returns: boolean };
+      leaderboard_for: {
+        Args: { ids: string[] };
+        Returns: { profile_id: string; total: number }[];
+      };
       can_read_media: { Args: { _path: string }; Returns: boolean };
       can_view_story: {
         Args: { _story_id: string; _viewer: string };
