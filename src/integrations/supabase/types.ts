@@ -490,6 +490,9 @@ export type Database = {
       profiles: {
         Row: {
           allow_group_add: string;
+          friend_request_policy: string;
+          last_seen_visibility: string;
+          read_receipts_enabled: boolean;
           deleted_at: string | null;
           auth_user_id: string | null;
           banner_url: string | null;
@@ -511,6 +514,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           allow_group_add?: string;
+          friend_request_policy?: string;
+          last_seen_visibility?: string;
+          read_receipts_enabled?: boolean;
           deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
@@ -531,6 +537,9 @@ export type Database = {
         };
         Update: {
           allow_group_add?: string;
+          friend_request_policy?: string;
+          last_seen_visibility?: string;
+          read_receipts_enabled?: boolean;
           deleted_at?: string | null;
           auth_user_id?: string | null;
           avatar_url?: string | null;
