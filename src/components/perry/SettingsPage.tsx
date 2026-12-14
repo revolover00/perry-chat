@@ -15,6 +15,10 @@ interface Lite {
   bio?: string | null;
   allow_group_add?: string;
   preferred_language?: string;
+  last_seen_visibility?: string;
+  read_receipts_enabled?: boolean;
+  friend_request_policy?: string;
+  username_changed_at?: string | null;
 }
 
 export function SettingsPage() {
@@ -36,7 +40,9 @@ export function SettingsPage() {
       }
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url, bio, allow_group_add, preferred_language")
+        .select(
+          "id, full_name, username, avatar_url, bio, allow_group_add, preferred_language, last_seen_visibility, read_receipts_enabled, friend_request_policy, username_changed_at",
+        )
         .eq("auth_user_id", sess.session.user.id)
         .maybeSingle();
       const { data: all } = await supabase

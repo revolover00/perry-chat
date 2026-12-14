@@ -33,3 +33,10 @@ dist-ssr
 
 # Vercel local build output (produced by `bun run build`)
 .vercel/
+
+# Agent skills installed via `npx skills add ...` (payloads are large and
+# re-fetchable; skills-lock.json records sources + hashes and IS committed)
+.agents/
+agent/
+.codex/
+.claude/skills/

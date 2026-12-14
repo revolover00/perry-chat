@@ -20,6 +20,7 @@ interface Profile {
   avatar_url: string | null;
   is_online: boolean;
   last_seen: string;
+  last_seen_visibility?: string;
   bio?: string | null;
   spotify_track_url?: string | null;
   spotify_track_title?: string | null;
@@ -163,13 +164,14 @@ export function UserProfileSheet({
           <div className="text-center">
             <div className="text-lg font-semibold">{profile.full_name}</div>
             <div className="text-sm text-muted-foreground">@{profile.username}</div>
-            {(isMe || isFriend) && (
-              <div className="mt-0.5 text-xs text-muted-foreground">
-                {profile.is_online
-                  ? t("online")
-                  : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
-              </div>
-            )}
+            {(isMe || isFriend) &&
+              (isMe || (profile.last_seen_visibility ?? "everyone") !== "nobody") && (
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {profile.is_online
+                    ? t("online")
+                    : `${t("lastSeen")} ${formatLastSeen(profile.last_seen, lang)}`}
+                </div>
+              )}
           </div>
           {profile.bio && (
             <p className="max-w-sm whitespace-pre-wrap rounded-xl bg-muted/40 px-3 py-2 text-center text-sm">
