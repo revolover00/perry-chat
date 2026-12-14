@@ -18,18 +18,18 @@ export type Skin =
   | "magenta";
 
 export const SKINS: { id: Skin; en: string; ar: string; colors: [string, string, string] }[] = [
-  { id: "rose", en: "Rose", ar: "وردي", colors: ["#F590C9", "#E63986", "#D6185A"] },
-  { id: "telegram", en: "Sky", ar: "سماوي", colors: ["#8FD3F4", "#2AABEE", "#1D74C7"] },
-  { id: "emerald", en: "Emerald", ar: "زمردي", colors: ["#8FE3C4", "#19B589", "#0E7C5E"] },
-  { id: "violet", en: "Violet", ar: "بنفسجي", colors: ["#C4A9FF", "#7C3AED", "#5B21B6"] },
-  { id: "amber", en: "Amber", ar: "عنبري", colors: ["#FFD79A", "#F5A524", "#C77A0F"] },
-  { id: "graphite", en: "Graphite", ar: "رمادي", colors: ["#C9CDD4", "#5A6068", "#22262B"] },
-  { id: "teal", en: "Teal", ar: "فيروزي", colors: ["#9BE7E4", "#14B8B0", "#0B7A75"] },
-  { id: "coral", en: "Coral", ar: "مرجاني", colors: ["#FFC4A8", "#FB7B4B", "#D2521F"] },
-  { id: "indigo", en: "Indigo", ar: "نيلي", colors: ["#B3B9FF", "#5B5BE6", "#3A32A8"] },
-  { id: "lime", en: "Lime", ar: "ليموني", colors: ["#DDF59A", "#A3D830", "#6E9412"] },
-  { id: "ruby", en: "Ruby", ar: "ياقوتي", colors: ["#FFB3B3", "#E0323C", "#98131E"] },
-  { id: "magenta", en: "Magenta", ar: "فوشيا", colors: ["#FFB0EE", "#E23FC0", "#9E1585"] },
+  { id: "rose", en: "Rose", ar: "وردي", colors: ["#F8B7E1", "#E63986", "#11151C"] },
+  { id: "telegram", en: "Sky", ar: "سماوي", colors: ["#8FD3F4", "#2AABEE", "#FFC864"] },
+  { id: "emerald", en: "Emerald", ar: "زمردي", colors: ["#8FE3C4", "#19B589", "#F2B93B"] },
+  { id: "violet", en: "Violet", ar: "بنفسجي", colors: ["#C4A9FF", "#7C3AED", "#FF8A5C"] },
+  { id: "amber", en: "Amber", ar: "عنبري", colors: ["#FFD79A", "#F5A524", "#E05B3C"] },
+  { id: "graphite", en: "Graphite", ar: "رمادي", colors: ["#C9CDD4", "#8A939E", "#C6F24E"] },
+  { id: "teal", en: "Teal", ar: "فيروزي", colors: ["#9BE7E4", "#14B8B0", "#FF7E67"] },
+  { id: "coral", en: "Coral", ar: "مرجاني", colors: ["#FFC4A8", "#FB7B4B", "#4FB3E8"] },
+  { id: "indigo", en: "Indigo", ar: "نيلي", colors: ["#B3B9FF", "#5B5BE6", "#F5C542"] },
+  { id: "lime", en: "Lime", ar: "ليموني", colors: ["#DDF59A", "#A3D830", "#8B5CF6"] },
+  { id: "ruby", en: "Ruby", ar: "ياقوتي", colors: ["#FFB3B3", "#E0323C", "#F0B429"] },
+  { id: "magenta", en: "Magenta", ar: "فوشيا", colors: ["#FFB0EE", "#E23FC0", "#22D3EE"] },
 ];
 
 export type ChatTheme = "dots" | "plain" | "aurora" | "sunset" | "forest" | "night" | "paper";
@@ -574,7 +574,7 @@ export function PerryProvider({ children }: { children: ReactNode }) {
   const [skin, setSkinState] = useState<Skin>(() => {
     if (typeof window === "undefined") return "violet";
     const saved = localStorage.getItem("perry-skin") as Skin | null;
-    return saved && SKINS.some((s) => s.id === saved) ? saved : "violet";
+    return saved && SKINS.some((s) => s.id === saved) ? saved : "rose";
   });
   const [chatTheme, setChatThemeState] = useState<ChatTheme>(() => {
     if (typeof window === "undefined") return "dots";
