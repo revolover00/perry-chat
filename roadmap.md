@@ -7,7 +7,7 @@
 - [~] 5. Full-screen profile page — banner upload (own profile, SecureImg + storage), stats strip (friends/messages/media/joined), segmented tabs About/Media/Friends (own list only — RLS keeps others' lists private) shipped 2026-12-14 — **migration `20261214050000_profile_banner.sql` (profiles.banner_url) needs owner approval + apply**
 - [~] 6. Full-screen overlay done; URL page pending — Full-screen call page (Discord-style grid + control pill)
 - [~] 7. Direct (DM) pins done; group pins — code shipped 2026-12-14 (table `group_message_pins`, max 3 via DB trigger, member pin/unpin, sticky pinned banner + scroll-to + realtime) but **migration `20261214010000_group_message_pins.sql` needs owner approval + apply before it works**
-- [~] 8. (blocked list done) Privacy settings (last-seen, read receipts, request policy, blocked list)
+- [~] 8. Privacy settings — code shipped 2026-12-14: last-seen/online visibility (everyone/contacts/nobody), symmetric read receipts, friend-request policy (everyone/nobody), blocked list (pre-existing) — **migration `20261214030000_profile_privacy_settings.sql` needs owner approval + apply before it works**
 - [ ] 9. Onboarding wizard (4 steps, `onboarding_completed_at`)
 - [~] 10. Account settings — code shipped 2026-12-14: username change with 30-day cooldown (DB trigger enforced), soft delete (hidden from search/profile + sign out), password change + data export (pre-existing) — **migration `20261214040000_account_settings.sql` needs owner approval + apply**
 - [x] 11. (done) In-conversation search, pinned conversations, favorites tab
