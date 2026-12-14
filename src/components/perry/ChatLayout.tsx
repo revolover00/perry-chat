@@ -826,6 +826,53 @@ export function ChatLayout({ userId }: { userId: string }) {
     toast.success("✓");
   }
 
+  // Join via invite link (?join=CODE) — strips the param, then joins once.
+  useEffect(() => {
+    if (!me) return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("join");
+    if (!code) return;
+    params.delete("join");
+    const qs = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash,
+    );
+    void (async () => {
+      const { data: g } = await supabase
+        .from("groups")
+        .select("id, name")
+        .eq("invite_code", code)
+        .maybeSingle();
+      if (!g) {
+        toast.error(t("inviteInvalid"));
+        return;
+      }
+      const { data: member } = await supabase
+        .from("group_members")
+        .select("id")
+        .eq("group_id", (g as { id: string }).id)
+        .eq("profile_id", me.id)
+        .maybeSingle();
+      if (member) {
+        toast.success(t("joinedGroup"));
+        return;
+      }
+      const { error } = await supabase.from("group_members").insert({
+        group_id: (g as { id: string }).id,
+        profile_id: me.id,
+        role: "member",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(t("joinedGroup"));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me?.id]);
+
   // Load groups + subscribe
   useEffect(() => {
     if (!me) return;
