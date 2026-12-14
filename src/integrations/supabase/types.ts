@@ -510,6 +510,8 @@ export type Database = {
           spotify_track_image: string | null;
           spotify_track_title: string | null;
           spotify_track_url: string | null;
+          status: string | null;
+          status_emoji: string | null;
           username: string;
         };
         ComputedFields: never;
@@ -535,6 +537,8 @@ export type Database = {
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;
+          status?: string | null;
+          status_emoji?: string | null;
           username: string;
         };
         Update: {
@@ -559,6 +563,8 @@ export type Database = {
           spotify_track_image?: string | null;
           spotify_track_title?: string | null;
           spotify_track_url?: string | null;
+          status?: string | null;
+          status_emoji?: string | null;
           username?: string;
         };
         Relationships: [];
