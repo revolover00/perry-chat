@@ -743,6 +743,43 @@ export type Database = {
         };
         Relationships: [];
       };
+      scheduled_messages: {
+        Row: {
+          content: string;
+          created_at: string;
+          id: string;
+          media_url: string | null;
+          message_type: string;
+          receiver_id: string;
+          scheduled_at: string;
+          sender_id: string;
+          sent_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          content?: string;
+          created_at?: string;
+          id?: string;
+          media_url?: string | null;
+          message_type?: string;
+          receiver_id: string;
+          scheduled_at: string;
+          sender_id: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          id?: string;
+          media_url?: string | null;
+          message_type?: string;
+          receiver_id?: string;
+          scheduled_at?: string;
+          sender_id?: string;
+          sent_at?: string | null;
+        };
+        Relationships: [];
+      };
       stories: {
         Row: {
           audience: string;
@@ -912,6 +949,7 @@ export type Database = {
     };
     Functions: {
       are_friends: { Args: { a: string; b: string }; Returns: boolean };
+      dispatch_scheduled_messages: { Args: Record<PropertyKey, never>; Returns: number };
       leaderboard_for: {
         Args: { ids: string[] };
         Returns: { profile_id: string; total: number }[];
