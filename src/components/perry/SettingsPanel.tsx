@@ -19,7 +19,9 @@ import {
   Palette,
   Wallpaper,
   Trophy,
+  ShoppingBag,
 } from "lucide-react";
+import { ShopSheet } from "./ShopSheet";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +39,10 @@ interface Lite {
   username_changed_at?: string | null;
   status?: string | null;
   status_emoji?: string | null;
+  coins?: number;
+  owned_items?: string[] | null;
+  equipped_frame?: string | null;
+  nitro_until?: string | null;
 }
 
 const STATUS_EMOJIS = [
@@ -129,6 +135,7 @@ export function SettingsPanel({
   const [savingTranslationLanguage, setSavingTranslationLanguage] = useState(false);
   const [statusText, setStatusText] = useState(me.status ?? "");
   const [statusEmoji, setStatusEmoji] = useState(me.status_emoji ?? "");
+  const [shopOpen, setShopOpen] = useState(false);
   const [leaderboard, setLeaderboard] = useState<{ profile_id: string; total: number }[] | null>(
     null,
   );
@@ -549,6 +556,32 @@ export function SettingsPanel({
           })}
         </div>
       </Section>
+
+      <Section title={t("shop")}>
+        <Row
+          icon={<ShoppingBag className="h-4 w-4" />}
+          label={t("shop")}
+          onClick={() => setShopOpen(true)}
+        >
+          <span className="text-xs text-muted-foreground">🪙 {me.coins ?? 100}</span>
+        </Row>
+      </Section>
+
+      <ShopSheet
+        open={shopOpen}
+        onOpenChange={setShopOpen}
+        t={t}
+        lang={lang}
+        me={{
+          id: me.id,
+          full_name: me.full_name,
+          avatar_url: me.avatar_url,
+          coins: me.coins,
+          owned_items: me.owned_items ?? undefined,
+          equipped_frame: me.equipped_frame,
+          nitro_until: me.nitro_until,
+        }}
+      />
 
       <Section title={t("account")}>
         <Row

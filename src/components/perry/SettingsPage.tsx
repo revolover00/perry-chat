@@ -43,7 +43,7 @@ export function SettingsPage() {
       const { data: profile } = await supabase
         .from("profiles")
         .select(
-          "id, full_name, username, avatar_url, bio, allow_group_add, preferred_language, last_seen_visibility, read_receipts_enabled, friend_request_policy, username_changed_at, status, status_emoji",
+          "id, full_name, username, avatar_url, bio, allow_group_add, preferred_language, last_seen_visibility, read_receipts_enabled, friend_request_policy, username_changed_at, status, status_emoji, coins, owned_items, equipped_frame, nitro_until",
         )
         .eq("auth_user_id", sess.session.user.id)
         .maybeSingle();
