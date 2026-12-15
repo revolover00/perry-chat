@@ -21,7 +21,7 @@ import {
   KeyRound,
   AtSign,
 } from "lucide-react";
-import perryLogo from "@/assets/perry-logo.png";
+import perryLogo from "@/assets/perry-logo.webp";
 import { toast } from "sonner";
 
 export function AuthScreen() {
@@ -192,7 +192,16 @@ export function AuthScreen() {
             transition={{ type: "spring", stiffness: 180, damping: 18 }}
             className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl"
           >
-            <img src={perryLogo} alt={t("appName")} className="h-full w-full object-contain" />
+            <img
+              src={perryLogo}
+              alt={t("appName")}
+              width={256}
+              height={256}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
           </motion.div>
           <h1 className="text-4xl font-bold tracking-tight">
             {t("appName")}
