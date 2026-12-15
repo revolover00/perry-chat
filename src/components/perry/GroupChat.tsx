@@ -4,6 +4,7 @@ import { PerryAvatar } from "./Avatar";
 import { Composer, type ComposerHandle } from "./Composer";
 import { VoicePlayer } from "./VoicePlayer";
 import { GifPicker } from "./GifPicker";
+import { MediaLightbox } from "./MediaLightbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -196,6 +197,18 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   const [members, setMembers] = useState<Record<string, Profile>>({});
   const [isAdmin, setIsAdmin] = useState(false);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const mediaItems = useMemo(
+    () =>
+      messages
+        .filter(
+          (m) =>
+            m.media_url &&
+            (m.message_type === "image" || m.message_type === "gif" || m.message_type === "video"),
+        )
+        .map((m) => ({ id: m.id, url: m.media_url as string, type: m.message_type })),
+    [messages],
+  );
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [pins, setPins] = useState<GroupPin[]>([]);
   const [loading, setLoading] = useState(true);
@@ -822,8 +835,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           </div>
                         ) : m.message_type === "image" && m.media_url ? (
                           <div
+                            onClick={() => {
+                              const i = mediaItems.findIndex((x) => x.id === m.id);
+                              if (i >= 0) setLightbox(i);
+                            }}
                             className={cn(
-                              "overflow-hidden rounded-2xl shadow-sm",
+                              "cursor-zoom-in overflow-hidden rounded-2xl shadow-sm",
                               mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
                             )}
                           >
@@ -848,8 +865,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           </div>
                         ) : m.message_type === "video" && m.media_url ? (
                           <div
+                            onClick={() => {
+                              const i = mediaItems.findIndex((x) => x.id === m.id);
+                              if (i >= 0) setLightbox(i);
+                            }}
                             className={cn(
-                              "overflow-hidden rounded-2xl shadow-sm",
+                              "cursor-pointer overflow-hidden rounded-2xl shadow-sm",
                               mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
                             )}
                           >
@@ -878,7 +899,19 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             <VoicePlayer src={m.media_url} mine={mine} />
                           </div>
                         ) : m.message_type === "gif" && m.media_url ? (
-                          <SecureImg url={m.media_url} alt="gif" className="max-h-60 rounded-2xl" />
+                          <div
+                            onClick={() => {
+                              const i = mediaItems.findIndex((x) => x.id === m.id);
+                              if (i >= 0) setLightbox(i);
+                            }}
+                            className="cursor-zoom-in"
+                          >
+                            <SecureImg
+                              url={m.media_url}
+                              alt="gif"
+                              className="max-h-60 rounded-2xl"
+                            />
+                          </div>
                         ) : m.message_type === "file" && m.media_url ? (
                           <SecureFileLink
                             url={m.media_url}
@@ -1281,6 +1314,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <MediaLightbox
+        items={mediaItems}
+        index={lightbox}
+        onIndex={setLightbox}
+        onClose={() => setLightbox(null)}
+      />
     </main>
   );
 }
