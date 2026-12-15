@@ -11,6 +11,129 @@ export class UploadRejected extends Error {
   }
 }
 
+/** Thrown when the user cancels an in-flight upload — never surfaces as an error. */
+export class UploadCancelled extends Error {
+  constructor() {
+    super("upload cancelled");
+  }
+}
+
+/**
+ * WhatsApp-style pre-send image compression: downscale to `maxDim` on the
+ * longest edge and re-encode as WebP. Cuts upload bytes by ~5-10x on photos,
+ * which is what makes sends feel instant instead of "loading forever".
+ * Returns the original file whenever compression isn't possible or doesn't help.
+ */
+export async function compressImageForUpload(
+  file: File,
+  maxDim = 1600,
+  quality = 0.85,
+): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif") return file;
+  if (typeof createImageBitmap !== "function" || typeof document === "undefined") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 250_000) {
+      bitmap.close?.();
+      return file;
+    }
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close?.();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality),
+    );
+    if (!blob) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
+    const out = new File([blob], `${baseName}.webp`, { type: "image/webp" });
+    return out.size < file.size ? out : file;
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Same bucket upload as `uploadToBucket`, but with real byte-level progress
+ * via XHR (Supabase's JS SDK doesn't expose progress events) and an abort
+ * handle so the UI can offer cancel — the WhatsApp upload card.
+ */
+export function uploadToBucketWithProgress(
+  authUserId: string,
+  file: Blob,
+  ext: string,
+  prefix = "f",
+  kind: "image" | "video" | "audio" | "voice" | "file" = "file",
+  onProgress?: (pct: number) => void,
+): { promise: Promise<{ url: string; path: string }>; abort: () => void } {
+  const check = validateUpload(file as File, kind);
+  if (!check.ok)
+    return { promise: Promise.reject(new UploadRejected(check.reason)), abort: () => {} };
+
+  const path = `${authUserId}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const xhr = new XMLHttpRequest();
+  let aborted = false;
+
+  const promise = new Promise<{ url: string; path: string }>((resolve, reject) => {
+    void (async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) throw new Error("Not signed in");
+        const storageUrl = import.meta.env.VITE_SUPABASE_URL;
+        const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+        xhr.open("POST", `${storageUrl}/storage/v1/object/${BUCKET}/${path}`);
+        xhr.setRequestHeader("apikey", publishableKey);
+        xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
+        xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+        xhr.setRequestHeader("x-upsert", "false");
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && onProgress) {
+            onProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)));
+          }
+        };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress?.(100);
+            resolve({ url: `perry-media:${path}`, path });
+          } else {
+            let message = `Upload failed (${xhr.status})`;
+            try {
+              message = JSON.parse(xhr.responseText)?.message || message;
+            } catch {
+              /* keep default */
+            }
+            reject(new Error(message));
+          }
+        };
+        xhr.onerror = () => reject(aborted ? new UploadCancelled() : new Error("Network error"));
+        xhr.onabort = () => reject(new UploadCancelled());
+        xhr.send(file);
+      } catch (e) {
+        reject(e);
+      }
+    })();
+  });
+
+  return {
+    promise,
+    abort: () => {
+      aborted = true;
+      xhr.abort();
+    },
+  };
+}
+
 export async function uploadToBucket(
   authUserId: string,
   file: Blob,
