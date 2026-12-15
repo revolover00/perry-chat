@@ -12,6 +12,8 @@ interface Lite {
   username: string;
   avatar_url: string | null;
   equipped_frame?: string | null;
+  status?: string | null;
+  status_emoji?: string | null;
 }
 
 interface Props {
@@ -47,7 +49,7 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
     void (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url, equipped_frame")
+        .select("id, full_name, username, avatar_url, equipped_frame, status, status_emoji")
         .in("id", missing);
       if (!mounted || !data) return;
       setProfiles((prev) => {
@@ -93,7 +95,13 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
             className="min-w-0 flex-1 rounded-lg text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <div className="truncate text-sm font-semibold">{p.full_name}</div>
-            <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
+            {p.status || p.status_emoji ? (
+              <div className="truncate text-[11px] font-medium text-primary/90">
+                {p.status_emoji} {p.status}
+              </div>
+            ) : (
+              <div className="truncate text-xs text-muted-foreground">@{p.username}</div>
+            )}
           </button>
           <div className="flex shrink-0 items-center gap-1">{children}</div>
         </div>

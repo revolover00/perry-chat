@@ -477,6 +477,7 @@ export type Database = {
           message_type: string;
           read_at: string | null;
           receiver_id: string;
+          reply_story: Json | null;
           reply_to_id: string | null;
           sender_id: string;
         };
@@ -494,6 +495,7 @@ export type Database = {
           message_type?: string;
           read_at?: string | null;
           receiver_id: string;
+          reply_story?: Json | null;
           reply_to_id?: string | null;
           sender_id: string;
         };
@@ -510,6 +512,7 @@ export type Database = {
           message_type?: string;
           read_at?: string | null;
           receiver_id?: string;
+          reply_story?: Json | null;
           reply_to_id?: string | null;
           sender_id?: string;
         };

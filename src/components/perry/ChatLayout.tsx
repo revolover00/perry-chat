@@ -98,7 +98,8 @@ import { SettingsPanel } from "./SettingsPanel";
 import { FriendRequestDialog } from "./FriendRequestDialog";
 import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
-import { StoryViewer } from "./StoryViewer";
+import { StoryViewer, type StorySnapshot } from "./StoryViewer";
+import type { Json } from "@/integrations/supabase/types";
 import { UserProfileSheet } from "./UserProfileSheet";
 import { GroupCreateDialog } from "./GroupCreateDialog";
 import { GroupSettingsSheet } from "./GroupSettingsSheet";
@@ -185,6 +186,8 @@ interface Profile {
   preferred_language: string;
   equipped_frame?: string | null;
   equipped_nameplate?: string | null;
+  status?: string | null;
+  status_emoji?: string | null;
 }
 
 interface Message {
@@ -200,6 +203,8 @@ interface Message {
   message_type: string; // text | image | voice | sticker
   media_url: string | null;
   reply_to_id: string | null;
+  /** Snapshot of a replied status/story (renders as a quote in the bubble). */
+  reply_story?: StorySnapshot | null;
   expires_at?: string | null;
 }
 
@@ -506,13 +511,18 @@ export function ChatLayout({ userId }: { userId: string }) {
     };
   }, [me?.id]);
 
-  async function sendDirectMessage(receiverProfileId: string, text: string) {
+  async function sendDirectMessage(
+    receiverProfileId: string,
+    text: string,
+    story?: StorySnapshot | null,
+  ) {
     if (!me || !text.trim()) return;
     await supabase.from("messages").insert({
       sender_id: me.id,
       receiver_id: receiverProfileId,
       content: text.trim(),
       message_type: "text",
+      ...(story ? { reply_story: story as unknown as Json } : {}),
     });
   }
 
@@ -1740,7 +1750,13 @@ export function ChatLayout({ userId }: { userId: string }) {
           </Link>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{me.full_name}</div>
-            <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
+            {me.status || me.status_emoji ? (
+              <div className="truncate text-[11px] font-medium text-primary/90">
+                {me.status_emoji} {me.status}
+              </div>
+            ) : (
+              <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
+            )}
           </div>
           <ThemeToggle />
           <Button
@@ -2046,6 +2062,11 @@ export function ChatLayout({ userId }: { userId: string }) {
                   >
                     {active.full_name}
                   </div>
+                  {(active.status || active.status_emoji) && (
+                    <div className="truncate text-[11px] font-medium text-primary/90">
+                      {active.status_emoji} {active.status}
+                    </div>
+                  )}
                   <div className="truncate text-xs text-muted-foreground">
                     {typing.peerTyping ? (
                       <span className="font-medium text-primary animate-pulse">
@@ -2237,6 +2258,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                               const i = mediaItems.findIndex((x) => x.id === id);
                               if (i >= 0) setLightbox(i);
                             }}
+                            onOpenStory={(pid) => setStoryViewerPid(pid)}
                             onEdit={() => {
                               setEditingId(m.id);
                               composerRef.current?.setText(m.content);
@@ -2597,7 +2619,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         peers={peers as any}
         onClose={() => setStoryViewerPid(null)}
         onNavigate={(pid) => setStoryViewerPid(pid)}
-        onReply={(peerId, txt) => sendDirectMessage(peerId, txt)}
+        onReply={(peerId, txt, snap) => sendDirectMessage(peerId, txt, snap)}
         t={t}
         lang={lang}
       />
@@ -2758,6 +2780,7 @@ function MessageBubble({
   onOpenViewOnce,
   myEmoji,
   onMediaClick,
+  onOpenStory,
 }: {
   msg: Message;
   mine: boolean;
@@ -2784,6 +2807,8 @@ function MessageBubble({
   onOpenViewOnce?: (messageId: string) => void;
   myEmoji?: string[];
   onMediaClick: (messageId: string) => void;
+  /** Open the story/status a reply refers to (owner's story stack). */
+  onOpenStory?: (profileId: string) => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2918,6 +2943,35 @@ function MessageBubble({
             myEmoji={myEmoji}
           />
         </div>
+        {msg.reply_story && (
+          <button
+            type="button"
+            onClick={() => onOpenStory?.(msg.reply_story!.owner_id)}
+            title={t("replyToStory")}
+            className={cn(
+              "mb-0.5 flex max-w-full items-center gap-2 overflow-hidden rounded-lg border-s-2 px-2 py-1 text-start text-xs transition-opacity hover:opacity-80",
+              mine
+                ? "border-primary-foreground/60 bg-[color-mix(in_oklab,var(--bubble-sent)_70%,black_10%)] text-primary-foreground/90"
+                : "border-primary bg-muted text-foreground",
+            )}
+          >
+            {msg.reply_story.kind === "media" && msg.reply_story.media_url ? (
+              <SecureImg
+                url={msg.reply_story.media_url}
+                alt=""
+                className="h-8 w-8 shrink-0 rounded-md object-cover"
+              />
+            ) : (
+              <span
+                className="grid h-8 min-w-8 shrink-0 place-items-center rounded-md px-1 text-sm font-bold text-white"
+                style={{ background: msg.reply_story.bg_color ?? "var(--primary)" }}
+              >
+                {(msg.reply_story.text ?? "📌").slice(0, 2)}
+              </span>
+            )}
+            <span className="truncate font-semibold opacity-80">{t("replyToStory")}</span>
+          </button>
+        )}
         {repliedMsg && (
           <div
             className={cn(
@@ -3449,6 +3503,11 @@ function ChatList({
                       {formatTime(last.created_at, lang)}
                     </div>
                   </div>
+                  {(peer.status || peer.status_emoji) && (
+                    <div className="truncate text-[11px] font-medium text-primary/90">
+                      {peer.status_emoji} {peer.status}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between gap-2">
                     <div className="truncate text-xs text-muted-foreground">{preview}</div>
                     {unread > 0 && (
