@@ -129,6 +129,7 @@ import {
   bioSchema,
   isSpotifyUrl,
 } from "@/lib/security";
+import { nameplateStyle } from "@/lib/shop";
 import { fetchSpotifyMeta } from "@/lib/spotify";
 import { translateChatDraft } from "@/lib/translation.functions";
 
@@ -183,6 +184,7 @@ interface Profile {
   auth_user_id: string | null;
   preferred_language: string;
   equipped_frame?: string | null;
+  equipped_nameplate?: string | null;
 }
 
 interface Message {
@@ -2034,7 +2036,16 @@ export function ChatLayout({ userId }: { userId: string }) {
                   />
                 </StoryRing>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{active.full_name}</div>
+                  <div
+                    className="inline-block max-w-full truncate rounded-md px-1.5 py-0.5 text-sm font-semibold"
+                    style={
+                      nameplateStyle(active.equipped_nameplate)
+                        ? { background: nameplateStyle(active.equipped_nameplate)!, color: "#fff" }
+                        : undefined
+                    }
+                  >
+                    {active.full_name}
+                  </div>
                   <div className="truncate text-xs text-muted-foreground">
                     {typing.peerTyping ? (
                       <span className="font-medium text-primary animate-pulse">

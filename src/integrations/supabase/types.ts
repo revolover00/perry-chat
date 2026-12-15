@@ -635,6 +635,7 @@ export type Database = {
           status_emoji: string | null;
           coins: number;
           equipped_frame: string | null;
+          equipped_nameplate: string | null;
           nitro_until: string | null;
           owned_items: string[];
           username: string;
@@ -666,6 +667,7 @@ export type Database = {
           status_emoji?: string | null;
           coins?: number;
           equipped_frame?: string | null;
+          equipped_nameplate?: string | null;
           nitro_until?: string | null;
           owned_items?: string[];
           username: string;
@@ -696,6 +698,7 @@ export type Database = {
           status_emoji?: string | null;
           coins?: number;
           equipped_frame?: string | null;
+          equipped_nameplate?: string | null;
           nitro_until?: string | null;
           owned_items?: string[];
           username?: string;
