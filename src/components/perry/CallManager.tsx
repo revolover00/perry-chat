@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Phone, PhoneOff, Video, Mic, MicOff, VideoOff } from "lucide-react";
 import { PerryAvatar } from "./Avatar";
 import { toast } from "sonner";
-import { playRingtone } from "@/lib/sounds";
+import { playRingtone, playCallConnected, playCallEnded, playCallMissed } from "@/lib/sounds";
 import { getCallToken } from "@/lib/livekit.functions";
 import { Room, RoomEvent, Track, type RemoteTrack } from "livekit-client";
 
@@ -156,6 +156,12 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
           : phase === "outgoing"
             ? "missed"
             : "completed";
+    try {
+      if (status === "completed") playCallEnded();
+      else if (status !== "declined") playCallMissed();
+    } catch {
+      /* swallow */
+    }
     void finalizeCallLog(status);
     try {
       roomRef.current?.disconnect();
@@ -194,6 +200,7 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         setState({ phase: "incoming", kind: data.kind, from: p as any });
       } else if (type === "accept") {
         stopRing();
+        playCallConnected();
         startedAtRef.current = Date.now();
         setState((s) =>
           s.phase === "outgoing" ? { phase: "in-call", kind: s.kind, peer: s.peer } : s,
@@ -256,6 +263,7 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         p.trackPublications.forEach((pub) => pub.track && attachRemote(pub.track as RemoteTrack)),
       );
       sendSignal(from.id, "accept");
+      playCallConnected();
       startedAtRef.current = Date.now();
       setState({ phase: "in-call", kind, peer: from });
     } catch (e: any) {
