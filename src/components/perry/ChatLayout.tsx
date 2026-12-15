@@ -1847,7 +1847,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         <div className="px-3 py-3">
           <Link
             to="/search"
-            className="mb-2 flex items-center justify-center gap-2 rounded-full border border-border bg-card py-1.5 text-xs font-medium text-primary hover:bg-accent"
+            className="mb-2 flex items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-primary to-pink-600 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-opacity hover:opacity-90"
           >
             <Search className="h-3.5 w-3.5" />
             {lang === "ar" ? "اكتشف أشخاص جدد" : "Find new people"}
@@ -1886,8 +1886,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                 "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 sidebarTab === tab
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-foreground/80 hover:text-foreground",
+                  ? "bg-primary text-primary-foreground tab-active-shadow"
+                  : "bg-muted text-foreground/80 hover:text-foreground hover:bg-accent",
               )}
             >
               {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
@@ -1948,7 +1948,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                           }
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
-                            activeGroupId === g.id && "bg-accent",
+                            activeGroupId === g.id && "bg-primary/10 ring-1 ring-primary/30",
                           )}
                         >
                           <div className="relative">
@@ -2007,7 +2007,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           {active ? (
             <>
               {/* Header */}
-              <div className="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+              <div className="flex items-center gap-3 border-b border-border bg-card/75 px-4 py-3 backdrop-blur">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -2948,7 +2948,7 @@ function MessageBubble({
             onClick={() => onMediaClick(msg.id)}
             className={cn(
               "cursor-zoom-in overflow-hidden rounded-2xl shadow-sm",
-              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
             )}
           >
             <SecureImg
@@ -3000,7 +3000,7 @@ function MessageBubble({
             onClick={() => onMediaClick(msg.id)}
             className={cn(
               "cursor-pointer overflow-hidden rounded-2xl shadow-sm",
-              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
             )}
           >
             <SecureVideo
@@ -3030,7 +3030,7 @@ function MessageBubble({
             className={cn(
               "rounded-2xl px-3 py-2 shadow-sm",
               mine
-                ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                ? "bubble-sent-grad bubble-tail-right text-[var(--bubble-sent-foreground)]"
                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]",
             )}
           >
@@ -3049,7 +3049,7 @@ function MessageBubble({
             className={cn(
               "rounded-2xl px-3 py-2 shadow-sm",
               mine
-                ? "bg-[var(--bubble-sent)] bubble-tail-right text-[var(--bubble-sent-foreground)]"
+                ? "bubble-sent-grad bubble-tail-right text-[var(--bubble-sent-foreground)]"
                 : "bg-[var(--bubble-received)] bubble-tail-left text-[var(--bubble-received-foreground)]",
             )}
           >
@@ -3075,7 +3075,7 @@ function MessageBubble({
             className={cn(
               "rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
               mine
-                ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
+                ? "bubble-sent-grad text-[var(--bubble-sent-foreground)] bubble-tail-right"
                 : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)] bubble-tail-left",
             )}
           >
@@ -3421,7 +3421,8 @@ function ChatList({
               <div
                 className={cn(
                   "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start transition-colors hover:bg-accent",
-                  active?.id === peer.id && "bg-accent",
+                  active?.id === peer.id &&
+                    "bg-primary/10 ring-1 ring-primary/30 shadow-[0_2px_12px_color-mix(in_oklab,var(--primary)_18%,transparent)]",
                 )}
               >
                 <StoryRing
@@ -3545,10 +3546,10 @@ function SearchList({
 
 function EmptyChat({ t }: { t: (k: any) => string }) {
   return (
-    <div className="flex flex-1 items-center justify-center bg-background">
+    <div className="chat-ambience flex flex-1 items-center justify-center bg-background">
       <div className="text-center">
         <div
-          className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl text-primary-foreground shadow-[var(--shadow-soft)]"
+          className="float-slow mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl text-primary-foreground shadow-[var(--shadow-soft)]"
           style={{ backgroundImage: "var(--gradient-primary)" }}
         >
           <MessageCircle className="h-10 w-10" />
