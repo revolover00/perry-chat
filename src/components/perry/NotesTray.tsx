@@ -14,6 +14,7 @@ interface NoteMusic {
   title: string;
   artist?: string;
   url: string;
+  artwork?: string;
 }
 
 export interface NoteRow {
@@ -63,6 +64,39 @@ async function noteMusicSrc(url: string): Promise<string | null> {
   if (url.startsWith("perry-media:")) return resolveMediaUrl(url);
   if (url.startsWith("/") || /^https?:\/\//i.test(url)) return url;
   return null;
+}
+
+type SearchTrack = {
+  id: string;
+  title: string;
+  artist: string;
+  url: string;
+  artwork?: string;
+};
+
+/**
+ * Live song search over Apple's catalog (≈ Spotify-sized, CORS-open,
+ * no API key) — returns30s previews, the same clip length notes need.
+ */
+async function searchCatalogSongs(term: string, signal?: AbortSignal): Promise<SearchTrack[]> {
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=20`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`search failed (${res.status})`);
+  const data = (await res.json()) as { results?: Array<Record<string, unknown>> };
+  return (data.results ?? [])
+    .filter(
+      (r) =>
+        typeof r.previewUrl === "string" &&
+        (r.previewUrl as string).startsWith("https://") &&
+        typeof r.trackName === "string",
+    )
+    .map((r) => ({
+      id: `itunes-${String(r.trackId ?? Math.random())}`,
+      title: r.trackName as string,
+      artist: String(r.artistName ?? ""),
+      url: r.previewUrl as string,
+      artwork: typeof r.artworkUrl100 === "string" ? (r.artworkUrl100 as string) : undefined,
+    }));
 }
 
 function useAudioPlayer() {
@@ -275,6 +309,14 @@ export function NotesTray({ me, peers, onOpenChat, lang }: Props) {
                   )}
                   {n.music && (
                     <div className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2">
+                      {n.music.artwork ? (
+                        <img
+                          src={n.music.artwork}
+                          alt=""
+                          loading="lazy"
+                          className="h-10 w-10 shrink-0 rounded object-cover"
+                        />
+                      ) : null}
                       <Button
                         type="button"
                         size="icon"
@@ -389,6 +431,8 @@ function NoteComposer({
   const [content, setContent] = useState("");
   const [music, setMusic] = useState<NoteMusic | null>(null);
   const [query, setQuery] = useState("");
+  const [remoteResults, setRemoteResults] = useState<SearchTrack[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const uploadAbort = useRef<(() => void) | null>(null);
@@ -402,21 +446,54 @@ function NoteComposer({
     }
   }, [open, existing]);
 
-  const results = useMemo(() => {
+  // Debounced live search — the bundled catalog shows when the box is empty
+  // or while the network search is still settling.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) {
+      setRemoteResults(null);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => {
+      searchCatalogSongs(q, ctrl.signal)
+        .then((r) => {
+          if (!ctrl.signal.aborted) {
+            setRemoteResults(r);
+            setSearching(false);
+          }
+        })
+        .catch(() => {
+          if (!ctrl.signal.aborted) {
+            setRemoteResults([]);
+            setSearching(false);
+          }
+        });
+    }, 300);
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [query]);
+
+  const results = useMemo<SearchTrack[]>(() => {
+    if (remoteResults !== null) return remoteResults;
     const q = query.trim().toLowerCase();
-    const list = MUSIC_CATALOG;
+    const list: SearchTrack[] = MUSIC_CATALOG;
     if (!q) return list.slice(0, 8);
     return list
       .filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
       .slice(0, 8);
-  }, [query]);
+  }, [query, remoteResults]);
 
-  async function pickTrack(t: CatalogTrack) {
+  async function pickTrack(t: SearchTrack) {
     if (music?.url === t.url) {
       setMusic(null);
       return;
     }
-    setMusic({ title: t.title, artist: t.artist, url: t.url });
+    setMusic({ title: t.title, artist: t.artist, url: t.url, artwork: t.artwork });
     void player.toggle(`composer-${t.id}`, t.url);
   }
 
@@ -556,6 +633,11 @@ function NoteComposer({
             </div>
 
             <div className="max-h-40 space-y-0.5 overflow-y-auto">
+              {searching && (
+                <p className="px-2 py-2 text-center text-[11px] text-muted-foreground animate-pulse">
+                  {ar ? "جاري البحث في كل الأغاني…" : "Searching every song…"}
+                </p>
+              )}
               {results.map((t) => {
                 const active = music?.url === t.url;
                 const playing = player.playingId === `composer-${t.id}`;
@@ -569,9 +651,18 @@ function NoteComposer({
                       (active ? "bg-primary/15 text-primary" : "hover:bg-muted")
                     }
                   >
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted">
-                      {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    </span>
+                    {t.artwork ? (
+                      <img
+                        src={t.artwork}
+                        alt=""
+                        loading="lazy"
+                        className="h-8 w-8 shrink-0 rounded object-cover"
+                      />
+                    ) : (
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-muted">
+                        {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                      </span>
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{t.title}</span>
                       <span className="block truncate text-[10px] text-muted-foreground">
