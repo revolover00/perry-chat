@@ -51,7 +51,9 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
   function stopRing() {
     try {
       stopRingRef.current?.();
-    } catch {}
+    } catch {
+      /* swallow */
+    }
     stopRingRef.current = null;
   }
 
@@ -101,7 +103,9 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
         }).finally(() => {
           try {
             supabase.removeChannel(ch);
-          } catch {}
+          } catch {
+            /* swallow */
+          }
         });
       }
     });
@@ -155,7 +159,9 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     void finalizeCallLog(status);
     try {
       roomRef.current?.disconnect();
-    } catch {}
+    } catch {
+      /* swallow */
+    }
     roomRef.current = null;
     peerIdRef.current = null;
     setMuted(false);
@@ -200,7 +206,9 @@ export function CallManager({ me, pendingCall, onCallHandled, t }: Props) {
     return () => {
       try {
         supabase.removeChannel(ch);
-      } catch {}
+      } catch {
+        /* swallow */
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);

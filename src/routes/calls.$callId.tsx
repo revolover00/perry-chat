@@ -146,7 +146,9 @@ function CallPage() {
         }).finally(() => {
           try {
             supabase.removeChannel(ch);
-          } catch {}
+          } catch {
+            /* swallow */
+          }
         });
       }
     });
@@ -177,7 +179,9 @@ function CallPage() {
   function stopRing() {
     try {
       stopRingRef.current?.();
-    } catch {}
+    } catch {
+      /* swallow */
+    }
     stopRingRef.current = null;
   }
 
@@ -230,7 +234,9 @@ function CallPage() {
     await finalize(phaseRef.current === "in-call" ? "completed" : "missed");
     try {
       roomRef.current?.disconnect();
-    } catch {}
+    } catch {
+      /* swallow */
+    }
     roomRef.current = null;
     setPhase("ended");
   }
@@ -252,7 +258,9 @@ function CallPage() {
     return () => {
       try {
         supabase.removeChannel(ch);
-      } catch {}
+      } catch {
+        /* swallow */
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me?.id]);
@@ -280,7 +288,6 @@ function CallPage() {
     if (phase !== "incoming") return;
     stopRingRef.current = playRingtone("incoming") ?? null;
     return () => stopRing();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
   /* duration timer */
@@ -307,7 +314,9 @@ function CallPage() {
       }
       try {
         roomRef.current?.disconnect();
-      } catch {}
+      } catch {
+        /* swallow */
+      }
       roomRef.current = null;
       joinedRef.current = false;
     };
@@ -321,7 +330,9 @@ function CallPage() {
     await finalize(status);
     try {
       roomRef.current?.disconnect();
-    } catch {}
+    } catch {
+      /* swallow */
+    }
     roomRef.current = null;
     joinedRef.current = false;
     setPhase("ended");
@@ -346,7 +357,9 @@ function CallPage() {
   async function hangUp() {
     if (!peerIdRef.current) return;
     sendSignal(peerIdRef.current, "hangup");
-    await finishAs(phase === "in-call" ? "completed" : phase === "incoming" ? "declined" : "missed");
+    await finishAs(
+      phase === "in-call" ? "completed" : phase === "incoming" ? "declined" : "missed",
+    );
   }
 
   async function toggleMute() {
@@ -410,9 +423,7 @@ function CallPage() {
           <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" />
         </Button>
         <div className="min-w-0 flex-1 text-center">
-          {peer && (
-            <div className="truncate text-base font-semibold">{peer.full_name}</div>
-          )}
+          {peer && <div className="truncate text-base font-semibold">{peer.full_name}</div>}
           <div className="text-xs opacity-75">
             {phase === "in-call"
               ? `${isVideo ? t("videoCall") : t("voiceCall")} · ${mm}:${ss}`
@@ -550,7 +561,12 @@ function CallPage() {
         <div className="flex items-center gap-3 rounded-full bg-black/40 px-4 py-3 ring-1 ring-white/10 backdrop-blur-xl">
           {phase === "incoming" && (
             <>
-              <Button size="icon" onClick={() => void hangUp()} className={endBtn} aria-label={t("endCall")}>
+              <Button
+                size="icon"
+                onClick={() => void hangUp()}
+                className={endBtn}
+                aria-label={t("endCall")}
+              >
                 <PhoneOff className="h-6 w-6" />
               </Button>
               <Button
@@ -564,21 +580,43 @@ function CallPage() {
             </>
           )}
           {phase === "outgoing" && (
-            <Button size="icon" onClick={() => void hangUp()} className={endBtn} aria-label={t("cancelCall")}>
+            <Button
+              size="icon"
+              onClick={() => void hangUp()}
+              className={endBtn}
+              aria-label={t("cancelCall")}
+            >
               <PhoneOff className="h-6 w-6" />
             </Button>
           )}
           {phase === "in-call" && (
             <>
-              <Button size="icon" onClick={() => void toggleMute()} className={pillBtn} aria-pressed={muted} aria-label={t("mute")}>
+              <Button
+                size="icon"
+                onClick={() => void toggleMute()}
+                className={pillBtn}
+                aria-pressed={muted}
+                aria-label={t("mute")}
+              >
                 {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
               </Button>
               {isVideo && (
-                <Button size="icon" onClick={() => void toggleCam()} className={pillBtn} aria-pressed={camOff} aria-label={t("toggleVideo")}>
+                <Button
+                  size="icon"
+                  onClick={() => void toggleCam()}
+                  className={pillBtn}
+                  aria-pressed={camOff}
+                  aria-label={t("toggleVideo")}
+                >
                   {camOff ? <VideoOff className="h-5 w-5" /> : <Video className="h-5 w-5" />}
                 </Button>
               )}
-              <Button size="icon" onClick={() => void hangUp()} className={endBtn} aria-label={t("endCall")}>
+              <Button
+                size="icon"
+                onClick={() => void hangUp()}
+                className={endBtn}
+                aria-label={t("endCall")}
+              >
                 <PhoneOff className="h-6 w-6" />
               </Button>
             </>

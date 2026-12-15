@@ -93,7 +93,9 @@ export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props)
     return () => {
       try {
         supabase.removeChannel(ch);
-      } catch {}
+      } catch {
+        /* swallow */
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, me?.id]);
@@ -189,7 +191,10 @@ export function CallLogSheet({ open, onOpenChange, me, lang, t, onCall }: Props)
                       variant="ghost"
                       size="icon"
                       className="h-9 w-9 rounded-full opacity-0 group-hover:opacity-100"
-                      onClick={(e) => { e.stopPropagation(); void remove(r.id); }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void remove(r.id);
+                      }}
                       aria-label="Delete"
                     >
                       <Trash2 className="h-4 w-4 text-muted-foreground" />
