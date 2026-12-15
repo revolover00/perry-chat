@@ -245,7 +245,11 @@ export function ShopSheet({
                 >
                   <div
                     className="rounded-full p-[3px]"
-                    style={{ boxShadow: `0 0 0 3px ${item.color}` }}
+                    style={{
+                      boxShadow: `0 0 0 3px ${item.color}${
+                        item.price >= 150 ? `, 0 0 16px ${item.color}aa` : ""
+                      }`,
+                    }}
                   >
                     <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
                   </div>

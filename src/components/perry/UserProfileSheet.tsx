@@ -7,7 +7,6 @@ import { StoryRing } from "./StoryRing";
 import { SpotifyCard } from "./SpotifyCard";
 import type { StoryRow } from "./StoriesBar";
 import { formatLastSeen } from "@/lib/media-helpers";
-import { frameColor } from "@/lib/shop";
 import { Phone, Video, MessageCircle, Ban, Trash2, Star, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -188,17 +187,12 @@ export function UserProfileSheet({
             size="lg"
             onClick={stories.length > 0 ? () => onOpenStories(profile.id) : undefined}
           >
-            {(() => {
-              const fc = frameColor(profile.equipped_frame);
-              return (
-                <span
-                  className="inline-block rounded-full"
-                  style={fc ? { boxShadow: `0 0 0 3px ${fc}` } : undefined}
-                >
-                  <PerryAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="lg" />
-                </span>
-              );
-            })()}
+            <PerryAvatar
+              name={profile.full_name}
+              avatarUrl={profile.avatar_url}
+              size="lg"
+              frame={profile.equipped_frame}
+            />
           </StoryRing>
           <div className="text-center">
             <div className="text-lg font-semibold">{profile.full_name}</div>
