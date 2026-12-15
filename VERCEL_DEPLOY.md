@@ -3,7 +3,7 @@
 ## 1) المتطلبات
 
 - حساب على [vercel.com](https://vercel.com)
-- الريبو متاح على GitHub/GitLab/Bitbucket (استخدم زر **GitHub** في preview)
+- الريبو متاح على GitHub/GitLab/Bitbucket (اربطه بحسابك)
 
 ## 2) خطوات النشر
 
@@ -23,8 +23,8 @@
 | `VITE_SUPABASE_PROJECT_ID`      | `izyolfwmqrwvyryfkrxx`                                  | Production, Preview, Development |
 | `SUPABASE_URL`                  | نفس قيمة `VITE_SUPABASE_URL`                            | Production, Preview, Development |
 | `SUPABASE_PUBLISHABLE_KEY`      | نفس قيمة `VITE_SUPABASE_PUBLISHABLE_KEY`                | Production, Preview, Development |
-| `SUPABASE_SERVICE_ROLE_KEY`     | من the platform → View Backend → API Keys              | Production, Preview, Development |
-| `LOVABLE_API_KEY`               | من preview → Workspace Settings (لو بتستخدم preview AI) | Production                       |
+| `SUPABASE_SERVICE_ROLE_KEY`     | من Supabase Dashboard → Project Settings → API Keys     | Production, Preview, Development |
+| `LOVABLE_API_KEY`               | مفتاح بوابة الـ AI (لازم لميزة الترجمة) | Production |
 
 > ⚠️ متضيفش `SUPABASE_SERVICE_ROLE_KEY` بـ prefix `VITE_` — ده مفتاح سري.
 
@@ -32,7 +32,7 @@
 
 - **Supabase Auth Redirect URLs**: في لوحة Supabase ضيف دومين Vercel (مثلاً `https://your-app.vercel.app`) ضمن **Authentication → URL Configuration → Redirect URLs** و **Site URL**.
 - **Google OAuth**: حدّث **Authorized redirect URIs** في Google Cloud Console بإضافة `https://izyolfwmqrwvyryfkrxx.supabase.co/auth/v1/callback` (موجود أصلاً) ودومين Vercel.
-- **preview preview بيفضل شغال عادي** على `.example.app` (Cloudflare). التعديل ده بيفعّل preset Vercel بس لما البناء يحصل برّه preview.
+- preset Vercel بيشتغل بس وقت البناء على Vercel (بيئة الاستضافة المدارة).
 - لو ظهرت مشكلة في البناء بسبب `wrangler.jsonc` أو `src/server.ts`، ممكن تتجاهلهم — Vercel preset مش بيقراهم.
 
 ## 5) Custom Domain
