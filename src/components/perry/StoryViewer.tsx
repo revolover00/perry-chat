@@ -39,9 +39,20 @@ interface Props {
   peers: Record<string, ProfileLite>;
   onClose: () => void;
   onNavigate?: (profileId: string) => void;
-  onReply: (peerId: string, text: string) => Promise<void>;
+  onReply: (peerId: string, text: string, story: StorySnapshot) => Promise<void>;
   t: (k: any) => string;
   lang: "en" | "ar";
+}
+
+/** Snapshot of the story being replied to — stored on the DM message (reply_story). */
+export interface StorySnapshot {
+  id: string;
+  owner_id: string;
+  kind: "text" | "media";
+  text?: string | null;
+  bg_color?: string | null;
+  media_url?: string | null;
+  media_type?: string | null;
 }
 
 const IMAGE_DURATION = 5000;
@@ -374,9 +385,18 @@ export function StoryViewer({
 
   async function sendReply() {
     const text = sanitizeText(reply, 500).trim();
-    if (!text || !profileId || isMine) return;
+    if (!text || !profileId || isMine || !current) return;
     setReply("");
-    await onReply(profileId, text);
+    const snap: StorySnapshot = {
+      id: current.id,
+      owner_id: current.profile_id,
+      kind: current.text_content ? "text" : "media",
+      text: current.text_content,
+      bg_color: current.bg_color,
+      media_url: current.media_url,
+      media_type: current.media_type,
+    };
+    await onReply(profileId, text, snap);
     toast.success(t("storySent"));
   }
 

@@ -10,6 +10,8 @@ export interface MeLite {
   bio?: string | null;
   equipped_frame?: string | null;
   equipped_nameplate?: string | null;
+  status?: string | null;
+  status_emoji?: string | null;
 }
 
 /** Loads the signed-in user's profile; redirects to /chat (sign-in) when signed out. */
@@ -26,7 +28,9 @@ export function useMe() {
       }
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url, bio, equipped_frame, equipped_nameplate")
+        .select(
+          "id, full_name, username, avatar_url, bio, equipped_frame, equipped_nameplate, status, status_emoji",
+        )
         .eq("auth_user_id", s.session.user.id)
         .maybeSingle();
       if (!cancel) setMe((data as MeLite) ?? null);
