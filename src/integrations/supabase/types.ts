@@ -865,6 +865,22 @@ export type Database = {
           },
         ];
       };
+      view_once_views: {
+        Row: {
+          message_id: string;
+          opened_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          message_id: string;
+          opened_at?: string;
+        };
+        Update: {
+          message_id?: string;
+          opened_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
