@@ -68,6 +68,7 @@ import {
   Film,
   Timer,
   Clock,
+  History,
   Music,
   FileText,
   Download,
@@ -107,6 +108,7 @@ import { ForwardDialog, type ForwardTarget } from "./ForwardDialog";
 import { PollBubble, type PollVote, parsePoll } from "./PollBubble";
 import { ViewOnceBubble } from "./ViewOnceBubble";
 import { ScheduleDialog } from "./ScheduleDialog";
+import { MemoriesSheet } from "./MemoriesSheet";
 import { PollBuilderDialog } from "./PollBuilderDialog";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
@@ -1153,6 +1155,7 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   // Scheduled messages: dispatch catch-up (pg_cron does the same server-side).
   const [schedOpen, setSchedOpen] = useState(false);
+  const [memoriesOpen, setMemoriesOpen] = useState(false);
   useEffect(() => {
     const dispatch = () => void supabase.rpc("dispatch_scheduled_messages");
     dispatch();
@@ -1719,6 +1722,22 @@ export function ChatLayout({ userId }: { userId: string }) {
               </span>
             )}
           </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMemoriesOpen(true)}
+            aria-label={t("memories")}
+            className="rounded-full"
+          >
+            <History className="h-4 w-4" />
+          </Button>
+          <MemoriesSheet
+            open={memoriesOpen}
+            onOpenChange={setMemoriesOpen}
+            t={t}
+            lang={lang}
+            onOpenChat={(pid) => void openChatById(pid)}
+          />
           <SavedMessagesSheet
             open={savedOpen}
             onOpenChange={setSavedOpen}
