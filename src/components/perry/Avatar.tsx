@@ -1,4 +1,5 @@
 import { avatarHue, initialsOf } from "@/lib/auth-helpers";
+import { frameColor } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 import { SecureImg } from "./SecureMedia";
 
@@ -8,6 +9,8 @@ interface Props {
   size?: "sm" | "md" | "lg";
   className?: string;
   avatarUrl?: string | null;
+  /** Equipped shop frame item id (e.g. "frame_gold"). */
+  frame?: string | null;
 }
 
 const sizes = {
@@ -16,13 +19,14 @@ const sizes = {
   lg: "h-20 w-20 text-xl",
 };
 
-export function PerryAvatar({ name, online, size = "md", className, avatarUrl }: Props) {
+export function PerryAvatar({ name, online, size = "md", className, avatarUrl, frame }: Props) {
   // Fallback avatars derive from the active skin's primary colour so they
   // always match the selected theme; the name only shifts the hue slightly.
   const shift = (avatarHue(name) % 40) - 20;
   const bg =
     `linear-gradient(135deg, oklch(from var(--primary) calc(l + 0.08) c calc(h + ${shift})), ` +
     `oklch(from var(--primary) calc(l - 0.06) c calc(h + ${shift + 24})))`;
+  const frameHue = frameColor(frame);
 
   return (
     <div className={cn("relative shrink-0", className)}>
@@ -31,7 +35,14 @@ export function PerryAvatar({ name, online, size = "md", className, avatarUrl }:
           "flex items-center justify-center overflow-hidden rounded-full font-semibold text-white shadow-sm",
           sizes[size],
         )}
-        style={avatarUrl ? undefined : { backgroundImage: bg }}
+        style={{
+          ...(avatarUrl ? {} : { backgroundImage: bg }),
+          ...(frameHue
+            ? {
+                boxShadow: `0 0 0 2px var(--card), 0 0 0 4px ${frameHue}, 0 0 14px ${frameHue}66`,
+              }
+            : {}),
+        }}
       >
         {avatarUrl ? (
           <SecureImg url={avatarUrl} alt={name} className="h-full w-full object-cover" />

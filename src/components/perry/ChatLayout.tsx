@@ -182,6 +182,7 @@ interface Profile {
   friend_request_policy: string;
   auth_user_id: string | null;
   preferred_language: string;
+  equipped_frame?: string | null;
 }
 
 interface Message {
@@ -1728,7 +1729,12 @@ export function ChatLayout({ userId }: { userId: string }) {
             params={{ userId: me.id }}
             className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
+            <PerryAvatar
+              name={me.full_name}
+              avatarUrl={me.avatar_url}
+              size="sm"
+              frame={me.equipped_frame}
+            />
           </Link>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{me.full_name}</div>
@@ -2024,6 +2030,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                     avatarUrl={active.avatar_url}
                     online={activeOnline}
                     size="sm"
+                    frame={active.equipped_frame}
                   />
                 </StoryRing>
                 <div className="min-w-0 flex-1">
@@ -3416,6 +3423,7 @@ function ChatList({
                     name={peer.full_name}
                     avatarUrl={peer.avatar_url}
                     online={isProfileOnline(peer)}
+                    frame={peer.equipped_frame}
                   />
                 </StoryRing>
                 <button onClick={() => onPick(peer)} className="min-w-0 flex-1 text-start">
@@ -3510,6 +3518,7 @@ function SearchList({
                 avatarUrl={p.avatar_url}
                 online={isProfileOnline(p)}
                 size="sm"
+                frame={p.equipped_frame}
               />
             </StoryRing>
             <button onClick={() => onPick(p)} className="min-w-0 flex-1 text-start">
@@ -3650,7 +3659,12 @@ function ProfileDialog({
             onClick={() => fileRef.current?.click()}
             className="group relative rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="lg" />
+            <PerryAvatar
+              name={me.full_name}
+              avatarUrl={me.avatar_url}
+              size="lg"
+              frame={me.equipped_frame}
+            />
             <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
               <ImageIcon className="h-6 w-6" />
             </div>
