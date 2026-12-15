@@ -232,7 +232,7 @@
     font-feature-settings: "cv11", "ss01";
     font-family:
       "Space Grotesk", "Cairo", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-      sans-serif;
+      "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
 
   /* Arabic needs a looser baseline rhythm than Latin (handoff §6). */
