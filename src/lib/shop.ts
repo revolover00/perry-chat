@@ -15,6 +15,9 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "frame_emerald", price: 110, en: "Emerald Frame", ar: "إطار زمردي", color: "#34d399" },
   { id: "frame_gold", price: 150, en: "Gold Frame", ar: "إطار ذهبي", color: "#f5c518" },
   { id: "frame_flame", price: 200, en: "Flame Frame", ar: "إطار ناري", color: "#fb923c" },
+  { id: "frame_ocean", price: 130, en: "Ocean Frame", ar: "إطار محيطي", color: "#22d3ee" },
+  { id: "frame_cherry", price: 160, en: "Cherry Frame", ar: "إطار كرزي", color: "#fb7185" },
+  { id: "frame_arctic", price: 230, en: "Arctic Frame", ar: "إطار قطبي", color: "#e2e8f0" },
 ];
 
 export function frameColor(itemId: string | null | undefined): string | null {

@@ -105,6 +105,7 @@ interface Profile {
   full_name: string;
   username: string;
   avatar_url: string | null;
+  equipped_frame?: string | null;
 }
 interface GroupMessage {
   id: string;
@@ -253,7 +254,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     if (ids.length) {
       const { data: profs } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url")
+        .select("id, full_name, username, avatar_url, equipped_frame")
         .in("id", ids);
       const map: Record<string, Profile> = {};
       (profs || []).forEach((p: any) => (map[p.id] = p));
@@ -777,6 +778,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             name={sender.full_name}
                             avatarUrl={sender.avatar_url}
                             size="sm"
+                            frame={sender.equipped_frame}
                           />
                         )}
                       </div>

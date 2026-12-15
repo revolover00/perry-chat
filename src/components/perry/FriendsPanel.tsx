@@ -11,6 +11,7 @@ interface Lite {
   full_name: string;
   username: string;
   avatar_url: string | null;
+  equipped_frame?: string | null;
 }
 
 interface Props {
@@ -46,7 +47,7 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
     void (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url")
+        .select("id, full_name, username, avatar_url, equipped_frame")
         .in("id", missing);
       if (!mounted || !data) return;
       setProfiles((prev) => {
@@ -80,7 +81,12 @@ export function FriendsPanel({ meId, friends, onOpenChat, onOpenProfile, t }: Pr
             aria-label={`${p.full_name} @${p.username}`}
             className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
+            <PerryAvatar
+              name={p.full_name}
+              avatarUrl={p.avatar_url}
+              size="sm"
+              frame={p.equipped_frame}
+            />
           </button>
           <button
             onClick={() => onOpenProfile(pid)}
