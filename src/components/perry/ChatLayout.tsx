@@ -66,6 +66,7 @@ import {
   Plus,
   Eye,
   Film,
+  Timer,
   Music,
   FileText,
   Download,
@@ -191,6 +192,7 @@ interface Message {
   message_type: string; // text | image | voice | sticker
   media_url: string | null;
   reply_to_id: string | null;
+  expires_at?: string | null;
 }
 
 interface Reaction {
@@ -1079,6 +1081,74 @@ export function ChatLayout({ userId }: { userId: string }) {
     };
   }, [pairKey, loadPins]);
 
+  // Disappearing messages: shared per-pair timer (0 off | 1 | 24 | 168h).
+  const [disappearHours, setDisappearHours] = useState(0);
+  useEffect(() => {
+    if (!pairKey) {
+      setDisappearHours(0);
+      return;
+    }
+    let cancelled = false;
+    void supabase
+      .from("chat_settings")
+      .select("disappearing_hours")
+      .eq("pair_key", pairKey)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setDisappearHours(data?.disappearing_hours ?? 0);
+      });
+    // Purge expired rows I'm part of (server already hides them from SELECT).
+    if (me) {
+      void supabase
+        .from("messages")
+        .delete()
+        .or(`sender_id.eq.${me.id},receiver_id.eq.${me.id}`)
+        .lt("expires_at", new Date().toISOString());
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [pairKey]);
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const now = Date.now();
+      setMessages((prev) =>
+        prev.filter((m) => !m.expires_at || new Date(m.expires_at).getTime() > now),
+      );
+    }, 30_000);
+    return () => clearInterval(iv);
+  }, []);
+  function disappearLabel(h: number, ar: boolean) {
+    if (h === 0) return ar ? "معطّل" : "Off";
+    if (h === 1) return ar ? "ساعة" : "1h";
+    if (h === 24) return ar ? "٢٤ ساعة" : "24h";
+    return ar ? "٧ أيام" : "7d";
+  }
+  function cycleDisappear() {
+    if (!pairKey || !me) return;
+    const next =
+      disappearHours === 0 ? 1 : disappearHours === 1 ? 24 : disappearHours === 24 ? 168 : 0;
+    void supabase
+      .from("chat_settings")
+      .upsert(
+        {
+          pair_key: pairKey,
+          disappearing_hours: next,
+          updated_by: me.id,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "pair_key" },
+      )
+      .then(({ error }) => {
+        if (error) {
+          toast.error(error.message);
+          return;
+        }
+        setDisappearHours(next);
+        toast.success(`${t("disappear")}: ${disappearLabel(next, lang === "ar")}`);
+      });
+  }
+
   // Saved messages (personal bookmark list).
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -1377,6 +1447,10 @@ export function ChatLayout({ userId }: { userId: string }) {
         message_type: type,
         media_url: mediaUrl,
         reply_to_id: replyToId,
+        expires_at:
+          disappearHours > 0
+            ? new Date(Date.now() + disappearHours * 3_600_000).toISOString()
+            : null,
       })
       .select()
       .single();
@@ -1950,6 +2024,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setPollBuilderOpen(true)}>
                       <BarChart3 className="h-4 w-4" /> {t("createPoll")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={cycleDisappear}>
+                      <Timer className="h-4 w-4" /> {t("disappear")}:{" "}
+                      {disappearLabel(disappearHours, lang === "ar")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>

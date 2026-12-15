@@ -86,6 +86,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_settings: {
+        Row: {
+          disappearing_hours: number;
+          pair_key: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          disappearing_hours?: number;
+          pair_key: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          disappearing_hours?: number;
+          pair_key?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       close_friends: {
         Row: {
           created_at: string;
@@ -426,6 +448,7 @@ export type Database = {
           deleted_for_everyone: boolean;
           deleted_for_sender: boolean;
           edited_at: string | null;
+          expires_at: string | null;
           id: string;
           is_read: boolean;
           media_url: string | null;
@@ -442,6 +465,7 @@ export type Database = {
           deleted_for_everyone?: boolean;
           deleted_for_sender?: boolean;
           edited_at?: string | null;
+          expires_at?: string | null;
           id?: string;
           is_read?: boolean;
           media_url?: string | null;
@@ -457,6 +481,7 @@ export type Database = {
           deleted_for_everyone?: boolean;
           deleted_for_sender?: boolean;
           edited_at?: string | null;
+          expires_at?: string | null;
           id?: string;
           is_read?: boolean;
           media_url?: string | null;
