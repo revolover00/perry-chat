@@ -146,7 +146,7 @@ export function Onboarding({ profileId, authUserId, initialName, initialAvatar, 
         {/* Step 0 — welcome */}
         {step === 0 && (
           <div className="text-center">
-            <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-background shadow-[var(--shadow-soft)]">
+            <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl">
               <img src={perryLogo} alt="" className="h-full w-full object-contain" />
             </div>
             <h1 className="text-3xl font-bold tracking-tight">
