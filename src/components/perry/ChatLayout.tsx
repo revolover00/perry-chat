@@ -847,32 +847,17 @@ export function ChatLayout({ userId }: { userId: string }) {
       window.location.pathname + (qs ? `?${qs}` : "") + window.location.hash,
     );
     void (async () => {
-      const { data: g } = await supabase
-        .from("groups")
-        .select("id, name")
-        .eq("invite_code", code)
-        .maybeSingle();
-      if (!g) {
-        toast.error(t("inviteInvalid"));
-        return;
-      }
-      const { data: member } = await supabase
-        .from("group_members")
-        .select("id")
-        .eq("group_id", (g as { id: string }).id)
-        .eq("profile_id", me.id)
-        .maybeSingle();
-      if (member) {
-        toast.success(t("joinedGroup"));
-        return;
-      }
-      const { error } = await supabase.from("group_members").insert({
-        group_id: (g as { id: string }).id,
-        profile_id: me.id,
-        role: "member",
+      // Server-side validation: join_group_by_invite proves knowledge of the
+      // code before inserting (RLS no longer has a self-join escape hatch).
+      const { data: gid, error } = await supabase.rpc("join_group_by_invite", {
+        _code: code,
       });
       if (error) {
         toast.error(error.message);
+        return;
+      }
+      if (!gid) {
+        toast.error(t("inviteInvalid"));
         return;
       }
       toast.success(t("joinedGroup"));
