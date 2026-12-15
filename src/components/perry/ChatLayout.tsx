@@ -64,6 +64,7 @@ import {
   CornerUpLeft,
   ChevronDown,
   Plus,
+  Eye,
   Film,
   Music,
   FileText,
@@ -102,6 +103,7 @@ import { NotificationsBell } from "./NotificationsBell";
 import { SavedMessagesSheet } from "./SavedMessagesSheet";
 import { ForwardDialog, type ForwardTarget } from "./ForwardDialog";
 import { PollBubble, type PollVote, parsePoll } from "./PollBubble";
+import { ViewOnceBubble } from "./ViewOnceBubble";
 import { PollBuilderDialog } from "./PollBuilderDialog";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
@@ -297,6 +299,7 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [requestTarget, setRequestTarget] = useState<Profile | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const viewOnceInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
@@ -1066,6 +1069,10 @@ export function ChatLayout({ userId }: { userId: string }) {
         const ids = messages.filter((m) => m.message_type === "poll").map((m) => m.id);
         void fetchPollVotes(ids);
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "view_once_views" }, () => {
+        const ids = messages.filter((m) => m.message_type === "view_once").map((m) => m.id);
+        void fetchViewedOnce(ids);
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(ch);
@@ -1187,6 +1194,33 @@ export function ChatLayout({ userId }: { userId: string }) {
     void fetchPollVotes(ids);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
+  // View-once: which view_once messages in this conversation were opened.
+  const [viewedOnce, setViewedOnce] = useState<Set<string>>(new Set());
+  async function fetchViewedOnce(ids: string[]) {
+    if (!ids.length) {
+      setViewedOnce(new Set());
+      return;
+    }
+    const { data } = await supabase
+      .from("view_once_views")
+      .select("message_id")
+      .in("message_id", ids);
+    if (data) setViewedOnce(new Set(data.map((r) => r.message_id)));
+  }
+  useEffect(() => {
+    const ids = messages.filter((m) => m.message_type === "view_once").map((m) => m.id);
+    void fetchViewedOnce(ids);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+  async function openViewOnce(messageId: string) {
+    const { error } = await supabase.from("view_once_views").insert({ message_id: messageId });
+    if (error && !error.message.toLowerCase().includes("duplicate")) {
+      toast.error(error.message);
+      return;
+    }
+    setViewedOnce((prev) => new Set(prev).add(messageId));
+  }
+
   async function votePoll(messageId: string, optionIndex: number) {
     if (!me) return;
     const { error } = await supabase
@@ -1300,7 +1334,17 @@ export function ChatLayout({ userId }: { userId: string }) {
 
   async function sendMessage(opts: {
     content?: string;
-    type?: "text" | "image" | "voice" | "sticker" | "video" | "audio" | "file" | "gif" | "poll";
+    type?:
+      | "text"
+      | "image"
+      | "voice"
+      | "sticker"
+      | "video"
+      | "audio"
+      | "file"
+      | "gif"
+      | "poll"
+      | "view_once";
     mediaUrl?: string | null;
     replyToId?: string | null;
   }) {
@@ -1445,14 +1489,29 @@ export function ChatLayout({ userId }: { userId: string }) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
-  async function handleMediaPick(file: File, kind: "image" | "video" | "audio" | "file") {
+  async function handleMediaPick(
+    file: File,
+    kind: "image" | "video" | "audio" | "file" | "view_once",
+  ) {
     if (!me || !userId) return;
     const t0 = toast.loading(t("sending"));
     try {
       const ext = (file.name.split(".").pop() || "bin").toLowerCase();
       const prefix =
-        kind === "image" ? "img" : kind === "video" ? "vid" : kind === "audio" ? "aud" : "file";
-      const { url } = await uploadToBucket(userId, file, ext, prefix, kind);
+        kind === "image" || kind === "view_once"
+          ? "img"
+          : kind === "video"
+            ? "vid"
+            : kind === "audio"
+              ? "aud"
+              : "file";
+      const { url } = await uploadToBucket(
+        userId,
+        file,
+        ext,
+        prefix,
+        kind === "view_once" ? "image" : kind,
+      );
       // for files, encode original filename in content
       const content = kind === "file" ? sanitizeText(file.name, 120) : "";
       await sendMessage({ type: kind, mediaUrl: url, content });
@@ -2023,6 +2082,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                             onForward={() => setForwardMsg(m)}
                             pollVotes={pollVotes}
                             onVote={votePoll}
+                            viewedOnce={viewedOnce}
+                            onOpenViewOnce={openViewOnce}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
                         </div>
@@ -2189,6 +2250,17 @@ export function ChatLayout({ userId }: { userId: string }) {
                           </PopoverContent>
                         </Popover>
                         <input
+                          ref={viewOnceInputRef}
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) void handleMediaPick(f, "view_once");
+                            e.target.value = "";
+                          }}
+                        />
+                        <input
                           ref={fileInputRef}
                           type="file"
                           accept="image/*"
@@ -2247,6 +2319,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                             <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
                               <ImageIcon className="me-2 h-4 w-4" />
                               {t("attachImage")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => viewOnceInputRef.current?.click()}>
+                              <Eye className="me-2 h-4 w-4" />
+                              {t("attachViewOnce")}
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => videoInputRef.current?.click()}>
                               <Film className="me-2 h-4 w-4" />
@@ -2503,6 +2579,8 @@ function MessageBubble({
   onForward,
   pollVotes,
   onVote,
+  viewedOnce,
+  onOpenViewOnce,
 }: {
   msg: Message;
   mine: boolean;
@@ -2525,6 +2603,8 @@ function MessageBubble({
   onForward?: () => void;
   pollVotes?: PollVote[];
   onVote?: (messageId: string, optionIndex: number) => void;
+  viewedOnce?: Set<string>;
+  onOpenViewOnce?: (messageId: string) => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2594,6 +2674,20 @@ function MessageBubble({
         meId={meId}
         votes={pollVotes?.filter((v) => v.message_id === msg.id) ?? []}
         onVote={(mid, idx) => onVote?.(mid, idx)}
+        t={t}
+        lang={lang}
+      />
+    );
+  }
+
+  if (msg.message_type === "view_once") {
+    return (
+      <ViewOnceBubble
+        msg={msg}
+        mine={mine}
+        groupStart={groupStart}
+        viewed={viewedOnce?.has(msg.id) ?? false}
+        onOpen={(id) => onOpenViewOnce?.(id)}
         t={t}
         lang={lang}
       />
