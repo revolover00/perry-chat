@@ -3,10 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { PerryAvatar } from "./Avatar";
-import { SHOP_ITEMS, frameColor } from "@/lib/shop";
+import { SHOP_ITEMS, frameColor, nameplateStyle, type ShopItem } from "@/lib/shop";
 import { ShoppingBag, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { uploadToBucket } from "@/lib/media-helpers";
+import { cn } from "@/lib/utils";
 import { useRef } from "react";
 
 export function ShopSheet({
@@ -27,12 +28,15 @@ export function ShopSheet({
     coins?: number;
     owned_items?: string[] | null;
     equipped_frame?: string | null;
+    equipped_nameplate?: string | null;
     nitro_until?: string | null;
   };
 }) {
   const [coins, setCoins] = useState(me.coins ?? 100);
   const [owned, setOwned] = useState<Set<string>>(new Set(me.owned_items ?? []));
   const [equipped, setEquipped] = useState<string | null>(me.equipped_frame ?? null);
+  const [equippedNp, setEquippedNp] = useState<string | null>(me.equipped_nameplate ?? null);
+  const [tab, setTab] = useState<ShopItem["kind"]>("frame");
   const [nitroUntil, setNitroUntil] = useState<string | null>(me.nitro_until ?? null);
   const [busy, setBusy] = useState(false);
   const [emojiList, setEmojiList] = useState<string[]>([]);
@@ -80,7 +84,7 @@ export function ShopSheet({
   const refreshFromDb = useCallback(() => {
     void supabase
       .from("profiles")
-      .select("coins, owned_items, equipped_frame, nitro_until")
+      .select("coins, owned_items, equipped_frame, equipped_nameplate, nitro_until")
       .eq("id", me.id)
       .maybeSingle()
       .then(({ data }) => {
@@ -88,6 +92,7 @@ export function ShopSheet({
         setCoins(data.coins ?? 0);
         setOwned(new Set(data.owned_items ?? []));
         setEquipped(data.equipped_frame);
+        setEquippedNp(data.equipped_nameplate);
         setNitroUntil(data.nitro_until);
       });
   }, [me.id]);
@@ -118,17 +123,18 @@ export function ShopSheet({
     toast.success("✓");
   }
 
-  async function toggleEquip(id: string) {
-    const next = equipped === id ? null : id;
-    const { error } = await supabase
-      .from("profiles")
-      .update({ equipped_frame: next })
-      .eq("id", me.id);
+  async function toggleEquip(item: ShopItem) {
+    const isNp = item.kind === "nameplate";
+    const current = isNp ? equippedNp : equipped;
+    const next = current === item.id ? null : item.id;
+    const patch = isNp ? { equipped_nameplate: next } : { equipped_frame: next };
+    const { error } = await supabase.from("profiles").update(patch).eq("id", me.id);
     if (error) {
       toast.error(error.message);
       return;
     }
-    setEquipped(next);
+    if (isNp) setEquippedNp(next);
+    else setEquipped(next);
   }
 
   async function activateNitro() {
@@ -234,32 +240,73 @@ export function ShopSheet({
             />
           </div>
 
+          <div className="mb-3 flex gap-1.5">
+            {(
+              [
+                ["frame", lang === "ar" ? "الإطارات" : "Frames"],
+                ["deco", lang === "ar" ? "الزخارف" : "Decorations"],
+                ["nameplate", lang === "ar" ? "لوحات الاسم" : "Nameplates"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setTab(k)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                  tab === k
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="grid grid-cols-2 gap-2">
-            {SHOP_ITEMS.map((item) => {
+            {SHOP_ITEMS.filter((item) => item.kind === tab).map((item) => {
               const isOwned = owned.has(item.id);
-              const isEquipped = equipped === item.id;
+              const isEquipped =
+                item.kind === "nameplate" ? equippedNp === item.id : equipped === item.id;
               return (
                 <div
                   key={item.id}
                   className="flex flex-col items-center gap-2 rounded-xl border border-border p-3 text-center"
                 >
-                  <div
-                    className="rounded-full p-[3px]"
-                    style={{
-                      boxShadow: `0 0 0 3px ${item.color}${
-                        item.price >= 150 ? `, 0 0 16px ${item.color}aa` : ""
-                      }`,
-                    }}
-                  >
-                    <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
-                  </div>
+                  {item.kind === "deco" ? (
+                    <PerryAvatar
+                      name={me.full_name}
+                      avatarUrl={me.avatar_url}
+                      size="sm"
+                      frame={item.id}
+                    />
+                  ) : item.kind === "nameplate" ? (
+                    <span
+                      className="rounded-md px-2 py-1 text-[11px] font-bold text-white shadow-sm"
+                      style={{ background: nameplateStyle(item.id) ?? item.color }}
+                    >
+                      {me.full_name}
+                    </span>
+                  ) : (
+                    <div
+                      className="rounded-full p-[3px]"
+                      style={{
+                        boxShadow: `0 0 0 3px ${item.color}${
+                          item.price >= 150 ? `, 0 0 16px ${item.color}aa` : ""
+                        }`,
+                      }}
+                    >
+                      <PerryAvatar name={me.full_name} avatarUrl={me.avatar_url} size="sm" />
+                    </div>
+                  )}
                   <span className="text-xs font-medium">{lang === "ar" ? item.ar : item.en}</span>
                   {isOwned ? (
                     <Button
                       size="sm"
                       variant={isEquipped ? "default" : "outline"}
                       className="h-7 w-full text-xs"
-                      onClick={() => void toggleEquip(item.id)}
+                      onClick={() => void toggleEquip(item)}
                     >
                       {isEquipped ? t("unequip") : t("equip")}
                     </Button>

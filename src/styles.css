@@ -1600,3 +1600,50 @@ html.dark[data-skin="magenta"] {
     transition: none;
   }
 }
+
+/* ── Animated avatar decorations (Nitro-style) ─────────────────────── */
+@keyframes deco-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes deco-flicker {
+  0%, 100% { opacity: 0.85; transform: scaleY(1); }
+  50% { opacity: 1; transform: scaleY(1.12); }
+}
+@keyframes deco-rise {
+  0% { transform: translateY(8px) scale(0.6); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateY(-20px) scale(1.05); opacity: 0; }
+}
+@keyframes deco-twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+@keyframes deco-neon {
+  0%, 100% { filter: hue-rotate(0deg) drop-shadow(0 0 3px #5865f2); }
+  50% { filter: hue-rotate(50deg) drop-shadow(0 0 7px #eb459e); }
+}
+.deco-spin {
+  animation: deco-spin 7s linear infinite;
+  transform-origin: 50px 50px;
+  transform-box: view-box;
+}
+.deco-flicker { animation: deco-flicker 0.9s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.deco-rise { animation: deco-rise 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.deco-twinkle { animation: deco-twinkle 1.6s ease-in-out infinite; }
+.deco-neon { animation: deco-neon 3s ease-in-out infinite; }
+
+/* Animated banner presets (profile "effects") */
+@keyframes banner-pan {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+.banner-animated {
+  background-size: 300% 300%;
+  animation: banner-pan 9s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deco-spin, .deco-flicker, .deco-rise, .deco-twinkle, .deco-neon, .banner-animated {
+    animation: none !important;
+  }
+}

@@ -44,6 +44,7 @@ interface Lite {
   coins?: number;
   owned_items?: string[] | null;
   equipped_frame?: string | null;
+  equipped_nameplate?: string | null;
   nitro_until?: string | null;
 }
 
@@ -603,6 +604,7 @@ export function SettingsPanel({
           coins: me.coins,
           owned_items: me.owned_items ?? undefined,
           equipped_frame: me.equipped_frame,
+          equipped_nameplate: me.equipped_nameplate,
           nitro_until: me.nitro_until,
         }}
       />
