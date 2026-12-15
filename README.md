@@ -1,17 +1,43 @@
 <div align="center">
 
-![Header](https://capsule-render.vercel.app/api?type=waving&color=7B2FBE&height=200&section=header&text=Perry%20Chat&fontSize=50&fontColor=ECE6F4&animation=fadeIn&fontAlignY=35&desc=Real-time%20Chat%20Application)
+<img src="docs/assets/logo.png" alt="Perry Chat logo" width="120" height="120">
 
-[![GitHub](https://img.shields.io/badge/GitHub-revolover00-7B2FBE?style=for-the-badge&logo=github&logoColor=white)](https://github.com/revolover00/perry-chat)
-[![License](https://img.shields.io/badge/License-MIT-CC00FF?style=for-the-badge)](LICENSE)
+# Perry Chat
+
+**Fast. Private. Bilingual.**
+
+A modern, real-time chat application — Arabic & English first, dark-first UI,
+privacy by design, and a full social feature set.
+
+[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-E54242?style=flat-square&logo=creativecommons&logoColor=white)](LICENSE)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Realtime-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
+[![LiveKit](https://img.shields.io/badge/LiveKit-Voice%20%26%20Video-FF6B6B?style=flat-square&logo=livekit&logoColor=white)](https://livekit.io)
+
+[Features](#-features) · [Screenshots](#-screenshots) · [Tech stack](#-tech-stack--references) · [Quick start](#-getting-started) · [License](#-license)
 
 </div>
 
 ---
 
-## 👤 About
+## 📸 Screenshots
 
-**Perry Chat** is a modern, real-time chat application built with cutting-edge web technologies. Experience seamless messaging with beautiful UI components and instant synchronization powered by Supabase.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/screenshots/02-signin.png" alt="Sign in" ></td>
+    <td width="50%"><img src="docs/assets/screenshots/03-chat-list.png" alt="Chat list" ></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/04-conversation.png" alt="Conversation" ></td>
+    <td><img src="docs/assets/screenshots/06-settings.png" alt="Settings" ></td>
+  </tr>
+  <tr>
+    <td><img src="docs/assets/screenshots/05-search.png" alt="Find people" ></td>
+    <td><img src="docs/assets/screenshots/07-profile.png" alt="Profile" ></td>
+  </tr>
+</table>
 
 ---
 
@@ -54,24 +80,21 @@
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stack & References
 
-<div align="center">
+| Layer | Technology | Reference |
+| :--- | :--- | :--- |
+| UI framework | **React 19** + **TypeScript 5.8** | [react.dev](https://react.dev) · [typescriptlang.org](https://www.typescriptlang.org) |
+| Router / SSR | **TanStack Start** (file routes, server functions) | [tanstack.com/start](https://tanstack.com/start) |
+| Styling | **Tailwind CSS v4** + **shadcn/ui** (Radix primitives) | [tailwindcss.com](https://tailwindcss.com) · [ui.shadcn.com](https://ui.shadcn.com) |
+| Animation | **Framer Motion** | [motion.dev](https://motion.dev) |
+| Backend | **Supabase** — Postgres, Auth, Realtime, Storage, RLS | [supabase.com](https://supabase.com) |
+| Calls | **LiveKit** — WebRTC voice/video | [livekit.io](https://livekit.io) |
+| Runtime | **Bun** | [bun.sh](https://bun.sh) |
+| Hosting | **Vercel** (nitro `vercel` preset, SSR) | [vercel.com](https://vercel.com) |
+| Agent access | **Model Context Protocol** | [modelcontextprotocol.io](https://modelcontextprotocol.io) |
 
-![React](https://img.shields.io/badge/React-19-CC00FF?style=for-the-badge&logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.8-7B2FBE?style=for-the-badge&logo=typescript&logoColor=white)
-![TanStack Start](https://img.shields.io/badge/TanStack%20Start-Modern-CC00FF?style=for-the-badge&logo=typescript&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-2-7B2FBE?style=for-the-badge&logo=supabase&logoColor=white)
-![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-v4-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)
-![LiveKit](https://img.shields.io/badge/LiveKit-Calls-FF6B6B?style=for-the-badge&logo=livekit&logoColor=white)
-
-</div>
-
-**Frontend:** React 19 · TypeScript · TanStack Start (SSR + server functions) · TailwindCSS v4 · shadcn/ui + Radix · Framer Motion · Sonner
-
-**Backend:** Supabase (PostgreSQL + Auth + Realtime + Storage) with Row Level Security on every table · LiveKit for calls · Vercel for hosting
-
-**Tooling:** Bun · ESLint + Prettier · GitHub Actions-ready scripts
+**Tooling:** ESLint + Prettier · versioned SQL migrations · GitHub Actions-ready scripts
 
 ---
 
@@ -157,6 +180,8 @@ src/
 └── routes/             # TanStack Start routes (/, /chat, /profile, /calls, /mcp, …)
 supabase/
 └── migrations/         # Versioned SQL schema + RLS policies
+docs/
+└── assets/             # Logo + README screenshots
 ```
 
 ---
@@ -192,7 +217,16 @@ Contributions are welcome! Open an issue first to discuss what you would like to
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE).
+Released under **[CC BY-NC-SA 4.0](LICENSE)** — Attribution · NonCommercial · ShareAlike.
+
+In short:
+
+- ✅ **You must credit "Perry Chat"** (and its author) wherever you share or reuse it
+- ❌ **You may NOT claim the project — or substantial parts of it — as your own work**
+- ❌ **No commercial use** without separate permission
+- 🔄 **Derivatives must be shared under the same license**
+
+Full legal text: [LICENSE](LICENSE).
 
 ---
 
