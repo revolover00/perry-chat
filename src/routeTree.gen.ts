@@ -20,7 +20,6 @@ import { Route as CallsCallIdRouteImport } from './routes/calls.$callId'
 import { Route as ChatIndexRouteImport } from './routes/chat.index'
 import { Route as ChatConversationIdRouteImport } from './routes/chat.$conversationId'
 import { Route as ProfileUserIdRouteImport } from './routes/profile.$userId'
-import { Route as DotpreviewOauthConsentRouteImport } from './routes/[.]preview.oauth.consent'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -79,11 +78,6 @@ const ProfileUserIdRoute = ProfileUserIdRouteImport.update({
   path: '/profile/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DotpreviewOauthConsentRoute = DotpreviewOauthConsentRouteImport.update({
-  id: '/.preview/oauth/consent',
-  path: '/.preview/oauth/consent',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -97,7 +91,6 @@ export interface FileRoutesByFullPath {
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat/': typeof ChatIndexRoute
-  '/.preview/oauth/consent': typeof DotpreviewOauthConsentRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -110,7 +103,6 @@ export interface FileRoutesByTo {
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat': typeof ChatIndexRoute
-  '/.preview/oauth/consent': typeof DotpreviewOauthConsentRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -125,7 +117,6 @@ export interface FileRoutesById {
   '/chat/$conversationId': typeof ChatConversationIdRoute
   '/profile/$userId': typeof ProfileUserIdRoute
   '/chat/': typeof ChatIndexRoute
-  '/.preview/oauth/consent': typeof DotpreviewOauthConsentRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -141,7 +132,6 @@ export interface FileRouteTypes {
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat/'
-    | '/.preview/oauth/consent'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -154,7 +144,6 @@ export interface FileRouteTypes {
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat'
-    | '/.preview/oauth/consent'
   id:
     | '__root__'
     | '/'
@@ -168,7 +157,6 @@ export interface FileRouteTypes {
     | '/chat/$conversationId'
     | '/profile/$userId'
     | '/chat/'
-    | '/.preview/oauth/consent'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -181,7 +169,6 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   CallsCallIdRoute: typeof CallsCallIdRoute
   ProfileUserIdRoute: typeof ProfileUserIdRoute
-  DotpreviewOauthConsentRoute: typeof DotpreviewOauthConsentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -263,13 +250,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/.preview/oauth/consent': {
-      id: '/.preview/oauth/consent'
-      path: '/.preview/oauth/consent'
-      fullPath: '/.preview/oauth/consent'
-      preLoaderRoute: typeof DotpreviewOauthConsentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -296,7 +276,6 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   CallsCallIdRoute: CallsCallIdRoute,
   ProfileUserIdRoute: ProfileUserIdRoute,
-  DotpreviewOauthConsentRoute: DotpreviewOauthConsentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
