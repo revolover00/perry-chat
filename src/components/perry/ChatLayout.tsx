@@ -173,6 +173,20 @@ const STICKERS = [
   "💡",
 ];
 const STICKER_PREFIX = "::sticker::";
+
+/**
+ * True when a message is nothing but emoji (incl. ZWJ sequences, skin tones,
+ * variation selectors) — such messages render large, Telegram-style.
+ */
+function isEmojiOnly(text: string): boolean {
+  const t = text.trim();
+  if (!t || t.length > 16) return false;
+  const withoutEmoji = t.replace(
+    /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|[\u{1f3fb}-\u{1f3ff}]|\u200d|\ufe0f|\ufe0e|[\u{e0020}-\u{e007f}])+/gu,
+    "",
+  );
+  return withoutEmoji === "" && /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})/u.test(t);
+}
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const MESSAGE_FETCH_LIMIT = 2500;
@@ -3250,7 +3264,19 @@ function MessageBubble({
                 : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)] bubble-tail-left",
             )}
           >
-            <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+            {isEmojiOnly(msg.content) ? (
+              // Telegram-style: a message that is nothing but emoji renders large.
+              <div
+                className={cn(
+                  "select-none leading-tight",
+                  [...msg.content.trim()].length <= 6 ? "text-5xl" : "text-2xl",
+                )}
+              >
+                {msg.content.trim()}
+              </div>
+            ) : (
+              <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+            )}
             <MetaRow
               mine={mine}
               msg={msg}
