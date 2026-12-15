@@ -17,13 +17,40 @@
 
 ## ✨ Features
 
-- 💬 **Real-time Messaging** - Instant message delivery with Supabase real-time subscriptions
-- 😊 **Emoji Picker** - Easy emoji selection for expressive communication
-- 🎨 **Beautiful UI** - Clean, modern interface built with Radix UI components
-- 📱 **Responsive Design** - Works flawlessly on mobile and desktop
-- ⚡ **Lightning-fast Performance** - Optimized for speed and reliability
-- 🌙 **Dark/Light Theme** - Comfortable viewing in any lighting condition
-- 🔐 **Secure** - Built-in authentication and data protection
+### 💬 Messaging
+
+- **Real-time Messaging** — instant delivery via Supabase Realtime (DMs + groups)
+- **Reply, Edit, Reactions** — thread context, edit window, emoji + **custom image emoji** reactions
+- **Forward** any message to another conversation · **Pin** messages · **Save** messages to a personal list
+- **Voice messages** and rich media (images, video, audio, files, GIFs, stickers)
+- **Read receipts** with delivery/seen tooltips · typing indicators
+- **Typing translate** — translate a chat draft to your partner's language
+- **Polls** with live results · **Scheduled messages** (send later) · **Disappearing messages** (1h/24h/7d)
+- **View-once media** — the receiver can reveal it exactly once
+- **Memories** — "on this day" revisits of your past messages
+
+### 👥 Social
+
+- **Friend requests** with an optional note · close-friends list · blocking
+- **Stories** with audience controls (close-friends / exclude) and view tracking
+- **Groups** — roles, member management, per-group permissions, and **invite links** (`?join=CODE`)
+- **Notifications center** — realtime bell for requests, accepts, and group invites
+- **Leaderboard** — top friends by messages sent
+- **User profiles** — banner, avatar, status emoji + text, presence, Spotify "now playing"
+- **Report users** with reasons (rate-limited, moderation log)
+
+### 🎨 Personalization
+
+- **12 color themes** + dark/light mode · chat wallpapers per conversation
+- **Shop** — earn coins, buy & equip **avatar frames**, demo **Nitro** (badge + coin grant)
+- **Custom emoji** — upload your own (up to 12) and use them as reactions
+- **Profile status** — set an emoji + short text shown on your profile
+
+### 📞 Calls & More
+
+- **Voice/video calls** powered by LiveKit with a full-screen call UI and **call history**
+- **People & message search** · onboarding flow · Lite settings page
+- **MCP endpoints** (`/mcp`) so AI agents can interact with your chats (OAuth-protected)
 
 ---
 
@@ -35,28 +62,16 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-7B2FBE?style=for-the-badge&logo=typescript&logoColor=white)
 ![TanStack Start](https://img.shields.io/badge/TanStack%20Start-Modern-CC00FF?style=for-the-badge&logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-2-7B2FBE?style=for-the-badge&logo=supabase&logoColor=white)
-![Radix UI](https://img.shields.io/badge/Radix%20UI-Components-CC00FF?style=for-the-badge&logo=radix-ui&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind%20CSS-v4-38BDF8?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![LiveKit](https://img.shields.io/badge/LiveKit-Calls-FF6B6B?style=for-the-badge&logo=livekit&logoColor=white)
 
 </div>
 
-**Frontend:**
+**Frontend:** React 19 · TypeScript · TanStack Start (SSR + server functions) · TailwindCSS v4 · shadcn/ui + Radix · Framer Motion · Sonner
 
-- React 19 with TypeScript
-- TanStack Start framework
-- Radix UI for accessible components
-- TailwindCSS for styling
+**Backend:** Supabase (PostgreSQL + Auth + Realtime + Storage) with Row Level Security on every table · LiveKit for calls · Vercel for hosting
 
-**Backend & Real-time:**
-
-- Supabase PostgreSQL database
-- Real-time subscriptions for instant messaging
-- Row Level Security (RLS) for data protection
-
-**Utilities:**
-
-- Emoji picker library for rich expressions
-- Responsive design system
-- Performance-optimized rendering
+**Tooling:** Bun · ESLint + Prettier · GitHub Actions-ready scripts
 
 ---
 
@@ -64,8 +79,8 @@
 
 ### Prerequisites
 
-- Node.js 18 or higher
-- npm or yarn package manager
+- [Bun](https://bun.sh) (or Node.js 18+)
+- A [Supabase](https://supabase.com) project
 
 ### Installation
 
@@ -79,68 +94,53 @@
 2. **Install dependencies:**
 
    ```bash
-   npm install
+   bun install
    ```
 
-3. **Configure environment variables:**
-   Create a `.env.local` file in the root directory:
+3. **Configure environment variables** — create a `.env` file in the root:
 
    ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   # Supabase (client + SSR)
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+   SUPABASE_SERVICE_ROLE_KEY=your_service_role_key   # server functions only — never expose to the client
+
+   # LiveKit (voice/video calls)
+   VITE_LIVEKIT_URL=wss://your-project.livekit.cloud
+   LIVEKIT_API_KEY=your_api_key
+   LIVEKIT_API_SECRET=your_api_secret
    ```
 
-4. **Start the development server:**
+   > Never commit `.env` — it is git-ignored. In production, set these as environment variables in your hosting dashboard (e.g. Vercel → Project → Settings → Environment Variables).
+
+4. **Set up the database** — apply every migration in [`supabase/migrations/`](supabase/migrations) to your project (Supabase Dashboard → SQL Editor, or `supabase db push`).
+
+5. **Start the development server:**
 
    ```bash
-   npm run dev
+   bun run dev
    ```
 
-5. **Open in browser:**
-   Navigate to `http://localhost:5173`
+6. **Open in browser** — `http://localhost:8080`
 
 ---
 
 ## 🗄️ Database Setup
 
-### Tables Structure
+### Migrations
 
-```sql
--- Users table
-CREATE TABLE users (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  username TEXT UNIQUE NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
-);
-
--- Messages table
-CREATE TABLE messages (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-  content TEXT NOT NULL,
-  created_at TIMESTAMP DEFAULT NOW()
-);
-```
+All schema changes live as versioned SQL in `supabase/migrations/`. Each file is idempotent where practical and includes its matching row-level security policies.
 
 ### Row Level Security
 
-```sql
--- Enable RLS
-ALTER TABLE users ENABLE ROW LEVEL SECURITY;
-ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+Every table is protected:
 
--- Allow users to read all messages
-CREATE POLICY "Allow read messages"
-ON messages FOR SELECT
-TO authenticated
-USING (true);
-
--- Allow users to insert their own messages
-CREATE POLICY "Allow insert own messages"
-ON messages FOR INSERT
-TO authenticated
-WITH CHECK (user_id = auth.uid());
-```
+- **Per-user data** (messages, notifications, saved items, reports…) is only visible to its owner/participants via `current_profile_id()` policies
+- **Group data** is gated by membership/admin checks
+- **Rate-limit triggers** guard message sends, notifications, reports, and saved items
+- **SECURITY DEFINER** helper functions always set `search_path` and are revoked from `anon`
 
 ---
 
@@ -149,95 +149,54 @@ WITH CHECK (user_id = auth.uid());
 ```
 src/
 ├── components/
-│   ├── ChatWindow.tsx      — Main chat interface
-│   ├── MessageList.tsx     — Message display
-│   ├── InputBar.tsx        — Message input with emoji picker
-│   ├── UserList.tsx        — Online users
-│   └── Navbar.tsx          — Application header
-├── hooks/
-│   ├── useMessages.ts      — Message management
-│   ├── useUsers.ts         — User state management
-│   └── useRealtimeChat.ts  — Real-time subscriptions
-├── types/
-│   └── chat.ts             — TypeScript interfaces
+│   ├── perry/          # App UI (chat, settings, stories, calls, shop, …)
+│   └── ui/             # shadcn/ui primitives
 ├── integrations/
-│   └── supabase/
-│       └── client.ts       — Supabase initialization
-└── App.tsx                 — Root component
+│   └── supabase/       # Client, admin client, auth middleware, generated types
+├── lib/                # Server functions, friends, security, i18n context
+└── routes/             # TanStack Start routes (/, /chat, /profile, /calls, /mcp, …)
+supabase/
+└── migrations/         # Versioned SQL schema + RLS policies
 ```
 
 ---
 
 ## 💻 Development
 
-### Build for production:
-
 ```bash
-npm run build
+bun run dev        # dev server on :8080
+bunx tsc -b --noEmit   # type-check (must be clean)
+bunx eslint src        # lint (0 errors)
+bunx prettier --write . # format
 ```
 
-### Run tests:
-
-```bash
-npm run test
-```
-
-### Lint code:
-
-```bash
-npm run lint
-```
+**Deployment:** push to `main` → Vercel builds and deploys automatically (nitro `vercel` preset, SSR + server functions).
 
 ---
 
-## 🔐 Security Features
+## 🔐 Security
 
-- ✅ **Row Level Security** - Data access control at database level
-- ✅ **Real-time Encryption** - Messages transmitted securely
-- ✅ **User Authentication** - Supabase auth integration
-- ✅ **Input Validation** - Sanitized message content
-
----
-
-## 🎯 Future Enhancements
-
-- [ ] File/Image sharing support
-- [ ] Video call integration
-- [ ] Message reactions and threads
-- [ ] User presence indicators
-- [ ] Message search functionality
-- [ ] Custom themes and UI customization
+- RLS policies on **every** table; no public write paths
+- Server-side validation for invite codes, purchase atomicity, and dispatch loops
+- Rate limiting at the database layer (messages, notifications, reports, saves)
+- Input sanitization helpers (`src/lib/security.ts`) against control/bidi spoofing characters
+- Secrets live only in environment variables — never in the repository
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+Contributions are welcome! Open an issue first to discuss what you would like to change, then send a PR against `main`.
 
 ---
 
 ## 📄 License
 
-Licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+MIT — see [LICENSE](LICENSE).
 
 ---
 
 ## 🔗 Connect
 
-<div align="center">
-
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-revolover00-7B2FBE?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/revo-code-6181283b5)
-[![GitHub](https://img.shields.io/badge/GitHub-@revolover00-CC00FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/revolover00)
-[![YouTube](https://img.shields.io/badge/YouTube-@Revo--code-7B2FBE?style=for-the-badge&logo=youtube&logoColor=white)](https://youtube.com/@Revo-code)
-
-</div>
-
----
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=7B2FBE&height=120&section=footer" width="100%"/>
+- **Repository:** https://github.com/revolover00/perry-chat
+- **Issues:** https://github.com/revolover00/perry-chat/issues
