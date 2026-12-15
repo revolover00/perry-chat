@@ -618,7 +618,9 @@ export function ChatLayout({ userId }: { userId: string }) {
             // Play in-app notification sound
             try {
               playMessageSound();
-            } catch {}
+            } catch {
+              /* swallow */
+            }
             if (!peerProfile) {
               const { data } = await supabase
                 .from("profiles")
@@ -1290,7 +1292,6 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     const ids = messages.filter((m) => m.message_type === "poll").map((m) => m.id);
     void fetchPollVotes(ids);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
   // View-once: which view_once messages in this conversation were opened.
   const [viewedOnce, setViewedOnce] = useState<Set<string>>(new Set());
@@ -1308,7 +1309,6 @@ export function ChatLayout({ userId }: { userId: string }) {
   useEffect(() => {
     const ids = messages.filter((m) => m.message_type === "view_once").map((m) => m.id);
     void fetchViewedOnce(ids);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
   async function openViewOnce(messageId: string) {
     const { error } = await supabase.from("view_once_views").insert({ message_id: messageId });
@@ -2857,7 +2857,9 @@ function MessageBubble({
               try {
                 void navigator.clipboard.writeText(msg.content);
                 toast.success("✓");
-              } catch {}
+              } catch {
+                /* swallow */
+              }
             }}
             onReact={onReact}
             onReply={onReply}
