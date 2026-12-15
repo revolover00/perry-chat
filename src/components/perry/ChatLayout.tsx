@@ -8,6 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
 import { ThemeToggle } from "./ThemeToggle";
+import { MediaLightbox } from "./MediaLightbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -264,6 +265,18 @@ export function ChatLayout({ userId }: { userId: string }) {
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const mediaItems = useMemo(
+    () =>
+      messages
+        .filter(
+          (m) =>
+            m.media_url &&
+            (m.message_type === "image" || m.message_type === "gif" || m.message_type === "video"),
+        )
+        .map((m) => ({ id: m.id, url: m.media_url as string, type: m.message_type })),
+    [messages],
+  );
   const [reactions, setReactions] = useState<Reaction[]>([]);
   const [peers, setPeers] = useState<Record<string, Profile>>({});
   const [search, setSearch] = useState("");
@@ -2202,6 +2215,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                             allMessages={messages}
                             reactions={reactionsByMessage.get(m.id) ?? []}
                             onReact={(emoji) => toggleReaction(m.id, emoji)}
+                            onMediaClick={(id) => {
+                              const i = mediaItems.findIndex((x) => x.id === id);
+                              if (i >= 0) setLightbox(i);
+                            }}
                             onEdit={() => {
                               setEditingId(m.id);
                               composerRef.current?.setText(m.content);
@@ -2517,6 +2534,12 @@ export function ChatLayout({ userId }: { userId: string }) {
         t={t}
         onCall={(peer, kind) => setPendingCall({ peer: peer as Profile, kind })}
       />
+      <MediaLightbox
+        items={mediaItems}
+        index={lightbox}
+        onIndex={setLightbox}
+        onClose={() => setLightbox(null)}
+      />
       <Dialog open={!!wallpaperFor} onOpenChange={(o) => !o && setWallpaperFor(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -2716,6 +2739,7 @@ function MessageBubble({
   viewedOnce,
   onOpenViewOnce,
   myEmoji,
+  onMediaClick,
 }: {
   msg: Message;
   mine: boolean;
@@ -2741,6 +2765,7 @@ function MessageBubble({
   viewedOnce?: Set<string>;
   onOpenViewOnce?: (messageId: string) => void;
   myEmoji?: string[];
+  onMediaClick: (messageId: string) => void;
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2902,8 +2927,9 @@ function MessageBubble({
           </div>
         ) : msg.message_type === "image" && msg.media_url ? (
           <div
+            onClick={() => onMediaClick(msg.id)}
             className={cn(
-              "overflow-hidden rounded-2xl shadow-sm",
+              "cursor-zoom-in overflow-hidden rounded-2xl shadow-sm",
               mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
             )}
           >
@@ -2930,7 +2956,10 @@ function MessageBubble({
             </div>
           </div>
         ) : msg.message_type === "gif" && msg.media_url ? (
-          <div className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
+          <div
+            onClick={() => onMediaClick(msg.id)}
+            className={cn("cursor-zoom-in flex flex-col", mine ? "items-end" : "items-start")}
+          >
             <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
               <SecureImg
                 url={msg.media_url}
@@ -2950,8 +2979,9 @@ function MessageBubble({
           </div>
         ) : msg.message_type === "video" && msg.media_url ? (
           <div
+            onClick={() => onMediaClick(msg.id)}
             className={cn(
-              "overflow-hidden rounded-2xl shadow-sm",
+              "cursor-pointer overflow-hidden rounded-2xl shadow-sm",
               mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
             )}
           >
