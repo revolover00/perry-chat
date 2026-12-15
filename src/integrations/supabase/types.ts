@@ -145,6 +145,28 @@ export type Database = {
           },
         ];
       };
+      custom_emoji: {
+        Row: {
+          created_at: string;
+          id: string;
+          profile_id: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          profile_id: string;
+          url: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          profile_id?: string;
+          url?: string;
+        };
+        Relationships: [];
+      };
       friendships: {
         Row: {
           addressee_id: string;
