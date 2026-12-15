@@ -6,6 +6,8 @@ import { PerryAvatar } from "./Avatar";
 import { SHOP_ITEMS, frameColor } from "@/lib/shop";
 import { ShoppingBag, Zap } from "lucide-react";
 import { toast } from "sonner";
+import { uploadToBucket } from "@/lib/media-helpers";
+import { useRef } from "react";
 
 export function ShopSheet({
   open,
@@ -33,6 +35,47 @@ export function ShopSheet({
   const [equipped, setEquipped] = useState<string | null>(me.equipped_frame ?? null);
   const [nitroUntil, setNitroUntil] = useState<string | null>(me.nitro_until ?? null);
   const [busy, setBusy] = useState(false);
+  const [emojiList, setEmojiList] = useState<string[]>([]);
+  const emojiInputRef = useRef<HTMLInputElement>(null);
+
+  function loadEmoji() {
+    void supabase
+      .from("custom_emoji")
+      .select("url")
+      .eq("profile_id", me.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data) setEmojiList(data.map((r) => r.url));
+      });
+  }
+
+  async function uploadEmoji(file: File) {
+    try {
+      const ext = (file.name.split(".").pop() || "png").toLowerCase();
+      const { url } = await uploadToBucket(me.id, file, ext, "emoji", "image");
+      const { error } = await supabase.from("custom_emoji").insert({ profile_id: me.id, url });
+      if (error) {
+        toast.error(error.message.includes("limit") ? t("emojiLimit") : error.message);
+        return;
+      }
+      loadEmoji();
+    } catch (e: any) {
+      toast.error(e?.message ?? (lang === "ar" ? "حدث خطأ" : "Something went wrong"));
+    }
+  }
+
+  async function removeEmoji(url: string) {
+    const { error } = await supabase
+      .from("custom_emoji")
+      .delete()
+      .eq("profile_id", me.id)
+      .eq("url", url);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    loadEmoji();
+  }
 
   const refreshFromDb = useCallback(() => {
     void supabase
@@ -50,7 +93,11 @@ export function ShopSheet({
   }, [me.id]);
 
   useEffect(() => {
-    if (open) refreshFromDb();
+    if (open) {
+      refreshFromDb();
+      loadEmoji();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, refreshFromDb]);
 
   async function buy(id: string, price: number) {
@@ -145,6 +192,46 @@ export function ShopSheet({
                 <Zap className="h-4 w-4" /> {t("nitroActivate")}
               </Button>
             )}
+          </div>
+
+          <div className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t("customEmoji")}
+          </div>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {emojiList.map((url) => (
+              <span key={url} className="relative">
+                <img src={url} alt="" className="h-10 w-10 rounded-full object-cover" />
+                <button
+                  type="button"
+                  aria-label={t("delete")}
+                  onClick={() => void removeEmoji(url)}
+                  className="absolute -end-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-destructive text-[10px] text-destructive-foreground"
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+            {emojiList.length < 12 && (
+              <button
+                type="button"
+                onClick={() => emojiInputRef.current?.click()}
+                className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-border text-muted-foreground hover:bg-accent"
+                aria-label={t("emojiUpload")}
+              >
+                +
+              </button>
+            )}
+            <input
+              ref={emojiInputRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void uploadEmoji(f);
+                e.target.value = "";
+              }}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-2">

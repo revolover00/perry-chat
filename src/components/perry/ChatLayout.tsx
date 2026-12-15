@@ -1163,6 +1163,20 @@ export function ChatLayout({ userId }: { userId: string }) {
     return () => clearInterval(iv);
   }, []);
 
+  // Custom emoji (my uploads, usable as reactions).
+  const [myEmoji, setMyEmoji] = useState<string[]>([]);
+  useEffect(() => {
+    if (!me) return;
+    void supabase
+      .from("custom_emoji")
+      .select("url")
+      .eq("profile_id", me.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data) setMyEmoji(data.map((r) => r.url));
+      });
+  }, [me]);
+
   // Saved messages (personal bookmark list).
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -2203,6 +2217,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                             onVote={votePoll}
                             viewedOnce={viewedOnce}
                             onOpenViewOnce={openViewOnce}
+                            myEmoji={myEmoji}
                             onDelete={(scope) => setConfirmDelete({ id: m.id, scope })}
                           />
                         </div>
@@ -2700,6 +2715,7 @@ function MessageBubble({
   onVote,
   viewedOnce,
   onOpenViewOnce,
+  myEmoji,
 }: {
   msg: Message;
   mine: boolean;
@@ -2724,6 +2740,7 @@ function MessageBubble({
   onVote?: (messageId: string, optionIndex: number) => void;
   viewedOnce?: Set<string>;
   onOpenViewOnce?: (messageId: string) => void;
+  myEmoji?: string[];
   onDelete: (scope: "me" | "all") => void;
 }) {
   const isSticker = msg.message_type === "sticker" || msg.content.startsWith(STICKER_PREFIX);
@@ -2853,6 +2870,7 @@ function MessageBubble({
             saved={saved}
             onToggleSave={msg.deleted_for_everyone ? undefined : onToggleSave}
             onForward={msg.deleted_for_everyone ? undefined : onForward}
+            myEmoji={myEmoji}
           />
         </div>
         {repliedMsg && (
@@ -3035,7 +3053,11 @@ function MessageBubble({
                     : "border-border bg-card text-foreground hover:bg-accent",
                 )}
               >
-                <span>{emoji}</span>
+                {emoji.startsWith("http") ? (
+                  <img src={emoji} alt="" className="h-4 w-4 rounded-full object-cover" />
+                ) : (
+                  <span>{emoji}</span>
+                )}
                 {g.count > 1 && <span className="font-medium">{g.count}</span>}
               </button>
             ))}
@@ -3100,6 +3122,7 @@ function MessageMenu({
   saved,
   onToggleSave,
   onForward,
+  myEmoji,
   lang,
 }: {
   mine: boolean;
@@ -3114,6 +3137,7 @@ function MessageMenu({
   saved?: boolean;
   onToggleSave?: () => void;
   onForward?: () => void;
+  myEmoji?: string[];
   lang?: "en" | "ar";
   onDelete: (scope: "me" | "all") => void;
   t: (k: any) => string;
@@ -3149,6 +3173,23 @@ function MessageMenu({
             </button>
           ))}
         </div>
+        {myEmoji && myEmoji.length > 0 && (
+          <div className="flex flex-wrap gap-1 px-1 pb-1">
+            {myEmoji.map((url) => (
+              <button
+                key={url}
+                type="button"
+                onClick={() => {
+                  onReact(url);
+                  setOpen(false);
+                }}
+                className="flex h-8 w-8 items-center justify-center rounded-full transition-transform hover:scale-125 hover:bg-accent"
+              >
+                <img src={url} alt="" className="h-6 w-6 rounded-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={onReply}>
           <CornerUpLeft className="h-4 w-4 rtl-flip" /> {t("reply")}
