@@ -67,6 +67,7 @@ import {
   Eye,
   Film,
   Timer,
+  Clock,
   Music,
   FileText,
   Download,
@@ -105,6 +106,7 @@ import { SavedMessagesSheet } from "./SavedMessagesSheet";
 import { ForwardDialog, type ForwardTarget } from "./ForwardDialog";
 import { PollBubble, type PollVote, parsePoll } from "./PollBubble";
 import { ViewOnceBubble } from "./ViewOnceBubble";
+import { ScheduleDialog } from "./ScheduleDialog";
 import { PollBuilderDialog } from "./PollBuilderDialog";
 import { useFriends } from "@/lib/friends";
 import { GroupChat } from "./GroupChat";
@@ -1149,6 +1151,15 @@ export function ChatLayout({ userId }: { userId: string }) {
       });
   }
 
+  // Scheduled messages: dispatch catch-up (pg_cron does the same server-side).
+  const [schedOpen, setSchedOpen] = useState(false);
+  useEffect(() => {
+    const dispatch = () => void supabase.rpc("dispatch_scheduled_messages");
+    dispatch();
+    const iv = setInterval(dispatch, 60_000);
+    return () => clearInterval(iv);
+  }, []);
+
   // Saved messages (personal bookmark list).
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedOpen, setSavedOpen] = useState(false);
@@ -1733,6 +1744,14 @@ export function ChatLayout({ userId }: { userId: string }) {
             lang={lang}
             onCreate={(p) => void sendPoll(p)}
           />
+          <ScheduleDialog
+            open={schedOpen}
+            onOpenChange={setSchedOpen}
+            t={t}
+            lang={lang}
+            meId={me.id}
+            peerId={active?.id ?? ""}
+          />
           <NotificationsBell
             meId={me.id}
             t={t}
@@ -2028,6 +2047,9 @@ export function ChatLayout({ userId }: { userId: string }) {
                     <DropdownMenuItem onClick={cycleDisappear}>
                       <Timer className="h-4 w-4" /> {t("disappear")}:{" "}
                       {disappearLabel(disappearHours, lang === "ar")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setSchedOpen(true)}>
+                      <Clock className="h-4 w-4" /> {t("scheduleMsg")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setConfirmDeleteConv(active)}>
