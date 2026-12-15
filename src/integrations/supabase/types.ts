@@ -611,6 +611,10 @@ export type Database = {
           spotify_track_url: string | null;
           status: string | null;
           status_emoji: string | null;
+          coins: number;
+          equipped_frame: string | null;
+          nitro_until: string | null;
+          owned_items: string[];
           username: string;
         };
         ComputedFields: never;
@@ -638,6 +642,10 @@ export type Database = {
           spotify_track_url?: string | null;
           status?: string | null;
           status_emoji?: string | null;
+          coins?: number;
+          equipped_frame?: string | null;
+          nitro_until?: string | null;
+          owned_items?: string[];
           username: string;
         };
         Update: {
@@ -664,6 +672,10 @@ export type Database = {
           spotify_track_url?: string | null;
           status?: string | null;
           status_emoji?: string | null;
+          coins?: number;
+          equipped_frame?: string | null;
+          nitro_until?: string | null;
+          owned_items?: string[];
           username?: string;
         };
         Relationships: [];
@@ -948,6 +960,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      activate_nitro: { Args: Record<PropertyKey, never>; Returns: string | null };
       are_friends: { Args: { a: string; b: string }; Returns: boolean };
       dispatch_scheduled_messages: { Args: Record<PropertyKey, never>; Returns: number };
       leaderboard_for: {
@@ -965,6 +978,7 @@ export type Database = {
           sent_at: string;
         }[];
       };
+      purchase_item: { Args: { _item: string; _price: number }; Returns: boolean };
       can_read_media: { Args: { _path: string }; Returns: boolean };
       can_view_story: {
         Args: { _story_id: string; _viewer: string };
