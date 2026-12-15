@@ -667,7 +667,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   return (
     <main className="flex h-full flex-1 flex-col">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-border bg-card/60 px-4 py-3 backdrop-blur">
+      <div className="flex items-center gap-3 border-b border-border bg-card/75 px-4 py-3 backdrop-blur">
         <Button variant="ghost" size="icon" className="md:hidden rounded-full" onClick={onBack}>
           <ArrowLeft className="h-4 w-4 rtl-flip" />
         </Button>
@@ -855,7 +855,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             }}
                             className={cn(
                               "cursor-zoom-in overflow-hidden rounded-2xl shadow-sm",
-                              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+                              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
                             )}
                           >
                             <SecureImg
@@ -885,7 +885,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             }}
                             className={cn(
                               "cursor-pointer overflow-hidden rounded-2xl shadow-sm",
-                              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+                              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
                             )}
                           >
                             <SecureVideo
@@ -898,7 +898,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           <div
                             className={cn(
                               "rounded-2xl px-3 py-2",
-                              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+                              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
                             )}
                           >
                             <SecureAudio url={m.media_url} controls className="max-w-full" />
@@ -907,7 +907,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                           <div
                             className={cn(
                               "rounded-2xl px-2 py-1.5 min-w-[180px]",
-                              mine ? "bg-[var(--bubble-sent)]" : "bg-[var(--bubble-received)]",
+                              mine ? "bubble-sent-grad" : "bg-[var(--bubble-received)]",
                             )}
                           >
                             <VoicePlayer src={m.media_url} mine={mine} />
@@ -932,7 +932,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             className={cn(
                               "flex items-center gap-2 rounded-2xl px-3 py-2 text-sm",
                               mine
-                                ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)]"
+                                ? "bubble-sent-grad text-[var(--bubble-sent-foreground)]"
                                 : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)]",
                             )}
                           >
@@ -945,7 +945,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                             className={cn(
                               "rounded-2xl px-3.5 py-2 text-sm leading-snug shadow-sm",
                               mine
-                                ? "bg-[var(--bubble-sent)] text-[var(--bubble-sent-foreground)] bubble-tail-right"
+                                ? "bubble-sent-grad text-[var(--bubble-sent-foreground)] bubble-tail-right"
                                 : "bg-[var(--bubble-received)] text-[var(--bubble-received-foreground)] bubble-tail-left",
                             )}
                           >
@@ -1069,7 +1069,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       </div>
 
       {/* Composer */}
-      <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+      <div className="border-t border-border bg-card/75 px-4 py-3 backdrop-blur">
         {editingId && (
           <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-amber-500 bg-muted px-3 py-1.5 text-xs">
             <Pencil className="h-3.5 w-3.5 text-amber-600" />
