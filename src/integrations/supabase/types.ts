@@ -539,7 +539,42 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      }
+    notes: {
+      Row: {
+        content: string;
+        created_at: string;
+        expires_at: string;
+        id: string;
+        music: Json | null;
+        profile_id: string;
       };
+      Insert: {
+        content?: string;
+        created_at?: string;
+        expires_at?: string;
+        id?: string;
+        music?: Json | null;
+        profile_id: string;
+      };
+      Update: {
+        content?: string;
+        created_at?: string;
+        expires_at?: string;
+        id?: string;
+        music?: Json | null;
+        profile_id?: string;
+      };
+      Relationships: [
+        {
+          foreignKeyName: "notes_profile_id_fkey";
+          columns: ["profile_id"];
+          isOneToOne: false;
+          referencedRelation: "profiles";
+          referencedColumns: ["id"];
+        },
+      ];
+    };
       notifications: {
         Row: {
           actor_id: string | null;

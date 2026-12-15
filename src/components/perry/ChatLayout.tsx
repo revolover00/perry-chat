@@ -102,6 +102,7 @@ import { FriendRequestDialog } from "./FriendRequestDialog";
 import { StoriesBar } from "./StoriesBar";
 import { StoryComposer } from "./StoryComposer";
 import { StoryViewer, type StorySnapshot } from "./StoryViewer";
+import { NotesTray } from "./NotesTray";
 import type { Json } from "@/integrations/supabase/types";
 import { UserProfileSheet } from "./UserProfileSheet";
 import { GroupCreateDialog } from "./GroupCreateDialog";
@@ -1978,6 +1979,13 @@ export function ChatLayout({ userId }: { userId: string }) {
             setStoryViewerPid(pid);
           }}
           t={t}
+        />
+
+        <NotesTray
+          me={me}
+          peers={peers as any}
+          onOpenChat={(pid) => void openChatById(pid)}
+          lang={lang}
         />
 
         <div className="flex gap-2 px-3 pb-2">
