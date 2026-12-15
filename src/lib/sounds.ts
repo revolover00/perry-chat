@@ -30,19 +30,69 @@ function tone(freq: number, dur: number, when = 0, type: OscillatorType = "sine"
   o.stop(t0 + dur + 0.02);
 }
 
+// Master mute switch (persisted; default = on).
+const MUTE_KEY = "perry_sounds_off";
+export function soundsEnabled(): boolean {
+  try {
+    return localStorage.getItem(MUTE_KEY) !== "1";
+  } catch {
+    return true;
+  }
+}
+export function setSoundsEnabled(v: boolean) {
+  try {
+    if (v) localStorage.removeItem(MUTE_KEY);
+    else localStorage.setItem(MUTE_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Short two-note ping for incoming messages (WhatsApp-like). */
 export function playMessageSound() {
+  if (!soundsEnabled()) return;
   tone(880, 0.14, 0, "sine", 0.16);
   tone(1320, 0.18, 0.12, "sine", 0.14);
 }
 
+/** Bright tri-tone chime for notifications (friend requests, invites). */
+export function playNotificationSound() {
+  if (!soundsEnabled()) return;
+  tone(988, 0.12, 0, "sine", 0.15);
+  tone(1319, 0.12, 0.1, "sine", 0.15);
+  tone(1568, 0.2, 0.2, "sine", 0.13);
+}
+
+/** Rising double-beep when a call connects. */
+export function playCallConnected() {
+  if (!soundsEnabled()) return;
+  tone(587, 0.1, 0, "triangle", 0.16);
+  tone(880, 0.16, 0.09, "triangle", 0.16);
+}
+
+/** Descending two-tone when a call ends normally. */
+export function playCallEnded() {
+  if (!soundsEnabled()) return;
+  tone(740, 0.14, 0, "sine", 0.14);
+  tone(494, 0.24, 0.13, "sine", 0.14);
+}
+
+/** Soft low blip for missed / declined / failed calls. */
+export function playCallMissed() {
+  if (!soundsEnabled()) return;
+  tone(311, 0.16, 0, "triangle", 0.13);
+  tone(233, 0.22, 0.14, "triangle", 0.12);
+}
+
 /** Soft confirmation for sent messages. */
 export function playSendSound() {
+  if (!soundsEnabled()) return;
   tone(660, 0.09, 0, "sine", 0.1);
 }
 
 /** Looping ringtone (returns stop fn). Use for outgoing/incoming calls. */
 export function playRingtone(kind: "incoming" | "outgoing" = "incoming") {
+  if (!soundsEnabled()) return () => {};
   const c = ac();
   if (!c) return () => {};
   let stopped = false;
