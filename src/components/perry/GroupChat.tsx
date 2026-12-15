@@ -60,6 +60,7 @@ import {
   getDeletedForMe,
   addDeletedForMe,
 } from "@/lib/media-helpers";
+import { nameplateStyle } from "@/lib/shop";
 import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
 import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
@@ -106,6 +107,7 @@ interface Profile {
   username: string;
   avatar_url: string | null;
   equipped_frame?: string | null;
+  equipped_nameplate?: string | null;
 }
 interface GroupMessage {
   id: string;
@@ -254,7 +256,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     if (ids.length) {
       const { data: profs } = await supabase
         .from("profiles")
-        .select("id, full_name, username, avatar_url, equipped_frame")
+        .select("id, full_name, username, avatar_url, equipped_frame, equipped_nameplate")
         .in("id", ids);
       const map: Record<string, Profile> = {};
       (profs || []).forEach((p: any) => (map[p.id] = p));
@@ -785,7 +787,17 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                     )}
                     <div className="relative flex max-w-[78%] flex-col">
                       {!mine && groupStart && sender && (
-                        <div className="ms-1 mb-0.5 text-[11px] font-semibold text-primary">
+                        <div
+                          className="ms-1 mb-0.5 inline-block w-fit rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
+                          style={
+                            nameplateStyle(sender.equipped_nameplate)
+                              ? {
+                                  background: nameplateStyle(sender.equipped_nameplate)!,
+                                  color: "#fff",
+                                }
+                              : { color: "var(--primary)" }
+                          }
+                        >
                           {sender.full_name}
                         </div>
                       )}

@@ -36,7 +36,13 @@ const BANNER_PRESETS = [
   "linear-gradient(135deg, #111827, #4b5563)",
   "linear-gradient(135deg, #fbbf24, #f59e0b)",
   "linear-gradient(135deg, #0f172a, #1e293b, #334155)",
+  // Animated "profile effect" presets (index >= 8 → .banner-animated)
+  "linear-gradient(115deg, #6366f1, #a855f7, #6366f1)",
+  "linear-gradient(115deg, #0ea5e9, #22d3ee, #0ea5e9)",
+  "linear-gradient(115deg, #f43f5e, #f97316, #f43f5e)",
+  "linear-gradient(115deg, #10b981, #84cc16, #10b981)",
 ];
+const ANIMATED_PRESET_FROM = 8;
 
 type ProfileRow = MeLite & {
   banner_url?: string | null;
@@ -226,18 +232,19 @@ export function ProfilePage({ userId }: { userId: string }) {
         className="relative h-44 overflow-hidden"
         style={{ backgroundImage: "var(--gradient-primary)" }}
       >
-        {p.banner_url?.startsWith("preset:") ? (
-          <div
-            className="h-full w-full"
-            style={{
-              background: BANNER_PRESETS[Number(p.banner_url.slice(7)) % BANNER_PRESETS.length],
-            }}
-          />
-        ) : (
-          p.banner_url && (
-            <SecureImg url={p.banner_url} alt="" className="h-full w-full object-cover" />
-          )
-        )}
+        {p.banner_url?.startsWith("preset:")
+          ? (() => {
+              const idx = Number(p.banner_url!.slice(7)) % BANNER_PRESETS.length;
+              return (
+                <div
+                  className={`h-full w-full ${idx >= ANIMATED_PRESET_FROM ? "banner-animated" : ""}`}
+                  style={{ background: BANNER_PRESETS[idx] }}
+                />
+              );
+            })()
+          : p.banner_url && (
+              <SecureImg url={p.banner_url} alt="" className="h-full w-full object-cover" />
+            )}
         <Link
           to="/chat"
           aria-label={t("back")}
