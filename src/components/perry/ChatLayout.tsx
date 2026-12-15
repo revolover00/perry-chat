@@ -7,7 +7,6 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { PerryAvatar } from "./Avatar";
 import { StoryRing } from "./StoryRing";
-import { ThemeToggle } from "./ThemeToggle";
 import { MediaLightbox } from "./MediaLightbox";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -23,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
@@ -75,6 +75,9 @@ import {
   Download,
   PhoneCall,
   User,
+  Languages,
+  Sun,
+  Moon,
   Ban,
   Copy,
   Info,
@@ -268,7 +271,7 @@ function DateDivider({ label }: { label: string }) {
 export function ChatLayout({ userId }: { userId: string }) {
   const initialConversationId = (useParams({ strict: false }) as { conversationId?: string })
     .conversationId;
-  const { t, lang, theme, chatThemeFor, setChatThemeFor } = usePerry();
+  const { t, lang, theme, toggleTheme, setLang, chatThemeFor, setChatThemeFor } = usePerry();
   const translateDraft = useServerFn(translateChatDraft);
   const [wallpaperFor, setWallpaperFor] = useState<string | null>(null);
   const [me, setMe] = useState<Profile | null>(null);
@@ -1736,18 +1739,105 @@ export function ChatLayout({ userId }: { userId: string }) {
         )}
       >
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
-          <Link
-            to="/profile/$userId"
-            params={{ userId: me.id }}
-            className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <PerryAvatar
-              name={me.full_name}
-              avatarUrl={me.avatar_url}
-              size="sm"
-              frame={me.equipped_frame}
-            />
-          </Link>
+          {/* Account menu: avatar opens every account-level action (reorganized
+              from8 crowded toolbar icons into one animated dropdown). */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={lang === "ar" ? "القائمة" : "Menu"}
+                className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <PerryAvatar
+                  name={me.full_name}
+                  avatarUrl={me.avatar_url}
+                  size="sm"
+                  frame={me.equipped_frame}
+                />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72">
+              <DropdownMenuLabel className="font-normal">
+                <div className="truncate text-sm font-semibold">{me.full_name}</div>
+                {me.status || me.status_emoji ? (
+                  <div className="truncate text-[11px] font-medium text-primary/90">
+                    {me.status_emoji} {me.status}
+                  </div>
+                ) : (
+                  <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
+                )}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/profile/$userId" params={{ userId: me.id }}>
+                  <User className="h-4 w-4" />
+                  {t("profile")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/settings">
+                  <SettingsIcon className="h-4 w-4" />
+                  {t("settings")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/settings">
+                  <Smile className="h-4 w-4" />
+                  {t("status")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setSavedOpen(true)}>
+                <Bookmark className="h-4 w-4" />
+                {t("savedMessages")}
+                {savedIds.length > 0 && (
+                  <span className="ms-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                    {savedIds.length > 9 ? "9+" : savedIds.length}
+                  </span>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setMemoriesOpen(true)}>
+                <History className="h-4 w-4" />
+                {t("memories")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  primeAudio();
+                  setCallLogOpen(true);
+                }}
+              >
+                <PhoneCall className="h-4 w-4" />
+                {t("callHistory")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setGroupCreateOpen(true)}>
+                <UsersRound className="h-4 w-4" />
+                {t("newGroup")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={toggleTheme}>
+                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                {lang === "ar"
+                  ? theme === "dark"
+                    ? "الوضع الفاتح"
+                    : "الوضع الداكن"
+                  : theme === "dark"
+                    ? "Light mode"
+                    : "Dark mode"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setLang(lang === "en" ? "ar" : "en")}>
+                <Languages className="h-4 w-4" />
+                {lang === "ar" ? "English" : "العربية"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={signOut}
+                className="text-destructive focus:text-destructive"
+              >
+                <LogOut className="h-4 w-4" />
+                {t("signOut")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{me.full_name}</div>
             {me.status || me.status_emoji ? (
@@ -1758,30 +1848,6 @@ export function ChatLayout({ userId }: { userId: string }) {
               <div className="truncate text-xs text-muted-foreground">@{me.username}</div>
             )}
           </div>
-          <ThemeToggle />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setSavedOpen(true)}
-            aria-label={t("savedMessages")}
-            className="relative rounded-full"
-          >
-            <Bookmark className="h-4 w-4" />
-            {savedIds.length > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                {savedIds.length > 9 ? "9+" : savedIds.length}
-              </span>
-            )}
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMemoriesOpen(true)}
-            aria-label={t("memories")}
-            className="rounded-full"
-          >
-            <History className="h-4 w-4" />
-          </Button>
           <MemoriesSheet
             open={memoriesOpen}
             onOpenChange={setMemoriesOpen}
@@ -1828,36 +1894,6 @@ export function ChatLayout({ userId }: { userId: string }) {
             lang={lang}
             onOpenFriends={() => setSidebarTab("requests")}
           />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setGroupCreateOpen(true)}
-            aria-label={t("newGroup")}
-            className="rounded-full"
-          >
-            <UsersRound className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => {
-              primeAudio();
-              setCallLogOpen(true);
-            }}
-            aria-label={t("callHistory")}
-            className="rounded-full"
-          >
-            <PhoneCall className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={signOut}
-            aria-label={t("signOut")}
-            className="rounded-full"
-          >
-            <LogOut className="h-4 w-4" />
-          </Button>
         </div>
 
         <div className="px-3 py-3">
