@@ -188,6 +188,49 @@ function isEmojiOnly(text: string): boolean {
   );
   return withoutEmoji === "" && /(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})/u.test(t);
 }
+
+/**
+ * Sent messages render emoji as the SAME Apple-style images the picker uses
+ * (emoji-datasource via jsdelivr — the exact CDN emoji-picker-react defaults
+ * to), so what you pick is what you send: consistent art on every platform,
+ * Telegram-style, instead of the OS font's "plain" glyphs.
+ */
+const EMOJI_IMG_BASE = "https://cdn.jsdelivr.net/npm/emoji-datasource-apple/img/apple/64/";
+const EMOJI_SEQ_RE =
+  /(?:[\u{1f1e6}-\u{1f1ff}]{2}|[#*0-9]\ufe0f?\u20e3|(?:\p{Extended_Pictographic}|\p{Emoji_Presentation})(?:(?:\u200d(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}))|(?:\ufe0f|\ufe0e|[\u{1f3fb}-\u{1f3ff}]|[\u{e0020}-\u{e007f}]))*)+/dgu;
+
+function emojiFileName(emoji: string): string {
+  return [...emoji].map((c) => (c.codePointAt(0) ?? 0).toString(16)).join("-") + ".png";
+}
+
+function EmojiGlyph({ emoji, className }: { emoji: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className={className}>{emoji}</span>;
+  return (
+    <img
+      src={EMOJI_IMG_BASE + emojiFileName(emoji)}
+      alt={emoji}
+      draggable={false}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={className}
+    />
+  );
+}
+
+/** Splits text into plain segments + emoji image glyphs (picker-matched art). */
+function renderEmojiText(text: string, imgClass: string): React.ReactNode[] {
+  const nodes: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(EMOJI_SEQ_RE)) {
+    const i = m.index ?? 0;
+    if (i > last) nodes.push(<span key={`t${last}`}>{text.slice(last, i)}</span>);
+    nodes.push(<EmojiGlyph key={`e${i}`} emoji={m[0]} className={imgClass} />);
+    last = i + m[0].length;
+  }
+  if (last < text.length) nodes.push(<span key={`t${last}`}>{text.slice(last)}</span>);
+  return nodes;
+}
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const MESSAGE_FETCH_LIMIT = 2500;
@@ -3274,16 +3317,19 @@ function MessageBubble({
           >
             {isEmojiOnly(msg.content) ? (
               // Telegram-style: a message that is nothing but emoji renders large.
-              <div
-                className={cn(
-                  "select-none leading-tight",
-                  [...msg.content.trim()].length <= 6 ? "text-5xl" : "text-2xl",
+              <div className="select-none leading-none">
+                {renderEmojiText(
+                  msg.content.trim(),
+                  [...msg.content.trim()].length <= 6 ? "h-14 w-14" : "h-8 w-8",
                 )}
-              >
-                {msg.content.trim()}
               </div>
             ) : (
-              <div className="whitespace-pre-wrap break-words">{msg.content}</div>
+              <div className="whitespace-pre-wrap break-words">
+                {renderEmojiText(
+                  msg.content,
+                  "mx-0.5 inline-block h-[1.35em] w-[1.35em] align-[-0.3em]",
+                )}
+              </div>
             )}
             <MetaRow
               mine={mine}
