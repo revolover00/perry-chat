@@ -894,6 +894,7 @@ export type Database = {
         Args: { _group_id: string; _profile_id: string };
         Returns: boolean;
       };
+      join_group_by_invite: { Args: { _code: string }; Returns: string | null };
       is_story_excluded: {
         Args: { _story: string; _viewer: string };
         Returns: boolean;
