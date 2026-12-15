@@ -954,6 +954,17 @@ export type Database = {
         Args: { ids: string[] };
         Returns: { profile_id: string; total: number }[];
       };
+      memories_on: {
+        Args: { _day: number; _month: number };
+        Returns: {
+          message_id: string;
+          peer_id: string;
+          content: string;
+          message_type: string;
+          media_url: string | null;
+          sent_at: string;
+        }[];
+      };
       can_read_media: { Args: { _path: string }; Returns: boolean };
       can_view_story: {
         Args: { _story_id: string; _viewer: string };
