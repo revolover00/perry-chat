@@ -190,7 +190,7 @@ export function AuthScreen() {
             initial={reducedMotion ? false : { opacity: 0, y: -18, scale: 0.8 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 180, damping: 18 }}
-            className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]"
+            className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl"
           >
             <img src={perryLogo} alt={t("appName")} className="h-full w-full object-contain" />
           </motion.div>
