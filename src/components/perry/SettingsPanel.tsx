@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePerry, SKINS } from "@/lib/perry-context";
+import { soundsEnabled, setSoundsEnabled } from "@/lib/sounds";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PerryAvatar } from "./Avatar";
@@ -20,6 +21,7 @@ import {
   Wallpaper,
   Trophy,
   ShoppingBag,
+  Volume2,
 } from "lucide-react";
 import { ShopSheet } from "./ShopSheet";
 import { toast } from "sonner";
@@ -129,6 +131,7 @@ export function SettingsPanel({
   const [lastSeen, setLastSeen] = useState(me.last_seen_visibility ?? "everyone");
   const [receiptsOn, setReceiptsOn] = useState(me.read_receipts_enabled !== false);
   const [requestPolicy, setRequestPolicy] = useState(me.friend_request_policy ?? "everyone");
+  const [soundsOn, setSoundsOn] = useState(soundsEnabled());
   const [translationLanguage, setTranslationLanguage] = useState<"en" | "ar">(
     me.preferred_language === "ar" ? "ar" : "en",
   );
@@ -270,6 +273,27 @@ export function SettingsPanel({
           >
             {theme === "dark" ? t("dark") : t("light")}
           </button>
+        </Row>
+        <Row icon={<Volume2 className="h-4 w-4" />} label={t("soundEffects")}>
+          <div className="flex gap-1">
+            {([true, false] as const).map((v) => (
+              <button
+                key={String(v)}
+                onClick={() => {
+                  setSoundsEnabled(v);
+                  setSoundsOn(v);
+                }}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-semibold transition-colors",
+                  soundsOn === v
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground",
+                )}
+              >
+                {v ? t("on") : t("off")}
+              </button>
+            ))}
+          </div>
         </Row>
         <Row icon={<Languages className="h-4 w-4" />} label={t("language")}>
           <div className="flex gap-1">

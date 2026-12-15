@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/use-me";
 import { getCallToken } from "@/lib/livekit.functions";
-import { playRingtone } from "@/lib/sounds";
+import { playRingtone, playCallConnected, playCallEnded, playCallMissed } from "@/lib/sounds";
 import { usePerry } from "@/lib/perry-context";
 import { PerryAvatar } from "@/components/perry/Avatar";
 import { Button } from "@/components/ui/button";
@@ -155,6 +155,12 @@ function CallPage() {
   }
 
   async function finalize(status: "completed" | "missed" | "declined" | "failed") {
+    try {
+      if (status === "completed") playCallEnded();
+      else if (status !== "declined") playCallMissed();
+    } catch {
+      /* swallow */
+    }
     const id = logIdRef.current;
     if (!id) return;
     const dur = startedAtRef.current
@@ -251,6 +257,7 @@ function CallPage() {
         void remoteHangup();
       } else if (type === "accept" && phaseRef.current === "outgoing") {
         stopRing();
+        playCallConnected();
         startedAtRef.current = startedAtRef.current || Date.now();
         setPhase("in-call");
       }
@@ -345,6 +352,7 @@ function CallPage() {
       stopRing();
       await joinRoom(pid, kind);
       sendSignal(pid, "accept");
+      playCallConnected();
       startedAtRef.current = Date.now();
       setPhase("in-call");
     } catch (e: unknown) {

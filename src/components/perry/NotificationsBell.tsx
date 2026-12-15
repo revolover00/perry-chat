@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PerryAvatar } from "./Avatar";
 import { formatLastSeen } from "@/lib/media-helpers";
 import { Bell, CheckCheck } from "lucide-react";
+import { playNotificationSound } from "@/lib/sounds";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -74,6 +75,11 @@ export function NotificationsBell({ meId, t, lang, onOpenFriends }: Props) {
         },
         (payload) => {
           const row = payload.new as Notif;
+          try {
+            playNotificationSound();
+          } catch {
+            /* swallow */
+          }
           void supabase
             .from("profiles")
             .select("full_name, username, avatar_url")
