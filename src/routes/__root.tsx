@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import perryLogoUrl from "@/assets/perry-logo.webp?url";
 import { PerryProvider } from "@/lib/perry-context";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -100,6 +101,29 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "application-name", content: "Perry Chat" },
     ],
     links: [
+      // Break the CSS→font critical chain and start the LCP image immediately.
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: "/fonts/space-grotesk-latin.woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: "/fonts/cairo-arabic.woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        as: "font",
+        type: "font/woff2",
+        href: "/fonts/cairo-latin.woff2",
+        crossOrigin: "anonymous",
+      },
+      { rel: "preload", as: "image", href: perryLogoUrl, fetchPriority: "high" },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", type: "image/png", sizes: "192x192", href: "/icon-192.png" },

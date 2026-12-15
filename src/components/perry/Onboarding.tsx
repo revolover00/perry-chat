@@ -19,7 +19,7 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import perryLogo from "@/assets/perry-logo.png";
+import perryLogo from "@/assets/perry-logo.webp";
 
 interface Props {
   /** profiles.id (not auth id) — used for the profile updates. */
@@ -147,7 +147,15 @@ export function Onboarding({ profileId, authUserId, initialName, initialAvatar, 
         {step === 0 && (
           <div className="text-center">
             <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-3xl">
-              <img src={perryLogo} alt="" className="h-full w-full object-contain" />
+              <img
+                src={perryLogo}
+                alt=""
+                width={256}
+                height={256}
+                loading="eager"
+                decoding="async"
+                className="h-full w-full object-contain"
+              />
             </div>
             <h1 className="text-3xl font-bold tracking-tight">
               {ar
