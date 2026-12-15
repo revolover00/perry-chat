@@ -511,10 +511,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   async function toggleGroupPin(m: GroupMessage) {
     const isPinned = pins.some((x) => x.message_id === m.id);
     if (isPinned) {
-      const { error } = await supabase
-        .from("group_message_pins")
-        .delete()
-        .eq("message_id", m.id);
+      const { error } = await supabase.from("group_message_pins").delete().eq("message_id", m.id);
       if (error) {
         toast.error(lang === "ar" ? "تعذّر إلغاء التثبيت" : "Couldn't unpin");
         return;
