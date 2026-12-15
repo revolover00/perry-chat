@@ -120,6 +120,9 @@ import { GroupChat } from "./GroupChat";
 import { playMessageSound, primeAudio } from "@/lib/sounds";
 import {
   uploadToBucket,
+  uploadToBucketWithProgress,
+  compressImageForUpload,
+  UploadCancelled,
   UploadRejected,
   formatLastSeen,
   getDeletedForMe,
@@ -1620,14 +1623,38 @@ export function ChatLayout({ userId }: { userId: string }) {
     setMessages((prev) => prev.filter((m) => m.id !== id));
   }
 
+  const [pendingUploads, setPendingUploads] = useState<
+    Array<{
+      id: string;
+      kind: string;
+      preview: string | null;
+      name: string;
+      pct: number;
+      abort: () => void;
+    }>
+  >([]);
+
+  function cancelPendingUpload(id: string) {
+    setPendingUploads((prev) => {
+      const p = prev.find((x) => x.id === id);
+      p?.abort();
+      if (p?.preview) URL.revokeObjectURL(p.preview);
+      return prev.filter((x) => x.id !== id);
+    });
+  }
+
   async function handleMediaPick(
     file: File,
     kind: "image" | "video" | "audio" | "file" | "view_once",
   ) {
     if (!me || !userId) return;
-    const t0 = toast.loading(t("sending"));
+    let upId: string | null = null;
+    let upPreview: string | null = null;
     try {
-      const ext = (file.name.split(".").pop() || "bin").toLowerCase();
+      // Compress photos before upload — the single biggest perceived-speed win.
+      const uploadFile =
+        kind === "image" || kind === "view_once" ? await compressImageForUpload(file) : file;
+      const ext = (uploadFile.name.split(".").pop() || "bin").toLowerCase();
       const prefix =
         kind === "image" || kind === "view_once"
           ? "img"
@@ -1636,22 +1663,34 @@ export function ChatLayout({ userId }: { userId: string }) {
             : kind === "audio"
               ? "aud"
               : "file";
-      const { url } = await uploadToBucket(
+      const id = `up-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const preview = uploadFile.type.startsWith("image/") ? URL.createObjectURL(uploadFile) : null;
+      upId = id;
+      upPreview = preview;
+      const { promise, abort } = uploadToBucketWithProgress(
         userId,
-        file,
+        uploadFile,
         ext,
         prefix,
         kind === "view_once" ? "image" : kind,
+        (pct) => setPendingUploads((prev) => prev.map((p) => (p.id === id ? { ...p, pct } : p))),
       );
+      setPendingUploads((prev) => [
+        ...prev,
+        { id, kind, preview, name: uploadFile.name, pct: 0, abort },
+      ]);
+      const { url } = await promise;
       // for files, encode original filename in content
-      const content = kind === "file" ? sanitizeText(file.name, 120) : "";
+      const content = kind === "file" ? sanitizeText(uploadFile.name, 120) : "";
       await sendMessage({ type: kind, mediaUrl: url, content });
-      toast.dismiss(t0);
     } catch (e: any) {
-      toast.dismiss(t0);
+      if (e instanceof UploadCancelled) return;
       toast.error(
         e instanceof UploadRejected ? uploadErrorMessage(e.reason, lang, kind) : genericError(lang),
       );
+    } finally {
+      if (upPreview) URL.revokeObjectURL(upPreview);
+      if (upId) setPendingUploads((prev) => prev.filter((p) => p.id !== upId));
     }
   }
 
@@ -2322,6 +2361,48 @@ export function ChatLayout({ userId }: { userId: string }) {
 
               {/* Composer */}
               <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+                {pendingUploads.length > 0 && (
+                  <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-2">
+                    {pendingUploads.map((p) => (
+                      <div
+                        key={p.id}
+                        className="relative ms-auto max-w-sm overflow-hidden rounded-2xl border border-border/60 bg-[var(--bubble-sent)] shadow-sm"
+                      >
+                        {p.preview ? (
+                          <img
+                            src={p.preview}
+                            alt=""
+                            className="block max-h-44 w-auto opacity-90"
+                          />
+                        ) : (
+                          <div className="flex items-center gap-2 px-3 py-3 text-sm text-primary-foreground/90">
+                            <FileText className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{p.name}</span>
+                          </div>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 bg-black/50 px-2.5 py-1.5 backdrop-blur-[2px]">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+                            <div
+                              className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out"
+                              style={{ width: `${p.pct}%` }}
+                            />
+                          </div>
+                          <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-white/90">
+                            <span>{p.pct}%</span>
+                            <button
+                              type="button"
+                              onClick={() => cancelPendingUpload(p.id)}
+                              aria-label={lang === "ar" ? "إلغاء الرفع" : "Cancel upload"}
+                              className="grid h-5 w-5 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {blockedPeers.has(active.id) ||
                 blockedByPeers.has(active.id) ||
                 friends.statusWith(active.id) !== "friends" ? (
