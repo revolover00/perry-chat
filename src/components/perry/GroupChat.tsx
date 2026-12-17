@@ -62,6 +62,13 @@ import {
 } from "@/lib/media-helpers";
 import { nameplateStyle } from "@/lib/shop";
 import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
+import {
+  ArrowLeft as PhArrowLeft,
+  GearSix,
+  Plus as PhPlus,
+  Smiley,
+  Sticker as PhSticker,
+} from "@phosphor-icons/react";
 import { SecureImg, SecureVideo, SecureAudio, SecureFileLink } from "./SecureMedia";
 import { usePerry, chatThemeStyle } from "@/lib/perry-context";
 
@@ -665,11 +672,16 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   }
 
   return (
-    <main className="flex h-full flex-1 flex-col">
+    <main className="flex h-full min-w-0 flex-1 flex-col">
       {/* Header */}
-      <div className="glass-bar flex items-center gap-3 border-b border-border/70 px-4 py-3">
-        <Button variant="ghost" size="icon" className="md:hidden rounded-full" onClick={onBack}>
-          <ArrowLeft className="h-4 w-4 rtl-flip" />
+      <div className="glass-bar mx-2 mt-2 flex items-center gap-2 rounded-2xl px-3 py-2.5 sm:gap-3 sm:px-4 shadow-[0_14px_34px_-20px_rgba(0,0,0,0.65)] md:mx-3 md:mt-3 md:rounded-3xl">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="md:hidden rounded-full icon-glass"
+          onClick={onBack}
+        >
+          <PhArrowLeft className="h-4 w-4 rtl-flip" weight="bold" />
         </Button>
         <button
           onClick={onOpenSettings}
@@ -683,8 +695,13 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
             </div>
           </div>
         </button>
-        <Button variant="ghost" size="icon" className="rounded-full" onClick={onOpenSettings}>
-          <Settings className="h-4 w-4" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full icon-glass"
+          onClick={onOpenSettings}
+        >
+          <GearSix className="h-4 w-4" weight="bold" />
         </Button>
       </div>
 
@@ -1069,7 +1086,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       </div>
 
       {/* Composer */}
-      <div className="glass-bar border-t border-border/70 px-4 py-3">
+      <div className="glass-bar mx-2 mb-2 rounded-2xl px-4 py-3 shadow-[0_-14px_34px_-20px_rgba(0,0,0,0.65)] md:mx-3 md:mb-3 md:rounded-3xl">
         {editingId && (
           <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-amber-500 bg-muted px-3 py-1.5 text-xs">
             <Pencil className="h-3.5 w-3.5 text-amber-600" />
@@ -1157,9 +1174,9 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 shrink-0 rounded-full"
+                className="h-11 w-11 shrink-0 rounded-full icon-glass"
               >
-                <Plus className="h-5 w-5" />
+                <PhPlus className="h-5 w-5" weight="bold" />
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="w-56 p-2">
@@ -1213,9 +1230,9 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 shrink-0 rounded-full"
+                className="h-11 w-11 shrink-0 rounded-full icon-glass"
               >
-                <Smile className="h-5 w-5" />
+                <Smiley className="h-5 w-5" weight="bold" />
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
@@ -1239,9 +1256,9 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="h-11 w-11 shrink-0 rounded-full"
+                className="h-11 w-11 shrink-0 rounded-full icon-glass"
               >
-                <Sticker className="h-5 w-5" />
+                <PhSticker className="h-5 w-5" weight="bold" />
               </Button>
             </PopoverTrigger>
             <PopoverContent side="top" align="start" className="w-72 p-2">

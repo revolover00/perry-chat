@@ -1,7 +1,8 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Mic, Languages, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Microphone, PaperPlaneRight, Translate } from "@phosphor-icons/react";
 
 export interface ComposerHandle {
   appendText: (s: string) => void;
@@ -78,7 +79,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         }}
         onBlur={() => onTyping?.(false)}
         placeholder={placeholder}
-        className="h-11 flex-1 rounded-full px-4 focus-visible:ring-2 focus-visible:ring-primary/50"
+        className="h-11 min-w-0 flex-1 rounded-full px-4 focus-visible:ring-2 focus-visible:ring-primary/50"
       />
       {onTranslate && (
         <Button
@@ -108,7 +109,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           {translating ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Languages className="h-4 w-4" />
+            <Translate className="h-4 w-4" weight="bold" />
           )}
         </Button>
       )}
@@ -120,7 +121,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           style={{ backgroundImage: "var(--gradient-primary)" }}
           aria-label={sendLabel}
         >
-          <Send className="h-4 w-4 rtl-flip" />
+          <PaperPlaneRight className="h-4 w-4 rtl-flip" weight="fill" />
         </Button>
       ) : (
         <Button
@@ -131,7 +132,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           onClick={onStartRecord}
           aria-label={micLabel}
         >
-          <Mic className="h-4 w-4" />
+          <Microphone className="h-4 w-4" weight="fill" />
         </Button>
       )}
     </form>
