@@ -226,7 +226,7 @@ export function ProfilePage({ userId }: { userId: string }) {
   ];
 
   return (
-    <div className="mx-auto min-h-[100dvh] w-full max-w-2xl bg-background text-foreground">
+    <div className="mx-auto min-h-[100dvh] w-full max-w-2xl app-root text-foreground">
       {/* Banner */}
       <div
         className="relative h-44 overflow-hidden"

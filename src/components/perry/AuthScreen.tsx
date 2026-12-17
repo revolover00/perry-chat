@@ -136,7 +136,7 @@ export function AuthScreen() {
 
   if (codes) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
+      <div className="flex min-h-screen items-center justify-center app-root px-4 py-10">
         <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-[var(--shadow-soft)]">
           <div className="mb-4 flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary" />
@@ -179,7 +179,7 @@ export function AuthScreen() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-10">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden app-root px-4 py-10">
       <div className="absolute end-4 top-4 z-10">
         <ThemeToggle />
       </div>

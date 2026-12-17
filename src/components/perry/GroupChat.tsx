@@ -667,7 +667,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   return (
     <main className="flex h-full flex-1 flex-col">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-border bg-card/75 px-4 py-3 backdrop-blur">
+      <div className="glass-bar flex items-center gap-3 border-b border-border/70 px-4 py-3">
         <Button variant="ghost" size="icon" className="md:hidden rounded-full" onClick={onBack}>
           <ArrowLeft className="h-4 w-4 rtl-flip" />
         </Button>
@@ -1069,7 +1069,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
       </div>
 
       {/* Composer */}
-      <div className="border-t border-border bg-card/75 px-4 py-3 backdrop-blur">
+      <div className="glass-bar border-t border-border/70 px-4 py-3">
         {editingId && (
           <div className="mx-auto mb-2 flex max-w-3xl items-center gap-2 rounded-lg border-s-4 border-amber-500 bg-muted px-3 py-1.5 text-xs">
             <Pencil className="h-3.5 w-3.5 text-amber-600" />

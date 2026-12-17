@@ -78,7 +78,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         }}
         onBlur={() => onTyping?.(false)}
         placeholder={placeholder}
-        className="h-11 flex-1 rounded-full border-0 bg-muted px-4 focus-visible:ring-2 focus-visible:ring-primary"
+        className="h-11 flex-1 rounded-full px-4 focus-visible:ring-2 focus-visible:ring-primary/50"
       />
       {onTranslate && (
         <Button

@@ -1786,11 +1786,11 @@ export function ChatLayout({ userId }: { userId: string }) {
   const activeOnline = active ? isProfileOnline(active) : false;
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-background text-foreground">
+    <div className="app-root flex h-[100dvh] w-full overflow-hidden text-foreground">
       {/* Sidebar */}
       <aside
         className={cn(
-          "flex h-full w-full flex-col border-e border-border bg-[var(--sidebar)] md:w-[360px] md:shrink-0",
+          "glass-panel flex h-full w-full flex-col md:my-3 md:ms-3 md:w-[352px] md:shrink-0 md:rounded-3xl",
           (active || activeGroupId) && "hidden md:flex",
         )}
       >
@@ -1958,7 +1958,7 @@ export function ChatLayout({ userId }: { userId: string }) {
         <div className="px-3 py-3">
           <Link
             to="/search"
-            className="mb-2 flex items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-primary to-pink-600 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-opacity hover:opacity-90"
+            className="gloss mb-2 flex items-center justify-center gap-2 rounded-full border-0 bg-gradient-to-r from-primary to-pink-600 py-1.5 text-xs font-semibold text-primary-foreground shadow-[0_4px_14px_color-mix(in_oklab,var(--primary)_35%,transparent)] transition-opacity hover:opacity-90"
           >
             <Search className="h-3.5 w-3.5" />
             {lang === "ar" ? "اكتشف أشخاص جدد" : "Find new people"}
@@ -1969,7 +1969,7 @@ export function ChatLayout({ userId }: { userId: string }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("searchUsers")}
-              className="h-10 rounded-full bg-muted ps-9 border-0 focus-visible:ring-2 focus-visible:ring-primary"
+              className="h-10 rounded-full ps-9 focus-visible:ring-2 focus-visible:ring-primary/50"
             />
           </div>
         </div>
@@ -2004,8 +2004,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                 "relative rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
                 "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 sidebarTab === tab
-                  ? "bg-primary text-primary-foreground tab-active-shadow"
-                  : "bg-muted text-foreground/80 hover:text-foreground hover:bg-accent",
+                  ? "liquid-btn gloss text-primary-foreground tab-active-shadow"
+                  : "glass-soft text-foreground/80 hover:text-foreground",
               )}
             >
               {tab === "chats" ? t("chats") : tab === "requests" ? t("requests") : t("settings")}
@@ -2125,7 +2125,7 @@ export function ChatLayout({ userId }: { userId: string }) {
           {active ? (
             <>
               {/* Header */}
-              <div className="flex items-center gap-3 border-b border-border bg-card/75 px-4 py-3 backdrop-blur">
+              <div className="glass-bar flex items-center gap-3 border-b border-border/70 px-4 py-3">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -2256,7 +2256,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </DropdownMenu>
               </div>
               {chatSearchOpen && (
-                <div className="flex items-center gap-2 border-b border-border bg-card/60 px-4 py-2">
+                <div className="glass-bar flex items-center gap-2 border-b border-border/70 px-4 py-2">
                   <Search className="h-4 w-4 text-muted-foreground" />
                   <Input
                     autoFocus
@@ -2307,7 +2307,7 @@ export function ChatLayout({ userId }: { userId: string }) {
                 ) : (
                   <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
                     {pinnedMsgs.length > 0 && !chatQuery.trim() && (
-                      <div className="sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border border-border bg-card/90 p-1.5 shadow-sm backdrop-blur">
+                      <div className="glass-strong sticky top-0 z-20 mb-1 space-y-1 rounded-2xl border-0 p-1.5">
                         {pinnedMsgs.map((pm) => (
                           <div
                             key={pm.id}
@@ -2390,7 +2390,7 @@ export function ChatLayout({ userId }: { userId: string }) {
               </div>
 
               {/* Composer */}
-              <div className="border-t border-border bg-card/60 px-4 py-3 backdrop-blur">
+              <div className="glass-bar border-t border-border/70 px-4 py-3">
                 {pendingUploads.length > 0 && (
                   <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-2">
                     {pendingUploads.map((p) => (
@@ -3582,8 +3582,8 @@ function ChatList({
           className={cn(
             "rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors",
             filter === k
-              ? "bg-primary/15 text-primary"
-              : "bg-muted text-muted-foreground hover:text-foreground",
+              ? "glass-soft text-primary ring-1 ring-primary/45"
+              : "glass-soft text-muted-foreground hover:text-foreground",
           )}
         >
           {label}
