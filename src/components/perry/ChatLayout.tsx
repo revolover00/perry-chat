@@ -92,6 +92,16 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import EmojiPicker, { Theme as EmojiTheme } from "emoji-picker-react";
 import { VoicePlayer } from "./VoicePlayer";
+import {
+  ArrowLeft as PhArrowLeft,
+  DotsThreeVertical,
+  MagnifyingGlass,
+  PhoneCall as PhPhoneCall,
+  Plus as PhPlus,
+  Smiley,
+  Sticker as PhSticker,
+  VideoCamera,
+} from "@phosphor-icons/react";
 import { SecureImg, SecureVideo, SecureFileLink } from "./SecureMedia";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
@@ -2118,22 +2128,22 @@ export function ChatLayout({ userId }: { userId: string }) {
       ) : (
         <main
           className={cn(
-            "flex h-full flex-1 flex-col",
+            "flex h-full min-w-0 flex-1 flex-col",
             !(active || activeGroupId) && "hidden md:flex",
           )}
         >
           {active ? (
             <>
               {/* Header */}
-              <div className="glass-bar flex items-center gap-3 border-b border-border/70 px-4 py-3">
+              <div className="glass-bar mx-2 mt-2 flex items-center gap-2 rounded-2xl px-3 py-2.5 sm:gap-3 sm:px-4 shadow-[0_14px_34px_-20px_rgba(0,0,0,0.65)] md:mx-3 md:mt-3 md:rounded-3xl">
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="md:hidden rounded-full"
+                  className="md:hidden rounded-full icon-glass"
                   onClick={() => void navigate({ to: "/chat" })}
                   aria-label={t("back")}
                 >
-                  <ArrowLeft className="h-4 w-4 rtl-flip" />
+                  <PhArrowLeft className="h-4 w-4 rtl-flip" weight="bold" />
                 </Button>
                 <StoryRing
                   hasStory={storyOwners.has(active.id)}
@@ -2189,39 +2199,39 @@ export function ChatLayout({ userId }: { userId: string }) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-full"
+                  className="rounded-full icon-glass"
                   onClick={() => setChatSearchOpen((v) => !v)}
                   aria-label={lang === "ar" ? "بحث في المحادثة" : "Search in chat"}
                 >
-                  <Search className="h-4 w-4" />
+                  <MagnifyingGlass className="h-4 w-4" weight="bold" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-full"
+                  className="rounded-full icon-glass"
                   onClick={() => active && setPendingCall({ peer: active, kind: "audio" })}
                   aria-label={t("voiceCall")}
                 >
-                  <Phone className="h-4 w-4" />
+                  <PhPhoneCall className="h-4 w-4" weight="bold" />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="rounded-full"
+                  className="rounded-full icon-glass"
                   onClick={() => active && setPendingCall({ peer: active, kind: "video" })}
                   aria-label={t("videoCall")}
                 >
-                  <Video className="h-4 w-4" />
+                  <VideoCamera className="h-4 w-4" weight="bold" />
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="rounded-full"
+                      className="rounded-full icon-glass"
                       aria-label={t("moreOptions")}
                     >
-                      <MoreVertical className="h-4 w-4" />
+                      <DotsThreeVertical className="h-4 w-4" weight="bold" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-52">
@@ -2256,8 +2266,8 @@ export function ChatLayout({ userId }: { userId: string }) {
                 </DropdownMenu>
               </div>
               {chatSearchOpen && (
-                <div className="glass-bar flex items-center gap-2 border-b border-border/70 px-4 py-2">
-                  <Search className="h-4 w-4 text-muted-foreground" />
+                <div className="glass-bar mx-2 mt-1.5 flex items-center gap-2 rounded-2xl px-4 py-2">
+                  <MagnifyingGlass className="h-4 w-4 text-muted-foreground" weight="bold" />
                   <Input
                     autoFocus
                     value={chatQuery}
@@ -2390,7 +2400,7 @@ export function ChatLayout({ userId }: { userId: string }) {
               </div>
 
               {/* Composer */}
-              <div className="glass-bar border-t border-border/70 px-4 py-3">
+              <div className="glass-bar mx-2 mb-2 rounded-2xl px-4 py-3 shadow-[0_-14px_34px_-20px_rgba(0,0,0,0.65)] md:mx-3 md:mb-3 md:rounded-3xl">
                 {pendingUploads.length > 0 && (
                   <div className="mx-auto mb-2 flex max-w-3xl flex-col gap-2">
                     {pendingUploads.map((p) => (
@@ -2542,10 +2552,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-11 w-11 shrink-0 rounded-full"
+                              className="h-11 w-11 shrink-0 rounded-full icon-glass"
                               aria-label={t("emoji")}
                             >
-                              <Smile className="h-5 w-5" />
+                              <Smiley className="h-5 w-5" weight="bold" />
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent side="top" align="start" className="w-auto border-0 p-0">
@@ -2567,10 +2577,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-11 w-11 shrink-0 rounded-full"
+                              className="h-11 w-11 shrink-0 rounded-full icon-glass"
                               aria-label="GIF"
                             >
-                              <Sticker className="h-5 w-5" />
+                              <PhSticker className="h-5 w-5" weight="bold" />
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent side="top" align="start" className="w-auto p-2">
@@ -2647,10 +2657,10 @@ export function ChatLayout({ userId }: { userId: string }) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-11 w-11 shrink-0 rounded-full"
+                              className="h-11 w-11 shrink-0 rounded-full icon-glass"
                               aria-label={t("attach")}
                             >
-                              <Plus className="h-5 w-5" />
+                              <PhPlus className="h-5 w-5" weight="bold" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="start" side="top" className="min-w-44">
