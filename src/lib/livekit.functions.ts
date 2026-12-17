@@ -21,7 +21,7 @@ interface LkProject {
 
 /** Up to 5 LiveKit projects — spreads concurrent-participant limits. */
 function projectPool(): LkProject[] {
-  const suffixes = ["", "_2", "_3", "_4", "_5"];
+  const suffixes = ["1", "2", "3", "4", "5"];
   const out: LkProject[] = [];
   for (const s of suffixes) {
     const url = process.env[`LIVEKIT_URL${s}`];
