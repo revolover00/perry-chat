@@ -227,7 +227,7 @@ export function PerryAvatar({ name, online, size = "md", className, avatarUrl, f
         }}
       >
         {avatarUrl ? (
-          <SecureImg url={avatarUrl} alt={name} className="h-full w-full object-cover" />
+          <SecureImg url={avatarUrl} cached alt={name} className="h-full w-full object-cover" />
         ) : (
           initialsOf(name)
         )}
