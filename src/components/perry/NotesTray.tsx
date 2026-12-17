@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Music, Pause, Play, Plus, Search, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveMediaUrl, uploadToBucketWithProgress, UploadRejected } from "@/lib/media-helpers";
+import { renderEmojiText, EMOJI_SM } from "@/lib/emoji-glyphs";
 import { MUSIC_CATALOG, type CatalogTrack } from "@/lib/music-catalog";
 import type { Json } from "@/integrations/supabase/types";
 import { PerryAvatar } from "./Avatar";
@@ -255,7 +256,7 @@ export function NotesTray({ me, peers, onOpenChat, lang }: Props) {
                 <PerryAvatar name={p.full_name} avatarUrl={p.avatar_url} size="sm" />
                 {preview && (
                   <span className="absolute -top-1.5 start-1/2 max-w-[64px] -translate-x-1/2 truncate rounded-full border border-border bg-card px-1.5 py-0.5 text-[9px] leading-tight text-foreground shadow-sm">
-                    {preview}
+                    {renderEmojiText(preview, EMOJI_SM)}
                   </span>
                 )}
                 {n.music && (
@@ -304,7 +305,7 @@ export function NotesTray({ me, peers, onOpenChat, lang }: Props) {
                 <div className="space-y-3">
                   {n.content && (
                     <p className="whitespace-pre-wrap break-words text-base leading-relaxed">
-                      {n.content}
+                      {renderEmojiText(n.content, EMOJI_SM)}
                     </p>
                   )}
                   {n.music && (

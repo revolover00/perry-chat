@@ -5,6 +5,7 @@ import { soundsEnabled, setSoundsEnabled } from "@/lib/sounds";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PerryAvatar } from "./Avatar";
+import { EmojiGlyph } from "@/lib/emoji-glyphs";
 import { ChatThemePicker } from "./ChatThemePicker";
 import { AccountExtras } from "./AccountExtras";
 import type { UseFriends } from "@/lib/friends";
@@ -389,7 +390,7 @@ export function SettingsPanel({
                   statusEmoji === emoji && "bg-accent ring-1 ring-primary",
                 )}
               >
-                {emoji}
+                <EmojiGlyph emoji={emoji} className="h-5 w-5" />
               </button>
             ))}
           </div>
