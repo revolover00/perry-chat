@@ -31,6 +31,7 @@ import {
   Image as ImageIcon,
   Plus,
   Loader2,
+  CheckCheck,
   Reply,
   X,
   Trash2,
@@ -1020,6 +1021,15 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
                         )}
                         {m.edited_at && !m.deleted_for_everyone && <span>{t("edited")}</span>}
                         <span>{fmt(m.created_at, lang)}</span>
+                        {mine && (
+                          <span className="inline-flex" title={t("deliveredAt")}>
+                            {m.id.startsWith("tmp-") ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <CheckCheck className="h-3 w-3" />
+                            )}
+                          </span>
+                        )}
                       </div>
                     </div>
 
