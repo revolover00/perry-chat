@@ -3382,9 +3382,15 @@ function MetaRow({
     >
       {msg.edited_at && <span className="italic">{t("edited")}</span>}
       <span>{formatTime(msg.created_at, lang)}</span>
-      {mine && receiptsOn && (
+      {mine && (
         <span title={seenTooltip} className="inline-flex">
-          {msg.read_at ? (
+          {msg.id.startsWith("tmp-") ? (
+            // Optimistic row still in flight — spinner until the real row replaces it.
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : !receiptsOn ? (
+            // Receipts disabled: a single sent check instead of hiding the marks.
+            <Check className="h-3.5 w-3.5" />
+          ) : msg.read_at ? (
             <CheckCheck className="h-3.5 w-3.5" style={{ color: "oklch(0.78 0.16 220)" }} />
           ) : msg.is_read ? (
             <CheckCheck className="h-3.5 w-3.5" />
