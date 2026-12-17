@@ -106,6 +106,7 @@ import { SecureImg, SecureVideo, SecureFileLink } from "./SecureMedia";
 import { GifPicker } from "./GifPicker";
 import { Composer, type ComposerHandle } from "./Composer";
 import { useTyping } from "@/lib/typing";
+import { loadCachedMessages, saveCachedMessages } from "@/lib/local-cache";
 import { CallManager } from "./CallManager";
 import { CallLogSheet } from "./CallLogSheet";
 import { SettingsPanel } from "./SettingsPanel";
@@ -581,6 +582,9 @@ export function ChatLayout({ userId }: { userId: string }) {
   // Load self profile, messages, reactions
   useEffect(() => {
     let cancel = false;
+    // Instant paint from the on-device cache — keyed by auth userId so it
+    // works before (or without) any network fetch.
+    setMessages((prev) => (prev.length ? prev : loadCachedMessages<Message>(userId, "dm", "all")));
     (async () => {
       const {
         data: { session },
@@ -605,6 +609,12 @@ export function ChatLayout({ userId }: { userId: string }) {
       cancel = true;
     };
   }, [hydrateChatState, userId]);
+
+  // Keep the on-device message cache fresh (sends, realtime, deletes).
+  useEffect(() => {
+    if (!userId || !messages.length) return;
+    saveCachedMessages(userId, "dm", "all", messages);
+  }, [userId, messages]);
 
   // Presence: mark online + heartbeat last_seen
   useEffect(() => {
@@ -3115,6 +3125,7 @@ function MessageBubble({
             {msg.reply_story.kind === "media" && msg.reply_story.media_url ? (
               <SecureImg
                 url={msg.reply_story.media_url}
+                cached
                 alt=""
                 className="h-8 w-8 shrink-0 rounded-md object-cover"
               />
@@ -3164,6 +3175,7 @@ function MessageBubble({
           >
             <SecureImg
               url={msg.media_url}
+              cached
               alt=""
               className="block max-h-80 w-full object-cover"
               loading="lazy"
@@ -3192,6 +3204,7 @@ function MessageBubble({
             <div className="overflow-hidden rounded-2xl bg-muted shadow-sm">
               <SecureImg
                 url={msg.media_url}
+                cached
                 alt={msg.content || "Animated GIF in chat"}
                 loading="lazy"
                 className="block h-auto w-[220px] max-w-full object-cover"
@@ -3216,6 +3229,7 @@ function MessageBubble({
           >
             <SecureVideo
               url={msg.media_url}
+              cached
               controls
               className="block max-h-80 w-full"
               preload="metadata"

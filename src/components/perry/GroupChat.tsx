@@ -62,6 +62,7 @@ import {
 } from "@/lib/media-helpers";
 import { nameplateStyle } from "@/lib/shop";
 import { uploadErrorMessage, sanitizeText, genericError } from "@/lib/security";
+import { loadCachedMessages, saveCachedMessages } from "@/lib/local-cache";
 import {
   ArrowLeft as PhArrowLeft,
   GearSix,
@@ -244,6 +245,10 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
   const recChunksRef = useRef<BlobPart[]>([]);
 
   const refresh = useCallback(async () => {
+    // Instant paint from the on-device cache while the network fetch runs.
+    setMessages((prev) =>
+      prev.length ? prev : loadCachedMessages<GroupMessage>(me.id, "group", groupId),
+    );
     const [{ data: g }, { data: ms }, { data: mems }, { data: pl }] = await Promise.all([
       supabase.from("groups").select("*").eq("id", groupId).maybeSingle(),
       supabase
@@ -259,6 +264,7 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     setPins((pl as GroupPin[]) || []);
     const msgList = (ms as GroupMessage[]) || [];
     setMessages(msgList);
+    saveCachedMessages(me.id, "group", groupId, msgList);
     const ids = ((mems || []) as any[]).map((m) => m.profile_id);
     if (ids.length) {
       const { data: profs } = await supabase
@@ -290,6 +296,12 @@ export function GroupChat({ groupId, me, authUserId, lang, t, onBack, onOpenSett
     }
     setLoading(false);
   }, [groupId]);
+
+  // Keep the on-device message cache fresh (sends, realtime, deletes).
+  useEffect(() => {
+    if (!me?.id || !messages.length) return;
+    saveCachedMessages(me.id, "group", groupId, messages);
+  }, [me?.id, groupId, messages]);
 
   useEffect(() => {
     setLoading(true);
