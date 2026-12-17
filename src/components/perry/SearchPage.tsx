@@ -40,7 +40,7 @@ export function SearchPage() {
 
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col bg-background text-foreground">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col app-root text-foreground">
       <header className="flex items-center gap-2 border-b border-border px-3 py-3">
         <Link
           to="/chat"

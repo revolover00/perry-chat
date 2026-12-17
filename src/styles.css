@@ -267,10 +267,46 @@
     background: transparent;
   }
 
+  /* ── Liquid glass system ─────────────────────────────────────────
+   * Frosted, tinted surfaces with a hairline specular edge and a soft
+   * drop — iOS-style. Layers over .app-root's ambient gradients so the
+   * blur actually has something to refract. */
   .glass {
-    background-color: color-mix(in oklab, var(--color-card) 75%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background-color: color-mix(in oklab, var(--color-card) 50%, transparent);
+    backdrop-filter: blur(30px) saturate(1.85);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 14%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-foreground) 9%, transparent),
+      0 14px 40px color-mix(in oklab, var(--color-foreground) 12%, transparent);
+  }
+  .glass-strong {
+    background-color: color-mix(in oklab, var(--color-card) 76%, transparent);
+    backdrop-filter: blur(40px) saturate(1.9);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 14%, transparent),
+      inset 0 0 0 1px color-mix(in oklab, var(--color-foreground) 10%, transparent),
+      0 26px 68px color-mix(in oklab, var(--color-foreground) 18%, transparent);
+  }
+  .glass-soft {
+    background-color: color-mix(in oklab, var(--color-card) 40%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 7%, transparent);
+  }
+  /* Sidebar column / full-height glass panels. */
+  .glass-panel {
+    background-color: color-mix(in oklab, var(--sidebar) 46%, transparent);
+    backdrop-filter: blur(32px) saturate(1.7);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklab, var(--color-foreground) 9%, transparent),
+      0 20px 52px color-mix(in oklab, var(--color-foreground) 14%, transparent);
+  }
+  /* Sticky top bars + the composer slab. */
+  .glass-bar {
+    background-color: color-mix(in oklab, var(--color-card) 54%, transparent);
+    backdrop-filter: blur(26px) saturate(1.8);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, var(--color-foreground) 8%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--color-foreground) 5%, transparent);
   }
 
   .bubble-tail-right {
@@ -1683,4 +1719,91 @@ html.dark[data-skin="magenta"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .float-slow { animation: none !important; }
+}
+
+/* ── Liquid glass: ambient canvas + gloss + pill buttons ──────────────
+ * .app-root paints the soft color blobs that the frosted surfaces
+ * refract. Attached to each full-screen root (chat, settings, auth…). */
+.app-root {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(58% 48% at 3% -8%, color-mix(in oklab, var(--primary) 24%, transparent), transparent 72%),
+    radial-gradient(52% 44% at 102% -4%, color-mix(in oklab, var(--highlight, var(--primary)) 18%, transparent), transparent 68%),
+    radial-gradient(66% 52% at 50% 110%, color-mix(in oklab, var(--primary) 14%, transparent), transparent 74%),
+    radial-gradient(40% 36% at 82% 96%, color-mix(in oklab, var(--highlight, var(--primary)) 10%, transparent), transparent 70%);
+}
+
+/* Specular top sheen for pills, chips and primary actions. */
+.gloss {
+  position: relative;
+  overflow: hidden;
+}
+.gloss::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.06) 42%,
+    transparent 58%
+  );
+}
+.dark .gloss::before {
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.16) 0%,
+    rgb(255 255 255 / 0.04) 42%,
+    transparent 58%
+  );
+}
+
+/* Primary buttons: liquid gradient + inner highlight + colored bloom. */
+.liquid-btn {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--primary) 76%, white 24%),
+    color-mix(in oklab, var(--primary) 94%, black 6%)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 -1px 0 rgb(0 0 0 / 0.16),
+    0 8px 22px color-mix(in oklab, var(--primary) 40%, transparent);
+  transition:
+    filter 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.liquid-btn:hover {
+  filter: brightness(1.07);
+}
+.liquid-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Ambient drift — barely perceptible, respects reduced motion. */
+@keyframes ambient-drift {
+  from {
+    background-position:
+      0% 0%,
+      100% 0%,
+      50% 100%;
+  }
+  to {
+    background-position:
+      4% 3%,
+      96% 4%,
+      52% 96%;
+  }
+}
+.app-root {
+  background-size: 130% 130%, 125% 125%, 135% 135%;
+  animation: ambient-drift 32s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-root {
+    animation: none;
+  }
 }

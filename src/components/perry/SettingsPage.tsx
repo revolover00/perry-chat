@@ -66,7 +66,7 @@ export function SettingsPage() {
 
   if (!ready || !me) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-background">
+      <div className="flex h-[100dvh] items-center justify-center app-root">
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
@@ -75,7 +75,7 @@ export function SettingsPage() {
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col bg-background text-foreground">
+    <div className="mx-auto flex h-[100dvh] w-full max-w-2xl flex-col app-root text-foreground">
       <header className="flex items-center gap-3 border-b border-border px-3 py-3">
         <Link
           to="/chat"
