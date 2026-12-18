@@ -1,11 +1,4 @@
-import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type CSSProperties,
-} from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
@@ -31,6 +24,17 @@ interface Props {
   translateLabel?: string;
 }
 
+/** Computed font metrics of the input, as plain strings (getComputedStyle
+ * values) — drives both the mirror's inline style and canvas measuring. */
+type MirrorFont = {
+  fontFamily: string;
+  fontSize: string;
+  fontWeight: string;
+  fontStyle: string;
+  letterSpacing: string;
+  lineHeight: string;
+};
+
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   {
     placeholder,
@@ -49,7 +53,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [translating, setTranslating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
-  const [font, setFont] = useState<CSSProperties | null>(null);
+  const [font, setFont] = useState<MirrorFont | null>(null);
   const measureCache = useRef(new Map<string, number>());
 
   // The mirror layer must use the input's exact computed font (family,
@@ -89,7 +93,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       if (ctx && font) {
         ctx.font = `${font.fontStyle || "normal"} ${font.fontWeight} ${fs} ${font.fontFamily}`;
         if ("letterSpacing" in ctx) {
-          (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+          (ctx as unknown as { letterSpacing: string }).letterSpacing =
             font.letterSpacing || "normal";
         }
         w = ctx.measureText(emoji).width;
