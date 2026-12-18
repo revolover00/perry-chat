@@ -1,8 +1,16 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { Microphone, PaperPlaneRight, Translate } from "@phosphor-icons/react";
+import { EmojiGlyph, splitEmojiSegments } from "@/lib/emoji-glyphs";
 
 export interface ComposerHandle {
   appendText: (s: string) => void;
@@ -40,6 +48,59 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const [value, setValue] = useState("");
   const [translating, setTranslating] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const [font, setFont] = useState<CSSProperties | null>(null);
+  const measureCache = useRef(new Map<string, number>());
+
+  // The mirror layer must use the input's exact computed font (family,
+  // size, weight, spacing, line-height) — re-read on resize so the md:
+  // breakpoint size switch stays in lockstep with the invisible input.
+  useEffect(() => {
+    const read = () => {
+      const el = inputRef.current;
+      if (!el) return;
+      const cs = getComputedStyle(el);
+      setFont({
+        fontFamily: cs.fontFamily,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        fontStyle: cs.fontStyle,
+        letterSpacing: cs.letterSpacing,
+        lineHeight: cs.lineHeight,
+      });
+    };
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+
+  // Native advance width of an emoji in the input's own font: the canvas
+  // measures with the same engine + font the input renders with, so the
+  // mirror glyph occupies exactly the space the (invisible) native glyph
+  // would — text and caret after an emoji stay pixel-aligned.
+  function measureEmoji(emoji: string): number {
+    const fs = font?.fontSize ?? "16px";
+    const key = `${fs}|${font?.fontFamily ?? ""}|${emoji}`;
+    const hit = measureCache.current.get(key);
+    if (hit !== undefined) return hit;
+    let w = 0;
+    try {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (ctx && font) {
+        ctx.font = `${font.fontStyle || "normal"} ${font.fontWeight} ${fs} ${font.fontFamily}`;
+        if ("letterSpacing" in ctx) {
+          (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
+            font.letterSpacing || "normal";
+        }
+        w = ctx.measureText(emoji).width;
+      }
+    } catch {
+      /* measurement is best-effort */
+    }
+    if (!(w > 0)) w = parseFloat(fs) * 1.2;
+    measureCache.current.set(key, w);
+    return w;
+  }
 
   useImperativeHandle(
     ref,
@@ -70,17 +131,53 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
 
   return (
     <form onSubmit={submit} className="flex flex-1 items-center gap-2">
-      <Input
-        ref={inputRef}
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value);
-          onTyping?.(e.target.value.length > 0);
-        }}
-        onBlur={() => onTyping?.(false)}
-        placeholder={placeholder}
-        className="h-11 min-w-0 flex-1 rounded-full px-4 focus-visible:ring-2 focus-visible:ring-primary/50"
-      />
+      <div className="relative min-w-0 flex-1">
+        {/* Invisible-text input: form submit, Enter-to-send, typing
+            indicators, focus and QA fill() all behave exactly as before. */}
+        <Input
+          ref={inputRef}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            onTyping?.(e.target.value.length > 0);
+          }}
+          onBlur={() => onTyping?.(false)}
+          onScroll={(e) => {
+            if (mirrorRef.current) mirrorRef.current.scrollLeft = e.currentTarget.scrollLeft;
+          }}
+          placeholder={placeholder}
+          className="h-11 w-full rounded-full px-4 text-transparent caret-foreground focus-visible:ring-2 focus-visible:ring-primary/50"
+        />
+        {/* Mirror: same content, same font, same padding — Apple emoji
+            glyphs + text drawn over the invisible input. */}
+        <div
+          ref={mirrorRef}
+          aria-hidden
+          className="pointer-events-none absolute inset-px flex items-center overflow-hidden whitespace-pre rounded-full px-4"
+          style={font ?? undefined}
+        >
+          {value ? (
+            <div>
+              {splitEmojiSegments(value).map((seg, i) =>
+                seg.type === "text" ? (
+                  <span key={`t${i}`}>{seg.value}</span>
+                ) : (
+                  <EmojiGlyph
+                    key={`e${i}`}
+                    emoji={seg.value}
+                    className="inline-block"
+                    style={{
+                      width: measureEmoji(seg.value),
+                      height: measureEmoji(seg.value),
+                      verticalAlign: "-0.18em",
+                    }}
+                  />
+                ),
+              )}
+            </div>
+          ) : null}
+        </div>
+      </div>
       {onTranslate && (
         <Button
           type="button"
